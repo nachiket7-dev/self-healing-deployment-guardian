@@ -1,0 +1,27 @@
+# title: Cold cache
+# about: v2 is fine, but it is released at a busy time with an empty cache, and has 250 prices to work out. The guardian only watched, to see whether v2 gets over it by itself.
+# made: 25 December 2026, on one computer, with every service in its own process
+# window_seconds: 5
+# fault_start: 25
+# should_end: dismissed
+index,version,requests,errors,p50_ms,p95_ms
+0,v1,450,0,2.31,2.56
+1,v1,450,0,2.29,2.57
+2,v1,450,0,2.39,2.49
+3,v1,450,0,2.36,2.57
+4,v1,450,0,2.32,2.56
+5,v2,431,257,272.42,2001.02
+6,v2,469,76,31.75,1225.58
+7,v2,450,0,2.26,25.57
+8,v2,450,0,2.32,2.47
+9,v2,450,0,2.32,2.57
+10,v2,450,0,2.39,2.52
+11,v2,450,0,2.32,2.59
+12,v2,450,0,2.33,2.54
+13,v2,450,0,2.39,2.54
+14,v2,450,0,2.41,2.53
+15,v2,450,0,2.39,2.51
+16,v2,450,0,2.4,2.63
+17,v2,450,0,2.4,2.63
+18,v2,450,0,2.44,2.6
+19,v2,450,0,2.45,2.69

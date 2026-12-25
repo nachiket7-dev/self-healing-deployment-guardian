@@ -4,7 +4,7 @@
 
 A release can start well and then go bad, and people often notice late. This project watches a new release, rolls it back after a **sustained** breach of fixed health limits, and calls the incident resolved only once recovery is **verified**. If rolling back does not help, it says so and asks for a person. An Isolation Forest anomaly score is shown beside the limits, but it is advisory and can never trigger an action. Built with FastAPI, React, SQLite and scikit-learn.
 
-> **Sandbox only.** The guardian routes between two versions of a demo service, on simulated traffic. The results show that the control logic works, not that it is production-ready.
+> **Sandbox only.** The guardian routes between two versions of a demo service, on traffic this project makes itself. The results show that the control logic works, not that it is production-ready.
 
 ![A resolved run: the outcome, the state of each window, and the timeline of decisions](docs/screenshots/run-resolved.png)
 
@@ -12,6 +12,8 @@ A release can start well and then go bad, and people often notice late. This pro
 
 <!-- results:start -->
 Over 200 simulated runs of each scenario: the hard fault was confirmed 15.0 ± 0.0 s after it began and recovery verified 15.0 ± 0.0 s after the rollback. There were 0 false rollbacks in 800 runs that should not roll back.
+
+On 5 recordings of a real service under real load, the guardian was right in 4 of 5. It was wrong on "Cold cache, twice the size": see [what went badly](docs/RESULTS.md#what-went-badly).
 
 | Scenario | Should end | Ended that way | Rollbacks | Detection delay | Time to verified recovery |
 | --- | --- | --- | --- | --- | --- |
@@ -32,7 +34,10 @@ The full tables, the limits, and what the runs do **not** prove are in [docs/RES
 
 1. **The state strip.** One cell per window shows which version served it and what the guardian decided.
 2. **The unresolved case.** When both versions are faulty, rolling back cannot help. The run ends "Unresolved, needs a person", never "fixed".
-3. **The evaluation page.** It compares the anomaly score with the thresholds fairly, false alerts included.
+3. **A live run.** Press "Run live" on the Scenarios page and watch a fault being caught, rolled back and verified over real HTTP.
+4. **The evaluation page.** It compares the anomaly score with the thresholds fairly, false alerts included.
+5. **The tuning page.** It shows what a more patient or a more eager guardian costs, instead of claiming the default is best.
+6. **[What went badly](docs/RESULTS.md#what-went-badly)** when the guardian met a real, overloaded service.
 
 <p>
   <img src="docs/screenshots/run-unresolved.png" alt="A run with a fault in both versions, ending unresolved and needing a person" width="72%">
@@ -112,6 +117,7 @@ The thick arrow is the only path that can change which version serves traffic, a
 | Router | The only code that changes the active version. Refuses anything but `v1` and `v2`. | `backend/app/domain/router.py` |
 | Virtual-time mode | The same logic on a simulated clock, so a whole incident takes milliseconds. Used for tests and N-seed evaluation. | `backend/app/sim/` |
 | Live mode | Real HTTP between a seeded traffic generator, a router and two demo services (in one process, over ASGI). | `backend/app/live/` |
+| Recordings | A small service that does real work, with v1, v2 and the router each in their own process. A release of it is recorded to a CSV file, and replayed to the same guardian. | `backend/app/recorded/` |
 | Anomaly score | Isolation Forest on healthy windows. Recorded, shown, never acted on. | `backend/app/domain/anomaly.py` |
 
 Every number the policy uses is in one place: `PolicyConfig`.
@@ -120,10 +126,12 @@ Every number the policy uses is in one place: `PolicyConfig`.
 
 | Task | Command |
 |---|---|
-| Backend tests (about 160) | `cd backend && python -m pytest` |
+| Backend tests (about 220) | `cd backend && python -m pytest` |
 | N-seed table | `python -m app.cli evaluate --seeds 20` (add `--check` to fail on a wrong result) |
 | Results document and README table | `python -m app.cli results` (about 30 s) |
 | A real-HTTP incident | `python -m app.cli live --scenario hard_fault` (about 30 s, then open the run in the UI) |
+| Record a real service under real load | `python -m app.cli record overload` (about 2 min, writes `backend/recordings/overload.csv`) |
+| Replay a recording | `python -m app.cli replay recordings/overload.csv` |
 | Lint and format | `ruff check app tests && ruff format app tests` |
 | Frontend checks | `cd frontend && npm run typecheck && npm test && npm run build` |
 | Browser tests, desktop and phone width | `cd frontend && npm run test:e2e` (about 25 s, uses your installed Chrome) |
@@ -170,7 +178,9 @@ DESIGN.md   Locked design system.      AGENTS.md   Rules for coding agents.
 
 ## Honest limits and next steps
 
-- All latencies, error rates and traffic volumes are simulator assumptions, and the default policy numbers are starting values.
+- Apart from the five recordings, all latencies, error rates and traffic volumes are simulator assumptions. The default policy numbers are starting values.
+- The recordings come from our own small service on one computer, once each. None is from someone else's production.
 - Live mode runs v1, v2 and the router in one process over ASGI, with its clock sped up 5 times.
 - Not built yet: canary percentages, Prometheus and Grafana, Docker Compose. See the status section of `docs/PROJECT_PLAN.md`.
+- A release that is slow for three windows while it warms up is rolled back, although it would have recovered. One of the recordings shows it.
 - At low request counts one window can breach by chance. That is why a single bad window only makes the state Suspect.

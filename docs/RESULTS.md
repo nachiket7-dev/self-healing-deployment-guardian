@@ -4,10 +4,10 @@
 
 ## What these results do not show
 
-- **Nothing here is real traffic.** Every request, latency and error comes from this project's own simulator. The results show that the control logic works, not how it would behave in production.
+- **Almost all of it is simulated.** Only the part "On a real service that was really overloaded" was measured on running services. Everything else comes from this project's own simulator, and shows that the control logic works, not how it would behave in production.
 - **The same author chose the faults and the limits.** Most faults are large compared with the limits, so catching them is not hard. That is also why many spreads are 0.0: it is not a sign of precision.
 - **Time comes in steps.** Windows last 5 s, so nothing can be noticed sooner than that.
-- **This is the simulated clock.** Live mode runs the same guardian over real HTTP, but it is not measured here.
+- **Live mode is not measured here.** It runs the same guardian over real HTTP, with scripted faults and a faster clock.
 
 ## How they were made
 
@@ -81,6 +81,46 @@ The same spike as the transient spike scenario, made longer. Each cell counts th
 | 4 windows (20 s) | 200 of 200 | 200 of 200 | 200 of 200 | 0 of 200 |
 
 So 3 is **a choice, not an optimum**: it rides out a blip of up to 2 windows, and rolls back on anything longer. Whether 10 s is enough depends on the service, and this simulator cannot tell. Its blips also start exactly on a window boundary. A real one can touch one window more, so the real margin may be smaller.
+
+## On a real service that was really overloaded
+
+Nothing in this part is simulated. v1, v2 and the router each ran in a process of their own and did real work, and every latency and failure was measured. No delay or error was injected: v2 got slow because more requests arrived than it could answer. Recorded 25 December 2026, on one computer, with every service in its own process. The files are in `backend/recordings/`, and `python -m app.cli replay <file>` shows one window by window.
+
+| Recording | Fault began | First bad window ended | Rollback | Recovery verified | Failed requests | The guardian's verdict | Right? |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Healthy release | none | none | none | n/a | 0 of 6,600 | No incident | yes |
+| Overload | not known | 50 s | 60 s | 15 s later | 329 of 6,600 | Resolved | yes |
+| Overload, nobody acting | not known | 50 s | 60 s | not known | 1,325 of 6,599 | Would roll back | yes |
+| Cold cache | 25 s | 30 s | none | n/a | 333 of 9,000 | Dismissed, no rollback | yes |
+| Cold cache, twice the size | 25 s | 30 s | 40 s | not known | 620 of 9,000 | Would roll back | **no** |
+
+Times count from the start of the recording. "Not known" means exactly that: in 2 of 5 recordings nobody can say when the fault began, so there is no detection delay to report. A rollback the guardian asks for in a recording that stayed on v2 did not happen, so what it would have done is not known either.
+
+- **Healthy release.** v2 is as quick as v1. Traffic triples and goes back to normal.
+- **Overload.** v2 checks an order by comparing every line with all the lines before it. It keeps up at 30 requests a second and not at 90. Traffic starts to climb at 40 s. When v2 stopped keeping up is not known exactly.
+- **Overload, nobody acting.** v2 checks an order by comparing every line with all the lines before it. It keeps up at 30 requests a second and not at 90. Traffic starts to climb at 40 s. When v2 stopped keeping up is not known exactly. The guardian only watched, to see what happens without it.
+- **Cold cache.** v2 is fine, but it is released at a busy time with an empty cache, and has 250 prices to work out. The guardian only watched, to see whether v2 gets over it by itself.
+- **Cold cache, twice the size.** v2 is fine, but it is released at a busy time with an empty cache, and has 500 prices to work out. The guardian only watched, to see whether v2 gets over it by itself.
+
+### With the guardian, and without
+
+The two overload recordings are the same release under the same traffic. In one the guardian acted, in the other it only watched.
+
+- With the guardian, 329 of 6,600 requests failed and 3 windows were bad.
+- Without it, 1,325 of 6,599 requests failed and 10 windows were bad.
+
+That is one recording of each, so it shows what happened, not an average.
+
+### What went badly
+
+- **Cold cache, twice the size.** The guardian asks for a rollback at 40 s, and it should not. That window was also the last bad one: v2 got over it by itself.
+- **The router was not counting every failure.** The first recordings showed it: when v2 dropped a connection abruptly, the user got an error but the guardian never saw it. The simulator could not have shown this, because its failures are always tidy. The router was fixed and has a test. Those recordings were thrown away, and all five here were made afterwards from the same plans.
+
+### What this part does not show
+
+- **It is still our own service and our own traffic**, on one computer. It shows that the limits also work on latencies nobody scripted. It does not show how they would do in someone else's production.
+- **Each recording was made once.** They are examples, not statistics.
+- **We chose the mistakes in v2**, and how big they are. The plans were committed before the first recording was made, and not changed after.
 
 ## The anomaly score against the thresholds
 

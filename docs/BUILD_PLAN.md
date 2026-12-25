@@ -1,6 +1,6 @@
 # Build plan: fixes first, then the remaining features
 
-**Status: phases 0 to 5 are done (25 December 2026). Phase 6 is next.**
+**Status: phases 0 to 6 are done (25 December 2026). Phase 7 is next.**
 
 This is the working order for finishing the project. It comes from a review that ran the app and tried the edge cases. `ROADMAP.md` still explains why each feature matters; where the order differs, follow this file. Tick a box only when its "Done when" is true.
 
@@ -89,14 +89,25 @@ Write a failing test first for each one, then the fix. New numbers go in `Policy
 
 ## Phase 6. Test it on data the simulator did not make
 
-Every number so far comes from our own simulator. This is the project's biggest weakness.
+Until this phase every number came from our own simulator. That was the project's biggest weakness.
 
-- [ ] **6.1** Run v1, v2 and the router as separate processes on local ports, doing real work, with a fault caused by real overload.
-- [ ] **6.2** Record their windows to a CSV file.
-- [ ] **6.3** `python -m app.cli replay <file>` feeds a recording to the same `Guardian`. Runs with no known fault time must say so.
-- [ ] **6.4** Report these results separately in `RESULTS.md`, including anything that goes badly.
+- [x] **6.1** Run v1, v2 and the router as separate processes on local ports, doing real work, with a fault caused by real overload.
+- [x] **6.2** Record their windows to a CSV file.
+- [x] **6.3** `python -m app.cli replay <file>` feeds a recording to the same `Guardian`. Runs with no known fault time must say so.
+- [x] **6.4** Report these results separately in `RESULTS.md`, including anything that goes badly.
 
 **Done when:** at least one healthy and one failing recording are in the repo with their results.
+
+**Result:** five recordings of a small service that really does the work, with the plans committed before the first one was made. The guardian was right in four:
+
+- A healthy release under three times the traffic was left alone.
+- An overloaded release was rolled back, and 329 requests failed. With nobody acting, 1,325 did.
+- A cold cache that took two windows to fill was ridden out.
+- **It was wrong once.** With twice as many prices to work out, the guardian asked for a rollback in the last bad window, just before v2 had got over it. This is the limit that the blip table in `RESULTS.md` predicts: three bad windows in a row are rolled back, whatever the cause.
+
+It also found a fault that the simulator could not: the router did not count a request whose connection was dropped abruptly, so the guardian could not see it. That is fixed.
+
+What it still does not show: the service, the traffic and the mistakes are our own, on one computer, recorded once each.
 
 ## Phase 7. The memorable part
 

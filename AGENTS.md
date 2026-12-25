@@ -11,6 +11,7 @@ The intended scope, success measures and build order are in `docs/PROJECT_PLAN.m
 - `backend/app/domain/` pure logic shared by every mode: `policy.py` (thresholds, `PolicyConfig`), `state_machine.py` (the transition table), `guardian.py` (window in, decision out), `router.py` (sandbox-only switch), `anomaly.py` (advisory score).
 - `backend/app/sim/` faults, scenarios and the virtual-time world. `backend/app/live/` the real HTTP services (demo service, router app, traffic, collector, harness).
 - `backend/app/live/jobs.py` starts live runs for the API, one at a time. The run itself happens in its own process (`worker.py`), because work in the API process would distort the latencies it measures.
+- `backend/app/recorded/` a small service that does real work (`service.py`), run with the router in separate processes (`processes.py`), recorded to CSV (`record.py`), replayed to the guardian (`replay.py`) and reported (`report.py`). The files are in `backend/recordings/`. Do not edit a recording or change a plan in `record.py` to improve a result.
 - `backend/app/migrations/` Alembic migrations, applied when the app starts. After changing `orm.py`: `alembic revision --autogenerate --rev-id 000N -m "what changed"`.
 - `backend/app/runner.py` runs a scenario and summarises it. `backend/app/api/` routes. `backend/tests/`.
 - `frontend/` React 18, Vite, TypeScript, Tailwind v4. `src/components/ui` primitives, `src/components/charts`, `src/components/domain`, `src/pages`, `src/lib` (API client, hooks, formatters, mocks).
@@ -20,11 +21,13 @@ The intended scope, success measures and build order are in `docs/PROJECT_PLAN.m
 ```bash
 # backend (from backend/)
 pip install -r requirements.txt
-python -m pytest                      # about 160 tests, about 25 s
+python -m pytest                      # about 220 tests, about 90 s
 python -m app.cli demo                # run every scenario into the local DB (--reset clears it first)
 python -m app.cli evaluate --seeds 20 # N-seed table; --check fails if a run ends wrong
 python -m app.cli results              # rewrite docs/RESULTS.md and the README table; CI fails if they are stale
 python -m app.cli live --scenario hard_fault   # the same scenario over real HTTP (about 30 s)
+python -m app.cli record overload      # record the real service (about 2 min, on a quiet computer)
+python -m app.cli replay recordings/overload.csv
 uvicorn app.main:app --reload         # API on :8000, docs at /docs
 ruff check app tests && ruff format app tests
 
@@ -48,7 +51,7 @@ PYTHONPATH=. python ../scripts/export_mock_data.py
 5. **Sustained breach.** One isolated bad window may only make the state Suspect. Rollback needs `breach_windows` in a row, or `flap_breaches` of the last `flap_span` judged windows (a fault that comes and goes). Hysteresis (`clear_windows`) clears a suspect, but does not wipe that record.
 6. **Every transition is in the table** (`state_machine.TRANSITIONS`). Add new states or events there and extend `tests/test_state_machine.py`, which checks every allowed and every disallowed pair.
 7. **One policy file.** Every threshold and count lives in `PolicyConfig`. Do not hard-code numbers elsewhere.
-8. **Shared code, two modes.** Virtual time (fast, for tests and N-seed evaluation) and live HTTP must call the same `Guardian`. Do not fork the logic.
+8. **Shared code, every mode.** Virtual time (fast, for tests and N-seed evaluation), live HTTP and recordings must call the same `Guardian`. Do not fork the logic.
 9. **Same seed, same run.** Keep randomness seeded by (seed, window index) or (seed, version, request id).
 10. **Wording.** Say "timeline" and "ground truth", never "root cause". A test enforces it.
 

@@ -1,0 +1,31 @@
+# title: Overload, nobody acting
+# about: v2 checks an order by comparing every line with all the lines before it. It keeps up at 30 requests a second and not at 90. Traffic starts to climb at 40 s. When v2 stopped keeping up is not known exactly. The guardian only watched, to see what happens without it.
+# made: 25 December 2026, on one computer, with every service in its own process
+# window_seconds: 5
+# fault_start: unknown
+# should_end: resolved
+index,version,requests,errors,p50_ms,p95_ms
+0,v1,150,0,2.83,5.43
+1,v1,150,0,2.9,4.29
+2,v1,150,0,3.18,5.22
+3,v1,150,0,2.75,3.84
+4,v1,150,0,2.91,5.08
+5,v2,150,0,17.1,17.75
+6,v2,150,0,17.08,17.28
+7,v2,150,0,17.1,17.31
+8,v2,249,0,16.37,16.64
+9,v2,311,4,241.92,592.63
+10,v2,436,142,370.01,2000.78
+11,v2,477,183,368.25,2000.09
+12,v2,449,154,365.71,373.08
+13,v2,450,156,365.99,373.99
+14,v2,451,156,365.88,373.62
+15,v2,449,155,366.28,374.16
+16,v2,451,157,366.43,374.52
+17,v2,449,156,367.41,375.64
+18,v2,350,56,366.48,373.82
+19,v2,273,6,136.91,371.21
+20,v2,154,0,20.31,40.12
+21,v2,150,0,17.19,17.36
+22,v2,150,0,17.18,17.35
+23,v2,150,0,17.17,17.47

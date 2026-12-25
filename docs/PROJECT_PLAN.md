@@ -106,15 +106,14 @@ See `docs/BUILD_PLAN.md` for the working order and what is done, and `docs/ROADM
 
 Updated for the current repository. Keep this section current as work lands.
 
-**Built (MVP):** demo service with fault flags; router with sandbox-only admin switch; seeded traffic; windowed telemetry; threshold policy with sustained-breach rule and hysteresis; state machine with a transition table and tests for every allowed and disallowed pair; rollback and verified recovery, including the unresolved path and a failing v1; request timeouts, so a hung version counts as errors; live runs over real HTTP, started and watched from the browser, one at a time in their own process; Alembic migrations; advisory Isolation Forest score with tests that it cannot change a decision; nine scenarios; N-seed evaluation (CLI, API and page); dashboard (Scenarios, Run viewer with replay, Incidents, Evaluation, Tuning) that also fits a phone; a like-for-like comparison of the anomaly score with the thresholds; a policy tuning page that shows detection delay against false rollbacks; browser tests at desktop and phone width; a results document written by a script (`docs/RESULTS.md`); GitHub Actions workflow.
+**Built (MVP):** demo service with fault flags; router with sandbox-only admin switch; seeded traffic; windowed telemetry; threshold policy with sustained-breach rule and hysteresis; state machine with a transition table and tests for every allowed and disallowed pair; rollback and verified recovery, including the unresolved path and a failing v1; request timeouts, so a hung version counts as errors; live runs over real HTTP, started and watched from the browser, one at a time in their own process; Alembic migrations; recordings of a real service under real load, in separate processes, replayed to the same guardian and reported apart from the simulated runs; advisory Isolation Forest score with tests that it cannot change a decision; nine scenarios; N-seed evaluation (CLI, API and page); dashboard (Scenarios, Run viewer with replay, Incidents, Evaluation, Tuning) that also fits a phone; a like-for-like comparison of the anomaly score with the thresholds; a policy tuning page that shows detection delay against false rollbacks; browser tests at desktop and phone width; a results document written by a script (`docs/RESULTS.md`); GitHub Actions workflow.
 
 **Differences from the data model in the plan:** decisions and anomaly scores are stored on the `windows` rows, scenarios are defined in code rather than a table, and there is no `deployments` table.
 
 **Not yet built, in priority order:**
 
-1. Live mode across real processes and ports (today everything runs in one process over ASGI).
-2. Gradual canary percentages (stretch).
-3. Optional Prometheus and Grafana, Docker Compose.
-4. A keyboard and screen-reader pass.
+1. Gradual canary percentages (stretch).
+2. Optional Prometheus and Grafana, Docker Compose.
+3. A keyboard and screen-reader pass.
 
-**Known limitations:** all latencies, error rates and traffic volumes are simulator assumptions. At low request counts a window's error rate is noisy, and a single window can breach by chance. The sustained-breach rule exists to absorb exactly that. Over 200 seeds this happens once in the harmless-traffic scenario (seed 72: 2 errors in 39 requests), and it is dismissed with no rollback.
+**Known limitations:** apart from the five recordings, all latencies, error rates and traffic volumes are simulator assumptions. A release that is slow for three windows while it warms up is rolled back, although it would have recovered. At low request counts a window's error rate is noisy, and a single window can breach by chance. The sustained-breach rule exists to absorb exactly that. Over 200 seeds this happens once in the harmless-traffic scenario (seed 72: 2 errors in 39 requests), and it is dismissed with no rollback.

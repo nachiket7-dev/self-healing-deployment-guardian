@@ -58,12 +58,12 @@ Rule if you do any of these: extend `TRANSITIONS` and `tests/test_state_machine.
 
 ## 3. Realism and integration
 
-Everything so far runs on a simulator the author wrote. These directions test the guardian against things the author did not control.
+Apart from the recordings in `backend/recordings/`, everything so far runs on a simulator the author wrote. These directions test the guardian against things the author did not control.
 
 | Idea | What it is | Where | Effort |
 |---|---|---|---|
 | Separate processes | Docker Compose with v1, v2, router, traffic and controller as separate containers. A test that points the router at a non-sandbox address and gets a 403 | `docker-compose.yml`, `live/` | M |
-| Replay of recorded telemetry | A CSV or JSON of windows (version, requests, errors, p50, p95) fed to the same `Guardian`. Run it on real recordings, reported separately from simulated results | new `replay.py`, CLI command | M |
+| Replay of recorded telemetry (done) | A CSV of windows (version, requests, errors, p50, p95) fed to the same `Guardian`. Run it on real recordings, reported separately from simulated results | `recorded/replay.py`, CLI command | M |
 | A real service under load | Run a small open-source web app, add a fault with a proxy, load it with k6 or Locust, collect real latencies | scripts, a second collector | L |
 | Network fault injection | Use Toxiproxy to add latency and resets between router and service instead of a flag inside the service | compose file, scenarios | M |
 | Prometheus and Grafana | Export windows as metrics, import a dashboard, optionally read windows from Prometheus instead of an in-process collector | collector, compose file | M |

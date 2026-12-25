@@ -6,7 +6,7 @@ What is left to do, in what order, and how to know when it is done. Read `docs/P
 
 **Built:** demo service with fault flags, router with a sandbox-only switch, seeded traffic, windowed telemetry, threshold policy with a sustained-breach rule and hysteresis, a state machine with a tested transition table, rollback with verified recovery (including the unresolved path), an advisory anomaly score proven unable to change a decision, nine scenarios, N-seed evaluation, a dashboard that fits a phone, browser tests, and a CI workflow.
 
-**Not yet true of it:** nothing has been tested against telemetry that the simulator did not produce.
+**Not yet true of it:** nothing has been tested on a service or traffic that we did not write ourselves. The recordings in `docs/RESULTS.md` are of a real service under real load, but it is our own.
 
 The project is finished when a stranger can open the repo, understand it in two minutes, run it in five, and every claim you make about it is backed by a number they can regenerate.
 
@@ -30,8 +30,8 @@ Effort: S is an evening, M is a weekend, L is a week of evenings.
 | 1 | Demo GIF (screenshots and the diagram are done) | S | Reviewers decide in the first minute |
 | Done | Policy tuning view | M | The strongest evidence: a measured trade-off, not a claim |
 | Done | Run live mode from the UI | M | Makes the demo feel like a real system |
-| 2 | Live mode across real processes (Docker Compose) | M | Answers "is this just a simulation in one file?" |
-| 2 | Replay of recorded telemetry | M | The only way to test on data the simulator did not make |
+| 2 | Containers with Docker Compose (separate processes are done) | M | Answers "is this just a simulation in one file?" |
+| Done | Replay of recorded telemetry | M | The only way to test on data the simulator did not make |
 | Done | Anomaly score against thresholds, on the Evaluation page | S | Covers the plan's optional "ML adds value" measure honestly |
 | Done | Browser tests and phone layout | M | Shows engineering discipline |
 | 3 | Gradual canary percentages | L | Closer to how real tools roll out |
@@ -81,10 +81,10 @@ Why it was worth the effort: the project's real argument is that the sustained-b
 Done. "Run live" on the Scenarios page starts a run in its own process, and the run page draws each window as it arrives. The Guardian and the state machine did not change.
 
 ### Live mode across real processes
-Today everything runs in one process over ASGI. Add a `docker-compose.yml` that starts the demo service twice (v1, v2), the router, the traffic generator and the controller as separate containers, with the router admin endpoint reachable only from the controller's network. Keep the in-process mode for tests. The point is to show the sandbox-only rule holding across a real network boundary: a test that tries to point the router at a non-sandbox address and gets a 403.
+`python -m app.cli record` already runs v1, v2 and the router as separate processes on local ports. Live mode in the browser still runs in one process over ASGI. Next, add a `docker-compose.yml` that starts the demo service twice (v1, v2), the router, the traffic generator and the controller as separate containers, with the router admin endpoint reachable only from the controller's network. Keep the in-process mode for tests. The point is to show the sandbox-only rule holding across a real network boundary: a test that tries to point the router at a non-sandbox address and gets a 403.
 
 ### Replay of recorded telemetry
-The honest weakness of the project is that every number comes from your own simulator. Add a `replay` input that reads windows from a CSV (version, requests, errors, p50, p95) and feeds them to the same Guardian. Then run it on telemetry you did not generate: for example, exported metrics from a small real service you run yourself under load, or a public latency and error dataset you have checked the licence of. Report it separately from the simulated results and say exactly what it covers. Even a small real recording changes how the project reads.
+Done. `python -m app.cli replay <file>` feeds a CSV of windows to the same Guardian, and five recordings of a real service are reported apart from the simulated results. The next step would be telemetry from a service somebody else wrote: put it in the same format, and `replay` takes it.
 
 ### Anomaly score against thresholds
 Done, as a second table on the Evaluation page: first bad window against first anomaly alert, and false alerts per run. The result is mixed. Over 20 seeds the score flags the slow burn at 7.8 s against 14.0 s for the first bad window, ties on every other fault, and raises about one false alert per run (1.10) on unusual but harmless traffic. It never acts.

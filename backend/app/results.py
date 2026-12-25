@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from .domain.policy import PolicyConfig
+from .recorded import report
 from .runner import evaluate_scenario, run_virtual
 from .sim.scenarios import SCENARIOS
 
@@ -213,10 +214,10 @@ def build(cfg: PolicyConfig | None = None) -> Results:
 
 ## What these results do not show
 
-- **Nothing here is real traffic.** Every request, latency and error comes from this project's own simulator. The results show that the control logic works, not how it would behave in production.
+- **Almost all of it is simulated.** Only the part "On a real service that was really overloaded" was measured on running services. Everything else comes from this project's own simulator, and shows that the control logic works, not how it would behave in production.
 - **The same author chose the faults and the limits.** Most faults are large compared with the limits, so catching them is not hard. That is also why many spreads are 0.0: it is not a sign of precision.
 - **Time comes in steps.** Windows last {cfg.window_seconds:g} s, so nothing can be noticed sooner than that.
-- **This is the simulated clock.** Live mode runs the same guardian over real HTTP, but it is not measured here.
+- **Live mode is not measured here.** It runs the same guardian over real HTTP, with scripted faults and a faster clock.
 
 ## How they were made
 
@@ -243,6 +244,8 @@ Each scenario ran {SEEDS} times, with seeds 0 to {SEEDS - 1}. The anomaly score 
 
 {_sensitivity(cfg, SEEDS)}
 
+{report.section(cfg, _table)}
+
 ## The anomaly score against the thresholds
 
 The score is advisory and never triggers an action. Both delays count from the start of the fault to the end of the first window that was flagged, so neither includes the wait for a sustained breach.
@@ -260,7 +263,7 @@ The score is advisory and never triggers an action. Both delays count from the s
         f"Over {SEEDS} simulated runs of each scenario: the hard fault was confirmed "
         f"{_seconds(rows['hard_fault']['detection_delay_s'])} after it began and recovery verified "
         f"{_seconds(rows['hard_fault']['time_to_recovery_s'])} after the rollback. There were {false} false rollbacks "
-        f"in {calm_runs} runs that should not roll back."
+        f"in {calm_runs} runs that should not roll back.\n\n{report.headline(cfg)}"
     )
     if stuck["outcomes"].get("resolved", 0):
         raise RuntimeError(
