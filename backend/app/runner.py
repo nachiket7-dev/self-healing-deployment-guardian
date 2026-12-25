@@ -17,6 +17,9 @@ from .domain.state_machine import State
 from .sim.scenarios import SCENARIOS, Scenario
 from .sim.virtual import VirtualWorld, WorldConfig
 
+# From best to worst. A run reports its worst incident, so a later failure is never hidden by an earlier success.
+OUTCOME_ORDER = ("none", "dismissed", "resolved", "open", "unresolved")
+
 
 @dataclass
 class Incident:
@@ -124,13 +127,7 @@ def _summarise(
     scored = [d for d in decisions if d.anomaly_score is not None]
     high = [d for d in scored if d.anomaly_score >= cfg.anomaly_high]
     first_alert = next((d for d in high if fault.harmful and d.window.index >= fault.start_window), None)
-    outcome = "none"
-    if incidents:
-        outcome = (
-            incidents[-1].outcome if incidents[-1].rolled_back or incidents[-1].outcome != "open" else "open"
-        )
-        if any(i.rolled_back for i in incidents):
-            outcome = next(i.outcome for i in incidents if i.rolled_back)
+    outcome = max((i.outcome for i in incidents), key=OUTCOME_ORDER.index, default="none")
     rolled_back = rollback is not None
     return Summary(
         outcome=outcome,

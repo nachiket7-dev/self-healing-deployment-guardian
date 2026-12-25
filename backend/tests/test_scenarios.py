@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from app.domain.policy import PolicyConfig
 from app.runner import evaluate_scenario, run_virtual
+from app.sim.faults import Effect, FaultProfile
 from app.sim.scenarios import SCENARIOS
 from app.sim.virtual import VirtualWorld
 
@@ -97,6 +100,27 @@ def test_a_fault_in_both_versions_is_never_reported_as_recovered():
         assert r.summary.time_to_recovery_s is None
         assert not any(e.kind == "resolved" for e in r.events)
         assert str(r.decisions[-1].state_after) == "unresolved"
+
+
+class V1FailsLater(FaultProfile):
+    """v2 fails at window 8 and v1 at window 20, so the first incident resolves and the second cannot."""
+
+    def effect(self, version: str, window_index: int) -> Effect:
+        bad = window_index >= (8 if version == "v2" else 20)
+        return Effect(800.0, 0.2) if bad else Effect()
+
+
+def test_a_run_reports_its_worst_incident_not_its_first():
+    scenario = replace(SCENARIOS["hard_fault"], fault=V1FailsLater("both_versions", start_window=8))
+    r = run_virtual(scenario, 42, use_anomaly=False)
+    assert [(i.outcome, i.rolled_back) for i in r.incidents] == [("resolved", True), ("unresolved", False)]
+    assert r.summary.outcome == "unresolved"
+
+
+def test_a_run_that_ends_mid_recovery_is_open_not_resolved():
+    scenario = replace(SCENARIOS["hard_fault"], total_windows=12)
+    s = run_virtual(scenario, 1, use_anomaly=False).summary
+    assert s.rolled_back and s.outcome == "open" and s.time_to_recovery_s is None
 
 
 def test_the_timeline_of_a_resolved_incident_is_complete_and_ordered():
