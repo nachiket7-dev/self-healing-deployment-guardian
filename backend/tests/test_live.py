@@ -7,8 +7,9 @@ import dataclasses
 
 import httpx
 
+from app.domain.policy import Window
 from app.live.collector import Collector
-from app.live.harness import run_live
+from app.live.harness import NormalSpeedScorer, run_live
 from app.live.router_app import create_router_app
 from app.live.service import create_demo_service
 from app.sim.scenarios import SCENARIOS
@@ -58,3 +59,16 @@ def test_a_hung_release_is_rolled_back_over_real_http():
     scenario = dataclasses.replace(SCENARIOS["hung_release"], total_windows=16)
     result = asyncio.run(run_live(scenario, 42, time_scale=0.1, rps=100))
     assert result.summary.rolled_back and result.summary.outcome == "resolved"
+
+
+def test_a_sped_up_window_is_scored_at_normal_speed():
+    seen = []
+
+    class Spy:
+        def score(self, window, prev):
+            seen.append((window.p50_ms, window.p95_ms, window.requests, prev))
+            return 0.5
+
+    window = Window(5, "v2", 5.0, 6.0, 100, 1, p50_ms=18.0, p95_ms=32.0)
+    assert NormalSpeedScorer(Spy(), 0.2).score(window, None) == 0.5
+    assert seen == [(90.0, 160.0, 100, None)]

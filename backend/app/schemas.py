@@ -15,7 +15,10 @@ MAX_SEED = 2**31 - 1  # what the database column holds
 class RunRequest(BaseModel):
     scenario: str
     seed: int = Field(42, ge=0, le=MAX_SEED)
-    mode: Literal["virtual"] = "virtual"  # live runs are started from the CLI: python -m app.cli live
+    mode: Literal["virtual", "live"] = Field(
+        "virtual",
+        description="A live run answers 202 at once and fills in while it goes. Read it again to follow it.",
+    )
     anomaly: bool = Field(True, description="Show the advisory anomaly score. Thresholds decide either way.")
 
 
@@ -104,16 +107,20 @@ class RunOut(BaseModel):
     created_at: datetime
     outcome: str
     expected_outcome: str
-    matches_expected: bool
+    matches_expected: bool | None  # null until the run has finished
+    status: Literal["running", "finished", "failed", "interrupted"]
+    time_scale: float  # 0.2 means the clock and every latency were shrunk to a fifth
+    error: str | None
     summary: dict[str, Any]
 
 
 class RunDetailOut(RunOut):
     description: str
-    baseline: dict[str, float]
+    baseline: dict[str, float] | None  # null until the first windows have been measured
     config: dict[str, Any]
     fault_start_window: int | None
     deploy_window: int
+    total_windows: int
     windows: list[WindowOut]
     events: list[EventOut]
     incidents: list[IncidentOut]
@@ -129,6 +136,9 @@ class IncidentListItem(BaseModel):
     opened_t_s: float
     closed_t_s: float | None
     seed: int
+    mode: str
+    time_scale: float
+    status: str
 
 
 class EvaluationOut(BaseModel):

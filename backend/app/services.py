@@ -4,30 +4,44 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from .clock import utcnow
+from .domain.policy import PolicyConfig
 from .orm import EventRow, IncidentRow, RunRow, WindowRow
-from .runner import RunResult
+from .runner import RunResult, finalize
+from .sim.scenarios import Scenario
 
 
 class NotFound(Exception):
     pass
 
 
-def save_run(db: Session, r: RunResult) -> RunRow:
+# running -> finished, or failed (the live run broke), or interrupted (the backend stopped while it was going)
+STATUSES = ("running", "finished", "failed", "interrupted")
+
+
+def _new_row(r: RunResult, status: str) -> RunRow:
     row = RunRow(
         scenario=r.scenario.name,
         seed=r.seed,
         mode=r.mode,
         created_at=utcnow(),
-        outcome=r.summary.outcome,
-        summary=asdict(r.summary),
-        baseline=asdict(r.baseline),
         config=asdict(r.cfg),
+        status=status,
+        time_scale=r.time_scale,
     )
-    for i, d in enumerate(r.decisions):
+    _fill(row, r)
+    return row
+
+
+def _fill(row: RunRow, r: RunResult) -> None:
+    """Copy a result into its row. For a run that is still going, only the new windows are added."""
+    row.outcome = r.summary.outcome
+    row.summary = asdict(r.summary)
+    row.baseline = asdict(r.baseline) if r.baseline else None
+    for i, d in enumerate(r.decisions[len(row.windows) :], start=len(row.windows)):
         w = d.window
         row.windows.append(
             WindowRow(
@@ -49,33 +63,63 @@ def save_run(db: Session, r: RunResult) -> RunRow:
                 judged=i >= r.cfg.baseline_windows,
             )
         )
-    for inc in r.incidents:
-        row.incidents.append(
-            IncidentRow(
-                number=inc.number,
-                outcome=inc.outcome,
-                rolled_back=inc.rolled_back,
-                opened_window=inc.opened_window,
-                opened_t_s=inc.opened_t_s,
-                closed_window=inc.closed_window,
-                closed_t_s=inc.closed_t_s,
-            )
+    row.incidents = [
+        IncidentRow(
+            number=inc.number,
+            outcome=inc.outcome,
+            rolled_back=inc.rolled_back,
+            opened_window=inc.opened_window,
+            opened_t_s=inc.opened_t_s,
+            closed_window=inc.closed_window,
+            closed_t_s=inc.closed_t_s,
         )
-    for seq, (e, owner) in enumerate(zip(r.events, r.incident_of_event, strict=True)):
-        row.events.append(
-            EventRow(
-                seq=seq,
-                incident=owner,
-                window_index=e.window_index,
-                t_s=e.t_s,
-                kind=e.kind,
-                label=e.label,
-                reason=e.reason,
-            )
+        for inc in r.incidents
+    ]
+    row.events = [
+        EventRow(
+            seq=seq,
+            incident=owner,
+            window_index=e.window_index,
+            t_s=e.t_s,
+            kind=e.kind,
+            label=e.label,
+            reason=e.reason,
         )
+        for seq, (e, owner) in enumerate(zip(r.events, r.incident_of_event, strict=True))
+    ]
+
+
+def save_run(db: Session, r: RunResult) -> RunRow:
+    """Save a run that is over."""
+    row = _new_row(r, "finished")
     db.add(row)
     db.commit()
     return row
+
+
+def start_run(db: Session, scenario: Scenario, seed: int, cfg: PolicyConfig, time_scale: float) -> RunRow:
+    """Save a live run that is about to start, with nothing in it yet."""
+    row = _new_row(finalize(scenario, seed, "live", cfg, None, [], [], time_scale), "running")
+    db.add(row)
+    db.commit()
+    return row
+
+
+def save_progress(db: Session, run_id: int, r: RunResult) -> None:
+    _fill(get_run(db, run_id), r)
+    db.commit()
+
+
+def end_run(db: Session, run_id: int, status: str, error: str | None) -> None:
+    row = get_run(db, run_id)
+    row.status, row.error = status, error and error[:400]
+    db.commit()
+
+
+def mark_interrupted(db: Session) -> None:
+    """On start: nothing can still be running, so whatever says so was cut off by a crash."""
+    db.execute(update(RunRow).where(RunRow.status == "running").values(status="interrupted"))
+    db.commit()
 
 
 def get_run(db: Session, run_id: int) -> RunRow:

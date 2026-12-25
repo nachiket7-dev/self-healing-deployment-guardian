@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import asdict, replace
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy.orm import Session
 
 from ..db import get_session
@@ -68,9 +68,13 @@ def tunable() -> list[TunableOut]:
 
 
 @router.post("/runs", response_model=RunDetailOut, tags=["runs"])
-def create_run(body: RunRequest, db: DB) -> RunDetailOut:
-    result = run_virtual(_scenario(body.scenario), body.seed, use_anomaly=body.anomaly)
-    return run_detail(save_run(db, result))
+def create_run(body: RunRequest, db: DB, request: Request, response: Response) -> RunDetailOut:
+    scenario = _scenario(body.scenario)
+    if body.mode == "live":
+        row = request.app.state.live.start(scenario, body.seed, use_anomaly=body.anomaly)
+        response.status_code = status.HTTP_202_ACCEPTED
+        return run_detail(get_run(db, row.id))
+    return run_detail(save_run(db, run_virtual(scenario, body.seed, use_anomaly=body.anomaly)))
 
 
 @router.get("/runs", response_model=list[RunOut], tags=["runs"])
@@ -98,6 +102,7 @@ def evaluate(body: EvaluateRequest) -> EvaluationOut:
 
 
 @router.post("/reset", tags=["runs"])
-def reset_data(db: DB) -> dict[str, str]:
+def reset_data(db: DB, request: Request) -> dict[str, str]:
+    request.app.state.live.ensure_idle()  # or it would delete the run being written
     reset(db)
     return {"status": "ok"}

@@ -5,7 +5,7 @@ python -m app.cli demo --reset               # the same, but delete every saved 
 python -m app.cli evaluate --seeds 20        # N-seed table: detection delay, recovery, false rollbacks
 python -m app.cli evaluate --check           # the same, and fail if any run ended wrong (used in CI)
 python -m app.cli results                    # write docs/RESULTS.md and the README table from real runs
-python -m app.cli live --scenario hard_fault # the same scenario over real HTTP, saved to the DB
+python -m app.cli live --scenario hard_fault # the same scenario over real HTTP, saved when it ends
 """
 
 from __future__ import annotations

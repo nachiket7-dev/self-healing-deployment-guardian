@@ -16,7 +16,10 @@ def run_out(row: RunRow) -> RunOut:
         created_at=row.created_at,
         outcome=row.outcome,
         expected_outcome=sc.expected_outcome,
-        matches_expected=row.outcome == sc.expected_outcome,
+        matches_expected=row.outcome == sc.expected_outcome if row.status == "finished" else None,
+        status=row.status,
+        time_scale=row.time_scale,
+        error=row.error,
         summary=row.summary,
     )
 
@@ -30,6 +33,7 @@ def run_detail(row: RunRow) -> RunDetailOut:
         config=row.config,
         fault_start_window=sc.fault.start_window if sc.fault.kind != "none" else None,
         deploy_window=sc.deploy_window,
+        total_windows=sc.total_windows,
         windows=[WindowOut(**{c: getattr(w, c) for c in WindowOut.model_fields}) for w in row.windows],
         events=[EventOut(**{c: getattr(e, c) for c in EventOut.model_fields}) for e in row.events],
         incidents=[
@@ -49,4 +53,7 @@ def incident_item(inc: IncidentRow, run: RunRow) -> IncidentListItem:
         opened_t_s=inc.opened_t_s,
         closed_t_s=inc.closed_t_s,
         seed=run.seed,
+        mode=run.mode,
+        time_scale=run.time_scale,
+        status=run.status,
     )

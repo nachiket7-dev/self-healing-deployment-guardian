@@ -52,12 +52,13 @@ class RunResult:
     seed: int
     mode: str
     cfg: PolicyConfig
-    baseline: Baseline
+    baseline: Baseline | None  # None in a progress report from before it is known
     decisions: list[Decision]
     events: list[TimelineEvent]
     incidents: list[Incident]
     summary: Summary
     incident_of_event: list[int | None] = field(default_factory=list)
+    time_scale: float = 1.0  # below 1, the clock and every latency were shrunk by this much
 
 
 def baseline_decision(w: Window) -> Decision:
@@ -154,10 +155,13 @@ def finalize(
     seed: int,
     mode: str,
     cfg: PolicyConfig,
-    baseline: Baseline,
+    baseline: Baseline | None,
     decisions: list[Decision],
     run_events: list[TimelineEvent],
+    time_scale: float = 1.0,
 ) -> RunResult:
+    """Summarise the windows so far. Leaves out run-level events that have not been reached yet."""
+    run_events = [e for e in run_events if e.window_index < len(decisions)]
     incidents, decision_events, owners = _build_incidents(decisions)
     events = sorted([*run_events, *decision_events], key=lambda e: (e.window_index, e.t_s))
     owner_by_event = {id(e): o for e, o in zip(decision_events, owners, strict=True)}
@@ -172,6 +176,7 @@ def finalize(
         incidents=incidents,
         summary=_summarise(scenario, cfg, decisions, incidents),
         incident_of_event=[owner_by_event.get(id(e)) for e in events],
+        time_scale=time_scale,
     )
 
 
