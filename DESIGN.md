@@ -47,11 +47,11 @@ Colourways: graphite (shipped). `paper` (light) is defined in Hallmark's Console
 - Every control has hover, focus-visible, active, disabled and busy states.
 
 ## Layout and data
-- Shell: a top bar with three destinations (Scenarios, Incidents, Evaluation). Add a sidebar only past about seven.
+- Shell: a top bar with four destinations (Scenarios, Incidents, Evaluation, Tuning). Add a sidebar only past about seven.
 - Tables before cards. Horizontal rules only, no outer border. Panels are one hairline surface and are never nested.
 - Every region that loads data draws four states through `DataState`: loading (a skeleton in the shape of the content), empty (what belongs here and the one action that fills it), error (what broke and what to do), full.
 - Filters and values that change a view live in the URL (`useUrlState`).
-- Charts are hand-written SVG: one series per chart, one y-axis, zero baseline, a dashed limit line with a label, vertical markers for events. Breaching windows get a red dot. Colour is never the only signal: the strip cells and table rows carry text.
+- Charts are hand-written SVG: one series per chart, one y-axis, zero baseline, a dashed limit line with a label, vertical markers for events. Breaching windows get a red dot. The trade-off chart joins its dots in order and names the default and the chosen one. Colour is never the only signal: the strip cells and table rows carry text.
 
 ## Motion
 - Character: still. State changes only (`--dur-micro`, `--dur-short`). The replay control reveals windows one at a time; that is the only animation, and it is user-started. Under reduced motion everything ends at once.

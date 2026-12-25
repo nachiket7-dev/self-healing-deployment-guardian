@@ -10,7 +10,7 @@ export async function runScenario(page: Page, title: string) {
 /** Follow a link in the top bar, without a reload. */
 export async function openPage(page: Page, name: string) {
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name }).click();
-  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: new RegExp(name, "i") })).toBeVisible();
 }
 
 /** Pairs of texts in the page content that are drawn on top of each other. */

@@ -40,7 +40,7 @@ same four data states. Keep the replay control working for finished runs. Add ba
 transitions and a mock for the running state.
 ```
 
-### 2. Policy tuning view
+### 2. Policy tuning view (done)
 ```text
 Add /tuning: a person changes the policy numbers and sees the trade-off. Backend: POST /api/evaluate accepts
 an optional `config` object (validated against PolicyConfig, with sane bounds) and returns the same table.

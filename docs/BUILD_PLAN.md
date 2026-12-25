@@ -1,6 +1,6 @@
 # Build plan: fixes first, then the remaining features
 
-**Status: phases 0 to 3 are done (25 December 2026). Phase 4 is next.**
+**Status: phases 0 to 4 are done (25 December 2026). Phase 5 is next.**
 
 This is the working order for finishing the project. It comes from a review that ran the app and tried the edge cases. `ROADMAP.md` still explains why each feature matters; where the order differs, follow this file. Tick a box only when its "Done when" is true.
 
@@ -67,12 +67,14 @@ Write a failing test first for each one, then the fix. New numbers go in `Policy
 
 ## Phase 4. Policy tuning page
 
-- [ ] **4.1 Add a harder scenario first**, such as a two-window spike. With today's scenarios, 2 bad windows beats 3: it is 5 s faster with no false rollbacks. The page would argue against the project's own default.
-- [ ] **4.2** `POST /api/evaluate` accepts an optional, validated `config`.
-- [ ] **4.3** `/tuning`: change the numbers and see your table beside the default, plus a chart of detection time against false rollbacks. Values live in the URL.
-- [ ] **4.4** Tests: the default config reproduces the current table exactly, and bad configs are rejected.
+- [x] **4.1 Add a harder scenario first**, such as a two-window spike. With today's scenarios, 2 bad windows beats 3: it is 5 s faster with no false rollbacks. The page would argue against the project's own default.
+- [x] **4.2** `POST /api/evaluate` accepts an optional, validated `config`.
+- [x] **4.3** `/tuning`: change the numbers and see your table beside the default, plus a chart of detection time against false rollbacks. Values live in the URL.
+- [x] **4.4** Tests: the default config reproduces the current table exactly, and bad configs are rejected.
 
 **Done when:** the page shows a real trade-off, and the default is either justified by it or changed.
+
+**Result:** The default stays at 3, and is now described as a choice. A setting of N rides out blips shorter than N windows and rolls back on anything longer, so 3 costs 5 s on a hard fault and buys tolerance of a 10 s blip. No run in a simulator can say whether 10 s is the right length. `docs/RESULTS.md` has the full table.
 
 ## Phase 5. Live runs from the browser
 

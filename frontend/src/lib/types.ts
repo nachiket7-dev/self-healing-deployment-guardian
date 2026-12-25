@@ -149,6 +149,15 @@ export interface Evaluation {
   config: PolicyConfig;
 }
 
+/** A rule the tuning page may change, with the limits the API enforces. */
+export interface Tunable {
+  name: string;
+  default: number;
+  min: number;
+  max: number;
+  whole: boolean;
+}
+
 export interface Health {
   status: "ok";
   runs: number;

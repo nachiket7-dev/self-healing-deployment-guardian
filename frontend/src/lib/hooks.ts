@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "./api";
+import { runTuning, type Settings } from "./tuning";
+import type { Tunable } from "./types";
 
 export const useScenarios = () => useQuery({ queryKey: ["scenarios"], queryFn: api.scenarios });
 export const useConfig = () => useQuery({ queryKey: ["config"], queryFn: api.config });
@@ -17,6 +19,17 @@ export function useRunScenario() {
 }
 
 export const useEvaluate = () => useMutation({ mutationFn: (seeds: number) => api.evaluate(seeds) });
+
+/** The rules that can be tuned, with the default policy they belong to. */
+export const useTuningRules = () =>
+  useQuery({
+    queryKey: ["tuning-rules"],
+    queryFn: async () => {
+      const [rules, config] = await Promise.all([api.tunable(), api.config()]);
+      return { rules, config };
+    },
+  });
+export const useTuning = () => useMutation({ mutationFn: (v: { settings: Settings; rules: Tunable[]; seeds: number }) => runTuning(v.settings, v.rules, v.seeds) });
 
 export function useReset() {
   const qc = useQueryClient();

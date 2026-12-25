@@ -1,5 +1,7 @@
 import type { InputHTMLAttributes, SelectHTMLAttributes } from "react";
 
+import { cn } from "@/lib/cn";
+
 interface Props extends SelectHTMLAttributes<HTMLSelectElement> {
   label: string;
   options: { value: string; label: string }[];
@@ -40,5 +42,46 @@ export function NumberField({ label, id, name, ...rest }: Omit<InputHTMLAttribut
         {...rest}
       />
     </label>
+  );
+}
+
+interface SettingProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "id"> {
+  label: string;
+  name: string;
+  /** What the setting does, in a sentence. */
+  note: string;
+  unit?: string;
+  defaultText: string;
+  /** Replaces the note while the value is refused. */
+  error?: string;
+}
+
+/** A number to choose, with its default beside it and what it changes underneath. */
+export function SettingField({ label, name, note, unit, defaultText, error, ...rest }: SettingProps) {
+  return (
+    <div>
+      <label htmlFor={`field-${name}`} className="block text-ink">
+        {label}
+      </label>
+      <div className="mt-1.5 flex items-center gap-2 text-sm text-muted">
+        <input
+          id={`field-${name}`}
+          name={name}
+          type="number"
+          inputMode="decimal"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={`note-${name}`}
+          className="num h-9 w-20 rounded-pill border border-rule-2 bg-paper px-2.5 font-outlier text-ink aria-invalid:border-bad pointer-coarse:h-11"
+          {...rest}
+        />
+        {unit}
+        <span className="ml-1">
+          default <span className="num font-outlier">{defaultText}</span>
+        </span>
+      </div>
+      <p id={`note-${name}`} role={error ? "alert" : undefined} className={cn("mt-1.5 text-sm", error ? "text-bad" : "text-muted")}>
+        {error ?? note}
+      </p>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { mockRequest } from "./mocks";
-import type { Evaluation, Health, IncidentItem, PolicyConfig, Run, RunDetail, Scenario } from "./types";
+import type { Evaluation, Health, IncidentItem, PolicyConfig, Run, RunDetail, Scenario, Tunable } from "./types";
 
 /** Set via `npm run dev:mock` (see .env.mock) to build UI without the backend. */
 export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === "true";
@@ -53,6 +53,8 @@ export const api = {
   run: (id: number) => request<RunDetail>("GET", `/runs/${id}`),
   runScenario: (scenario: string, seed = 42) => request<RunDetail>("POST", "/runs", { scenario, seed }),
   incidents: () => request<IncidentItem[]>("GET", "/incidents"),
-  evaluate: (seeds: number) => request<Evaluation>("POST", "/evaluate", { seeds }),
+  tunable: () => request<Tunable[]>("GET", "/config/tunable"),
+  /** With `config`, the same table for other policy settings. It leaves out the anomaly score, which no setting changes. */
+  evaluate: (seeds: number, config?: Record<string, number>) => request<Evaluation>("POST", "/evaluate", config ? { seeds, config, anomaly: false } : { seeds }),
   reset: () => request<{ status: string }>("POST", "/reset"),
 };

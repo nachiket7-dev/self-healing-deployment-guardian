@@ -29,6 +29,11 @@ test("save every screen @screenshots", async ({ page }, info) => {
   await page.getByRole("button", { name: "Run evaluation" }).first().click();
   await expect(page.getByRole("table")).toHaveCount(2);
   await save("evaluation");
+  await openPage(page, "Tuning");
+  await page.getByRole("spinbutton", { name: "Bad windows in a row" }).fill("2");
+  await page.getByRole("button", { name: "Compare with the default" }).click();
+  await expect(page.getByRole("table")).toBeVisible();
+  await save("tuning");
   await page.goto("/design");
   await save("design-system");
 });

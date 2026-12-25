@@ -25,7 +25,7 @@ test("a fault in both versions needs a person, and is never shown as resolved", 
   }
 });
 
-for (const title of ["Hard fault", "Hung release", "Slow burn", "Flapping fault", "Transient spike", "Fault in both versions", "Unusual traffic, healthy service"])
+for (const title of ["Hard fault", "Hung release", "Slow burn", "Flapping fault", "Transient spike", "Longer blip", "Fault in both versions", "Unusual traffic, healthy service"])
   test(`the run page is readable: ${title}`, async ({ page }) => {
     await runScenario(page, title);
     expect(await overlappingText(page)).toEqual([]);
@@ -50,15 +50,20 @@ test("every page fits: no sideways scrolling, no overlapping text, every destina
   await page.goto("/");
   await page.getByRole("button", { name: "Run all scenarios" }).click();
   await expect(page.getByRole("link", { name: "Unusual traffic, healthy service" })).toBeVisible();
-  for (const name of ["Scenarios", "Incidents", "Evaluation"]) {
+  for (const name of ["Scenarios", "Incidents", "Evaluation", "Tuning"]) {
     await openPage(page, name);
     if (name === "Evaluation") {
       await page.getByRole("button", { name: "Run evaluation" }).first().click();
       await expect(page.getByRole("cell", { name: /^Hard fault/ }).first()).toBeVisible();
     }
+    if (name === "Tuning") {
+      await page.getByRole("button", { name: "Compare with the default" }).click();
+      await expect(page.getByRole("img", { name: /good releases rolled back/ })).toBeVisible();
+      expect(await clippedChartText(page), name).toEqual([]);
+    }
     expect(await sidewaysScroll(page), name).toBe(0);
     expect(await overlappingText(page), name).toEqual([]);
-    for (const link of ["Scenarios", "Incidents", "Evaluation"])
+    for (const link of ["Scenarios", "Incidents", "Evaluation", "Tuning"])
       await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: link })).toBeInViewport({ ratio: 1 });
   }
 });
@@ -86,7 +91,7 @@ test("the evaluation compares like with like and shows false alerts", async ({ p
 });
 
 test("each page has one primary button", async ({ page }) => {
-  for (const path of ["/", "/evaluation"]) {
+  for (const path of ["/", "/evaluation", "/tuning"]) {
     await page.goto(path);
     await expect(page.locator("main button.bg-accent")).toHaveCount(1);
   }
@@ -109,6 +114,51 @@ test("the seed box can be cleared and retyped, and refuses a bad seed", async ({
   await seed.fill("-1");
   await expect(page.getByText("whole number from 0")).toBeVisible();
   await expect(runAll).toBeDisabled();
+});
+
+test("a quicker rollback rule shows what it costs, and lives in the URL", async ({ page }) => {
+  await page.goto("/tuning");
+  await page.getByRole("spinbutton", { name: "Bad windows in a row" }).fill("2");
+  await expect(page).toHaveURL(/breach_windows=2/);
+  await page.getByRole("spinbutton", { name: "Bad windows in a row" }).press("Enter");
+  await expect(page.getByRole("status").filter({ hasText: "5.0 s sooner" })).toContainText("20 of 80 runs that should not roll back did, against 0 by default");
+  const blip = page.getByRole("row", { name: /^Longer blip/ });
+  await expect(blip).toContainText("0 of 20");
+  await expect(blip).toContainText("default 20 of 20");
+  await page.reload(); // the link alone brings the settings back
+  await expect(page.getByRole("spinbutton", { name: "Bad windows in a row" })).toHaveValue("2");
+  await page.getByRole("button", { name: "Back to the defaults" }).click();
+  await expect(page.getByRole("spinbutton", { name: "Bad windows in a row" })).toHaveValue("3");
+  await expect(page).not.toHaveURL(/breach_windows/);
+});
+
+test("the trade-off chart is readable for every fault", async ({ page }) => {
+  await page.goto("/tuning?breach_windows=2");
+  await page.getByRole("button", { name: "Compare with the default" }).click();
+  const fault = page.getByRole("combobox", { name: "Fault" });
+  for (const name of ["Hard fault", "Slow burn", "Flapping fault", "Fault in both versions"]) {
+    await fault.selectOption(name);
+    await expect(page.getByRole("img", { name: new RegExp(`^${name}`) })).toBeVisible();
+    expect(await overlappingText(page), name).toEqual([]);
+    expect(await clippedChartText(page), name).toEqual([]);
+  }
+});
+
+test("a refused setting says why, and an old result says it is out of date", async ({ page }) => {
+  await page.goto("/tuning");
+  const compare = page.getByRole("button", { name: "Compare with the default" });
+  await compare.click();
+  await expect(page.getByText("These are the default settings")).toBeVisible();
+  const bad = page.getByRole("spinbutton", { name: "Bad windows in a row" });
+  await bad.fill("2");
+  await expect(page.getByText("Run again to update it")).toBeVisible();
+  await bad.fill("");
+  await expect(bad).toHaveValue("");
+  await expect(page.getByRole("alert")).toHaveText("Use a whole number from 1 to 10.");
+  await expect(compare).toBeDisabled();
+  await bad.fill("8"); // mock mode has no stored result for this, and must not make one up
+  await compare.click();
+  await expect(page.getByRole("alert")).toContainText("Mock mode only has stored results");
 });
 
 test("the browser tab names this project", async ({ page }) => {

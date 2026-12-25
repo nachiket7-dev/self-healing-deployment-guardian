@@ -17,5 +17,12 @@ client = TestClient(create_app(Settings(database_url="sqlite://")))
 scenarios = client.get("/api/scenarios").json()
 runs = {s["name"]: client.post("/api/runs", json={"scenario": s["name"], "seed": 42}).json() for s in scenarios}
 evaluation = client.post("/api/evaluate", json={"seeds": 20}).json()
-OUT.write_text(json.dumps({"scenarios": scenarios, "runs": runs, "evaluation": evaluation}, separators=(",", ":")))
+tunable = client.get("/api/config/tunable").json()
+# The tuning page in mock mode: the default settings, with 1 to 5 bad windows in a row.
+tuning = {
+    n: client.post("/api/evaluate", json={"seeds": 20, "anomaly": False, "config": {"breach_windows": n}}).json()
+    for n in range(1, 6)
+}
+data = {"scenarios": scenarios, "runs": runs, "evaluation": evaluation, "tunable": tunable, "tuning": tuning}
+OUT.write_text(json.dumps(data, separators=(",", ":")))
 print(f"Wrote {OUT} ({OUT.stat().st_size // 1024} KB)")

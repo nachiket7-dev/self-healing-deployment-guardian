@@ -3,14 +3,17 @@
  *
  * The data in mock-data.json is real output from the backend (`scripts/export_mock_data.py`), so its
  * shape always matches the API. In mock mode the seed you choose is ignored: each scenario replays
- * the stored seed-42 run. Evaluation is the stored 20-seed table.
+ * the stored seed-42 run. Evaluation is the stored 20-seed table. Tuning is stored for the default settings
+ * with 1 to 5 bad windows in a row, and anything else is refused rather than made up.
  */
 import data from "./mock-data.json";
-import type { Evaluation, Health, IncidentItem, PolicyConfig, Run, RunDetail, Scenario } from "./types";
+import type { Evaluation, Health, IncidentItem, PolicyConfig, Run, RunDetail, Scenario, Tunable } from "./types";
 
 const scenarios = data.scenarios as unknown as Scenario[];
 const templates = data.runs as unknown as Record<string, RunDetail>;
 const evaluation = data.evaluation as unknown as Evaluation;
+const tunable = data.tunable as unknown as Tunable[];
+const tuning = data.tuning as unknown as Record<string, Evaluation>;
 const wait = (ms = 200) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let nextId = 1;
@@ -56,7 +59,14 @@ export async function mockRequest<T>(method: "GET" | "POST", path: string, body?
       .flatMap((r) => r.incidents.map((i) => ({ run_id: r.id, scenario: r.scenario, title: r.title, number: i.number, outcome: i.outcome, rolled_back: i.rolled_back, opened_t_s: i.opened_t_s, closed_t_s: i.closed_t_s, seed: r.seed })));
     return out(items);
   }
+  if (method === "GET" && path === "/config/tunable") return out(tunable);
   if (method === "POST" && path === "/evaluate") {
+    const config = (body as { config?: Record<string, number> } | undefined)?.config;
+    if (config) {
+      const stored = tuning[config.breach_windows];
+      const others = tunable.filter((t) => t.name !== "breach_windows" && config[t.name] !== t.default);
+      return stored && !others.length ? out(stored) : fail(501, "Mock mode only has stored results for 1 to 5 bad windows in a row, with the other settings at their defaults. Start the backend to try anything else.");
+    }
     const seeds = (body as { seeds?: number } | undefined)?.seeds ?? evaluation.seeds;
     return out({ ...evaluation, seeds: evaluation.seeds, requested_seeds: seeds });
   }

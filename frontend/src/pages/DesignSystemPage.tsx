@@ -2,11 +2,12 @@ import { useState } from "react";
 
 import { SeriesChart } from "@/components/charts/SeriesChart";
 import { StateStrip } from "@/components/charts/StateStrip";
+import { TradeoffChart } from "@/components/charts/TradeoffChart";
 import { Timeline } from "@/components/domain/Timeline";
 import { Badge, OutcomeBadge, StateBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, ErrorState } from "@/components/ui/DataState";
-import { NumberField, SelectField } from "@/components/ui/Field";
+import { NumberField, SelectField, SettingField } from "@/components/ui/Field";
 import { FilterTabs } from "@/components/ui/FilterTabs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
@@ -15,13 +16,17 @@ import { Stat, StatRow } from "@/components/ui/Stat";
 import { Table, TD, TH } from "@/components/ui/Table";
 import { formatMs } from "@/lib/format";
 import data from "@/lib/mock-data.json";
-import type { GuardState, Outcome, RunDetail } from "@/lib/types";
+import { tradeoff } from "@/lib/tuning";
+import type { Evaluation, GuardState, Outcome, RunDetail } from "@/lib/types";
 
 /**
  * Living style guide at /design (development only). Build or change a component here first, in every
  * state, then use it on a screen. Point coding tools at this page and at DESIGN.md.
  */
 const SAMPLE = (data.runs as unknown as Record<string, RunDetail>).hard_fault;
+
+const SWEEP = Object.values(data.tuning as unknown as Record<string, Evaluation>);
+const TRADEOFF = tradeoff({ settings: {}, seeds: 20, sweep: SWEEP, base: SWEEP[2], yours: SWEEP[1] }, "hard_fault");
 
 const SWATCHES: { token: string; role: string }[] = [
   { token: "paper", role: "Ground" },
@@ -86,6 +91,10 @@ export function DesignSystemPage() {
             <NumberField label="Refused seed" name="ds-seed-bad" defaultValue={-1} aria-invalid />
             <SelectField label="Seeds" name="ds-seeds" options={[{ value: "20", label: "20" }, { value: "50", label: "50" }]} />
           </div>
+          <div className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2">
+            <SettingField label="Error limit" name="ds-setting" unit="%" defaultText="5" note="A window with more errors than this is bad." defaultValue={5} />
+            <SettingField label="Bad windows in a row" name="ds-setting-bad" defaultText="3" note="" error="Use a whole number from 1 to 10." defaultValue={0} />
+          </div>
           <div className="mt-4">
             <FilterTabs label="Example filter" value={tab} onChange={setTab} options={[{ value: "all", label: "All", count: 6 }, { value: "resolved", label: "Resolved", count: 2 }, { value: "unresolved", label: "Unresolved", count: 1 }]} />
           </div>
@@ -128,6 +137,10 @@ export function DesignSystemPage() {
             <Timeline events={SAMPLE.events} />
           </Panel>
         </div>
+
+        <Section title="Trade-off chart">
+          <TradeoffChart title="Sample trade-off: time to confirm a hard fault against good releases rolled back" points={TRADEOFF} />
+        </Section>
 
         <Section title="Table">
           <Table caption="Sample table">

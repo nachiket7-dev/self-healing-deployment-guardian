@@ -1,5 +1,6 @@
 import { cn } from "@/lib/cn";
 import { useWidth } from "@/lib/useWidth";
+import { HALO, ticksTo } from "./scale";
 
 export interface Marker {
   x: number;
@@ -29,15 +30,6 @@ const CHAR = 6.8; // a safe width for one character of a marker label
 const M = { l: 64, r: 12, b: 42 };
 const STROKE = { cool: "stroke-cool", bad: "stroke-bad", ok: "stroke-ok", muted: "stroke-muted" };
 const FILL = { cool: "fill-cool", bad: "fill-bad", ok: "fill-ok", muted: "fill-muted" };
-const HALO = "stroke-paper-2 stroke-4 [paint-order:stroke]"; // keeps a label readable where a line passes behind it
-
-/** Round axis values from zero to just above `max`: steps of 1, 2 or 5 times a power of ten. */
-function ticksTo(max: number): number[] {
-  const rough = max / 3;
-  const power = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 5, 10].find((s) => s * power >= rough)! * power;
-  return Array.from({ length: Math.ceil(max / step) + 1 }, (_, i) => i * step);
-}
 
 /**
  * Put each marker label on its own row when the one before it would run into it. A later marker always

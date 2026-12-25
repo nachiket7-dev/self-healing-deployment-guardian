@@ -7,6 +7,7 @@ const NAV = [
   { to: "/", label: "Scenarios", end: true },
   { to: "/incidents", label: "Incidents" },
   { to: "/evaluation", label: "Evaluation" },
+  { to: "/tuning", label: "Tuning" },
 ];
 
 export function AppShell() {

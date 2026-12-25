@@ -106,7 +106,7 @@ See `docs/BUILD_PLAN.md` for the working order and what is done, and `docs/ROADM
 
 Updated for the current repository. Keep this section current as work lands.
 
-**Built (MVP):** demo service with fault flags; router with sandbox-only admin switch; seeded traffic; windowed telemetry; threshold policy with sustained-breach rule and hysteresis; state machine with a transition table and tests for every allowed and disallowed pair; rollback and verified recovery, including the unresolved path and a failing v1; request timeouts, so a hung version counts as errors; advisory Isolation Forest score with tests that it cannot change a decision; nine scenarios; N-seed evaluation (CLI, API and page); dashboard (Scenarios, Run viewer with replay, Incidents, Evaluation) that also fits a phone; a like-for-like comparison of the anomaly score with the thresholds; browser tests at desktop and phone width; a results document written by a script (`docs/RESULTS.md`); GitHub Actions workflow.
+**Built (MVP):** demo service with fault flags; router with sandbox-only admin switch; seeded traffic; windowed telemetry; threshold policy with sustained-breach rule and hysteresis; state machine with a transition table and tests for every allowed and disallowed pair; rollback and verified recovery, including the unresolved path and a failing v1; request timeouts, so a hung version counts as errors; advisory Isolation Forest score with tests that it cannot change a decision; nine scenarios; N-seed evaluation (CLI, API and page); dashboard (Scenarios, Run viewer with replay, Incidents, Evaluation, Tuning) that also fits a phone; a like-for-like comparison of the anomaly score with the thresholds; a policy tuning page that shows detection delay against false rollbacks; browser tests at desktop and phone width; a results document written by a script (`docs/RESULTS.md`); GitHub Actions workflow.
 
 **Differences from the data model in the plan:** decisions and anomaly scores are stored on the `windows` rows, scenarios are defined in code rather than a table, and there is no `deployments` table.
 
@@ -114,9 +114,8 @@ Updated for the current repository. Keep this section current as work lands.
 
 1. Run live mode from the UI with progress (today it is `python -m app.cli live`, and the anomaly score is not computed in live mode).
 2. Live mode across real processes and ports (today everything runs in one process over ASGI).
-3. A policy tuning view: change the thresholds and see the trade-off between detection delay and false rollbacks.
-4. Gradual canary percentages (stretch).
-5. Alembic migrations; optional Prometheus and Grafana, Docker Compose.
-6. A keyboard and screen-reader pass.
+3. Gradual canary percentages (stretch).
+4. Alembic migrations; optional Prometheus and Grafana, Docker Compose.
+5. A keyboard and screen-reader pass.
 
 **Known limitations:** all latencies, error rates and traffic volumes are simulator assumptions. At low request counts a window's error rate is noisy, and a single window can breach by chance. The sustained-breach rule exists to absorb exactly that. Over 200 seeds this happens once in the harmless-traffic scenario (seed 72: 2 errors in 39 requests), and it is dismissed with no rollback.

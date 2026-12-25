@@ -139,7 +139,8 @@ Every number the policy uses is in one place: `PolicyConfig`.
 | `POST /api/runs` | Run a scenario with a seed (virtual time) and save it |
 | `GET /api/runs`, `GET /api/runs/{id}` | Runs, and one run with its windows, timeline and incidents |
 | `GET /api/incidents` | Every incident across runs |
-| `POST /api/evaluate` | Run chosen scenarios over N seeds, return mean and spread (not stored) |
+| `POST /api/evaluate` | Run chosen scenarios over N seeds, return mean and spread (not stored). Send `config` to try other policy settings |
+| `GET /api/config/tunable` | The settings `config` accepts, with their defaults and limits |
 | `POST /api/reset` | Clear saved runs |
 
 ## Building the UI further with other coding tools
@@ -172,5 +173,5 @@ DESIGN.md   Locked design system.      AGENTS.md   Rules for coding agents.
 - All latencies, error rates and traffic volumes are simulator assumptions, and the default policy numbers are starting values.
 - Live mode runs services in one process over ASGI, starts from the CLI rather than the UI, and shows thresholds only (no anomaly score).
 - Tables are created on start. Add Alembic migrations before the schema changes.
-- Not built yet: a policy tuning view, canary percentages, Prometheus and Grafana, Docker Compose. See the status section of `docs/PROJECT_PLAN.md`.
+- Not built yet: canary percentages, Prometheus and Grafana, Docker Compose. See the status section of `docs/PROJECT_PLAN.md`.
 - At low request counts one window can breach by chance. That is why a single bad window only makes the state Suspect.
