@@ -45,6 +45,7 @@ class Guardian:
         self.scorer = scorer
         self.state = State.HEALTHY
         self._prev: Window | None = None
+        self._quiet = 0
         self._bad = 0
         self._good = 0
         self._verify_seen = 0
@@ -89,8 +90,10 @@ class Guardian:
         before = self.state
 
         if verdict.status == "no_data":
+            self._on_no_data(d)
             self._verify_tick(d, good=None)
         else:
+            self._quiet = 0
             breach = verdict.status == "breach"
             if self._step(Event.BREACH if breach else Event.GOOD, d):
                 if breach:
@@ -101,6 +104,16 @@ class Guardian:
 
         d.state_after = self.state
         return d
+
+    def _on_no_data(self, d: Decision) -> None:
+        """Say once that the guardian cannot see. Quiet traffic is not a fault, so nothing is done."""
+        self._quiet += 1
+        if self._quiet == self.cfg.no_signal_windows and self.state != State.UNRESOLVED:
+            reason = (
+                f"{self._quiet} windows in a row had fewer than {self.cfg.min_requests} requests. "
+                "Quiet traffic is not a fault, so nothing was done."
+            )
+            self._event(d, "no_signal", "Too little traffic to judge", reason)
 
     def _on_breach(self, d: Decision, before: State) -> None:
         self._good = 0

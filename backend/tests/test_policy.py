@@ -108,6 +108,26 @@ def test_recovery_is_verified_or_the_incident_stays_unresolved(after_rollback, f
     assert g.state == final_state
 
 
+def events(decisions, kind):
+    return [(d.window.index, e) for d in decisions for e in d.events if e.kind == kind]
+
+
+@pytest.mark.parametrize(
+    ("codes", "reported_at"),
+    [
+        ("GGNNG", []),  # two quiet windows are not worth a mention
+        ("GGNNNG", [4]),  # said once, when the limit is reached
+        ("GGNNNNNN", [4]),  # and not repeated while it stays quiet
+        ("NNNGNNN", [2, 6]),  # a judged window starts the count again
+        ("BNNN", [3]),  # also said while a suspect is being watched
+    ],
+)
+def test_the_guardian_says_when_there_is_too_little_traffic_to_judge(codes, reported_at, baseline, cfg):
+    _, decisions = run_codes(codes, baseline, cfg)
+    assert [i for i, _ in events(decisions, "no_signal")] == reported_at
+    assert all(d.action == "none" for d in decisions)  # quiet traffic is not a fault
+
+
 def test_nothing_is_acted_on_after_unresolved(baseline, cfg):
     g, _ = run_codes("BBB" + "B" * 10, baseline, cfg)
     assert g.state == State.UNRESOLVED

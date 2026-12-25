@@ -37,6 +37,7 @@ class PolicyConfig:
 
     window_seconds: float = 5.0
     min_requests: int = 20  # fewer requests than this and the window is "no data", never "healthy"
+    no_signal_windows: int = 3  # this many "no data" windows in a row are reported, but never acted on
     error_rate_limit: float = 0.05
     latency_multiple: float = 2.0  # p95 must exceed this many times the baseline...
     latency_floor_ms: float = 400.0  # ...and this absolute floor, so tiny baselines don't flap
