@@ -135,6 +135,7 @@ export interface EvaluationRow {
   outcomes: Record<string, number>;
   rollbacks: number;
   false_rollbacks: number;
+  first_breach_delay_s: Agg;
   detection_delay_s: Agg;
   time_to_recovery_s: Agg;
   anomaly_first_alert_delay_s: Agg;

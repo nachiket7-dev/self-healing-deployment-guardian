@@ -196,7 +196,7 @@ def run_events(scenario: Scenario, cfg: PolicyConfig) -> list[TimelineEvent]:
             TimelineEvent(
                 scenario.fault.start_window,
                 scenario.fault.start_window * cfg.window_seconds,
-                "fault_started",
+                "fault_started" if scenario.fault.harmful else "unusual_traffic",
                 label,
                 "Known to the simulator, not to the guardian.",
             )
@@ -263,6 +263,7 @@ def evaluate_scenario(
         "outcomes": dict(Counter(s.outcome for s in sums)),
         "rollbacks": sum(s.rolled_back for s in sums),
         "false_rollbacks": sum(s.false_rollback for s in sums),
+        "first_breach_delay_s": _agg(pick("first_breach_delay_s")),
         "detection_delay_s": _agg(pick("detection_delay_s")),
         "time_to_recovery_s": _agg(pick("time_to_recovery_s")),
         "anomaly_first_alert_delay_s": _agg(pick("anomaly_first_alert_delay_s")),

@@ -144,6 +144,24 @@ def test_rollback_switches_the_serving_version_back_to_v1():
     assert after and set(after) == {"v1"}
 
 
+def test_the_evaluation_reports_the_first_bad_window_beside_the_first_anomaly_alert():
+    cfg = PolicyConfig()
+    row = evaluate_scenario(SCENARIOS["hard_fault"], range(5), use_anomaly=False)
+    assert row["first_breach_delay_s"] == {"n": 5, "mean": cfg.window_seconds, "sd": 0.0}
+    assert (
+        evaluate_scenario(SCENARIOS["healthy"], range(5), use_anomaly=False)["first_breach_delay_s"]["n"] == 0
+    )
+
+
+def test_a_harmless_change_in_traffic_is_not_recorded_as_a_fault():
+    kinds = {
+        name: [e.kind for e in run_virtual(SCENARIOS[name], 1, use_anomaly=False).events]
+        for name in SCENARIOS
+    }
+    assert "unusual_traffic" in kinds["traffic_shift"] and "fault_started" not in kinds["traffic_shift"]
+    assert "fault_started" in kinds["hard_fault"] and "unusual_traffic" not in kinds["hard_fault"]
+
+
 def test_the_anomaly_score_is_attached_when_enabled_and_outcomes_still_match():
     row = evaluate_scenario(SCENARIOS["hard_fault"], range(5))
     assert row["matches_expected"] == 5 and row["anomaly_first_alert_delay_s"]["n"] == 5
