@@ -5,6 +5,7 @@ import type { TimelineEvent } from "@/lib/types";
 const DOT: Record<string, string> = {
   deployed: "bg-cool",
   fault_started: "bg-bad",
+  unusual_traffic: "bg-muted",
   suspect: "bg-accent",
   no_signal: "bg-muted",
   cleared: "bg-ok",

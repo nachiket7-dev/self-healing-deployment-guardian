@@ -12,7 +12,7 @@ import { Panel } from "@/components/ui/Panel";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { Stat, StatRow } from "@/components/ui/Stat";
 import { Table, TD, TH } from "@/components/ui/Table";
-import { DISAGREEMENT_LABEL, formatMs, formatPercent, formatSeconds } from "@/lib/format";
+import { DISAGREEMENT_LABEL, formatMs, formatPercent, formatSeconds, windowState } from "@/lib/format";
 import { describeRun } from "@/lib/describe";
 import { useRun } from "@/lib/hooks";
 import type { RunDetail } from "@/lib/types";
@@ -39,9 +39,11 @@ function RunView({ run }: { run: RunDetail }) {
   const cfg = run.config;
   const rollback = run.windows.find((w) => w.action === "rollback");
   const resolved = run.events.find((e) => e.kind === "resolved");
+  const unusual = run.events.find((e) => e.kind === "unusual_traffic");
   const markers: Marker[] = [
     { x: run.deploy_window, label: "v2 deployed", tone: "cool" },
-    ...(run.fault_start_window !== null ? [{ x: run.fault_start_window, label: "Fault starts", tone: "bad" as const }] : []),
+    ...(run.fault_start_window !== null && !unusual ? [{ x: run.fault_start_window, label: "Fault starts", tone: "bad" as const }] : []),
+    ...(unusual ? [{ x: unusual.window_index, label: "Unusual traffic", tone: "muted" as const }] : []),
     ...(rollback ? [{ x: rollback.idx, label: "Rolled back", tone: "bad" as const }] : []),
     ...(resolved ? [{ x: resolved.window_index, label: "Verified", tone: "ok" as const }] : []),
   ];
@@ -50,12 +52,11 @@ function RunView({ run }: { run: RunDetail }) {
   const highAnomaly = run.windows.filter((w) => (w.anomaly_score ?? 0) >= cfg.anomaly_high).map((w) => w.idx);
   const disagreements = run.windows.filter((w) => w.idx <= upTo && w.disagreement);
   const latencyLimit = Math.max(cfg.latency_multiple * run.baseline.p95_ms, cfg.latency_floor_ms);
-  const view = (v: number | null) => v;
 
   return (
     <>
       <p className="mb-3 text-sm">
-        <Link to="/" className="text-ink-2">
+        <Link to="/" className="inline-flex items-center text-ink-2 pointer-coarse:h-11">
           Back to scenarios
         </Link>
       </p>
@@ -67,7 +68,7 @@ function RunView({ run }: { run: RunDetail }) {
             <Button onClick={() => { setUpTo(0); setPlaying(true); }} busy={playing}>
               Replay
             </Button>
-            <label className="flex items-center gap-2 text-sm text-muted">
+            <label className="flex items-center gap-2 text-sm whitespace-nowrap text-muted max-sm:w-full">
               Show up to window
               <input
                 type="range"
@@ -76,7 +77,7 @@ function RunView({ run }: { run: RunDetail }) {
                 value={upTo}
                 onChange={(e) => { setPlaying(false); setUpTo(Number(e.target.value)); }}
                 aria-valuetext={`Window ${upTo} of ${last}`}
-                className="w-40 accent-accent"
+                className="w-40 accent-accent pointer-coarse:h-11 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
               />
               <span className="num w-12 font-outlier text-ink-2">{upTo}/{last}</span>
             </label>
@@ -86,13 +87,18 @@ function RunView({ run }: { run: RunDetail }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 space-y-6">
           <Panel>
+            <div role="group" aria-label="Outcome" className="mb-5">
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="text-sm text-muted">Outcome</span>
+                <OutcomeBadge outcome={run.outcome} />
+              </p>
+              <p className="mt-2 max-w-[70ch] text-ink-2">{describeRun(run)}</p>
+            </div>
             <StatRow>
-              <Stat label="Outcome" value={<OutcomeBadge outcome={run.outcome} />} />
               <Stat label="Detection delay" value={formatSeconds(run.summary.detection_delay_s)} tone="cool" note="Fault start to confirmed breach" />
               <Stat label="Time to recovery" value={formatSeconds(run.summary.time_to_recovery_s)} tone="cool" note="Rollback to verified recovery" />
               <Stat label="Rolled back" value={run.summary.rolled_back ? "Yes" : "No"} />
             </StatRow>
-            <p className="mt-5 max-w-[70ch] text-ink-2">{describeRun(run)}</p>
           </Panel>
           <Panel title="State after each window" description="Which version served the window, and what the guardian decided.">
             <StateStrip windows={run.windows} upTo={upTo} />
@@ -112,7 +118,7 @@ function RunView({ run }: { run: RunDetail }) {
               <SeriesChart
                 title="Error rate by window"
                 yLabel="Error rate"
-                values={run.windows.map((w) => view(w.requests > 0 ? w.error_rate : null))}
+                values={run.windows.map((w) => (w.requests > 0 ? w.error_rate : null))}
                 breaches={breaches}
                 limit={{ value: cfg.error_rate_limit, label: `limit ${formatPercent(cfg.error_rate_limit)}` }}
                 format={(v) => formatPercent(v)}
@@ -185,7 +191,7 @@ function RunView({ run }: { run: RunDetail }) {
       <details className="mt-6 rounded-card border border-rule bg-paper-2">
         <summary className="cursor-pointer px-4 py-3 text-ink">All windows and the reasons behind each verdict</summary>
         <div className="px-4 pb-4">
-          <Table caption="Every window with its verdict, state and anomaly score">
+          <Table stack={false} caption="Every window with its verdict, state and anomaly score">
             <thead>
               <tr>
                 <TH>Window</TH>
@@ -210,7 +216,7 @@ function RunView({ run }: { run: RunDetail }) {
                     {w.judged ? { healthy: "Healthy", breach: "Breach", no_data: "No data" }[w.verdict] : "Baseline"}
                   </TD>
                   <TD>
-                    <StateBadge state={w.state_after} />
+                    <StateBadge state={windowState(w)} />
                   </TD>
                   <TD className="num text-right font-outlier text-ink-2">{w.anomaly_score === null ? "n/a" : w.anomaly_score.toFixed(2)}</TD>
                 </tr>

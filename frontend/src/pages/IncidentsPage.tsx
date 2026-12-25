@@ -41,12 +41,12 @@ export function IncidentsPage() {
                       </Link>{" "}
                       <span className="num font-outlier text-muted">run {i.run_id}</span>
                     </TD>
-                    <TD>
+                    <TD label="Outcome">
                       <OutcomeBadge outcome={i.outcome} />
                     </TD>
-                    <TD className="text-ink-2">{i.rolled_back ? "Yes" : "No"}</TD>
-                    <TD className="num text-right font-outlier">{formatSeconds(i.opened_t_s)}</TD>
-                    <TD className="num text-right font-outlier">{i.closed_t_s === null ? "open" : formatSeconds(i.closed_t_s - i.opened_t_s)}</TD>
+                    <TD label="Rolled back" className="text-ink-2">{i.rolled_back ? "Yes" : "No"}</TD>
+                    <TD label="Opened at" className="num text-right font-outlier">{formatSeconds(i.opened_t_s)}</TD>
+                    <TD label="Lasted" className="num text-right font-outlier">{i.closed_t_s === null ? "open" : formatSeconds(i.closed_t_s - i.opened_t_s)}</TD>
                   </tr>
                 ))}
               </tbody>

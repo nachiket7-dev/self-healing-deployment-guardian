@@ -36,7 +36,7 @@ export function NumberField({ label, id, name, ...rest }: Omit<InputHTMLAttribut
         name={name ?? fieldId}
         type="number"
         inputMode="numeric"
-        className="num h-9 w-20 rounded-pill border border-rule-2 bg-paper px-2.5 font-outlier text-ink pointer-coarse:h-11"
+        className="num h-9 w-20 rounded-pill border border-rule-2 bg-paper px-2.5 font-outlier text-ink aria-invalid:border-bad pointer-coarse:h-11"
         {...rest}
       />
     </label>

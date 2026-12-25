@@ -83,6 +83,7 @@ export function DesignSystemPage() {
             <Button disabled>Disabled</Button>
             <Button busy>Working</Button>
             <NumberField label="Seed" name="ds-seed" defaultValue={42} />
+            <NumberField label="Refused seed" name="ds-seed-bad" defaultValue={-1} aria-invalid />
             <SelectField label="Seeds" name="ds-seeds" options={[{ value: "20", label: "20" }, { value: "50", label: "50" }]} />
           </div>
           <div className="mt-4">
@@ -119,7 +120,7 @@ export function DesignSystemPage() {
               values={SAMPLE.windows.map((w) => w.p95_ms)}
               breaches={SAMPLE.windows.filter((w) => w.verdict === "breach").map((w) => w.idx)}
               limit={{ value: 400, label: "limit 400 ms" }}
-              markers={[{ x: SAMPLE.deploy_window, label: "v2 deployed", tone: "cool" }, { x: SAMPLE.fault_start_window ?? 0, label: "Fault starts", tone: "bad" }]}
+              markers={[{ x: SAMPLE.deploy_window, label: "v2 deployed", tone: "cool" }, { x: SAMPLE.fault_start_window ?? 0, label: "Fault starts", tone: "bad" }, { x: 10, label: "Rolled back", tone: "bad" }, { x: 13, label: "Verified", tone: "ok" }]}
               format={formatMs}
             />
           </Panel>
@@ -132,8 +133,8 @@ export function DesignSystemPage() {
           <Table caption="Sample table">
             <thead><tr><TH>Scenario</TH><TH className="text-right">Detection delay</TH><TH>Outcome</TH></tr></thead>
             <tbody>
-              <tr><TD>Hard fault</TD><TD className="num text-right font-outlier">15.0 s</TD><TD><OutcomeBadge outcome="resolved" /></TD></tr>
-              <tr><TD>Fault in both versions</TD><TD className="num text-right font-outlier">15.0 s</TD><TD><OutcomeBadge outcome="unresolved" /></TD></tr>
+              <tr><TD>Hard fault</TD><TD label="Detection delay" className="num text-right font-outlier">15.0 s</TD><TD label="Outcome"><OutcomeBadge outcome="resolved" /></TD></tr>
+              <tr><TD>Fault in both versions</TD><TD label="Detection delay" className="num text-right font-outlier">15.0 s</TD><TD label="Outcome"><OutcomeBadge outcome="unresolved" /></TD></tr>
             </tbody>
           </Table>
         </Section>

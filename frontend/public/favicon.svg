@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The state strip in miniature: suspect, verifying, resolved. Colours match src/tokens.css. -->
+  <rect width="32" height="32" rx="7" fill="#0c1014"/>
+  <rect x="5" y="8" width="6" height="16" rx="1.5" fill="#f0b74d"/>
+  <rect x="13" y="8" width="6" height="16" rx="1.5" fill="#79b8ff"/>
+  <rect x="21" y="8" width="6" height="16" rx="1.5" fill="#6fca80"/>
+</svg>

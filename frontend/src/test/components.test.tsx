@@ -13,6 +13,7 @@ import { errorDetail } from "@/lib/api";
 import { describeRun } from "@/lib/describe";
 import { formatAgg, formatSeconds } from "@/lib/format";
 import data from "@/lib/mock-data.json";
+import { MAX_SEED, parseSeed } from "@/lib/seed";
 import type { RunDetail } from "@/lib/types";
 
 const runs = data.runs as unknown as Record<string, RunDetail>;
@@ -122,6 +123,14 @@ describe("charts", () => {
   it("the state strip gives each window a text label", () => {
     render(<StateStrip windows={runs.hard_fault.windows} upTo={runs.hard_fault.windows.length - 1} />);
     expect(screen.getAllByText(/Window \d+, v[12], /).length).toBe(runs.hard_fault.windows.length);
+    expect(screen.getAllByText(/Window \d+, v2, Rolling back/)).toHaveLength(1);
+  });
+});
+
+describe("seeds", () => {
+  it("accepts what the API accepts and refuses the rest", () => {
+    for (const ok of ["0", "42", String(MAX_SEED)]) expect(parseSeed(ok)).toBe(Number(ok));
+    for (const bad of ["", "-1", "1.5", "1e5", "abc", String(MAX_SEED + 1)]) expect(parseSeed(bad)).toBeNull();
   });
 });
 

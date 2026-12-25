@@ -11,6 +11,7 @@ import { SkeletonRows } from "@/components/ui/Skeleton";
 import { Table, TD, TH } from "@/components/ui/Table";
 import { OUTCOME_LABEL, formatDateTime, formatSeconds } from "@/lib/format";
 import { useRunScenario, useRuns, useScenarios } from "@/lib/hooks";
+import { MAX_SEED, parseSeed } from "@/lib/seed";
 import { useUrlState } from "@/lib/useUrlState";
 
 export function ScenariosPage() {
@@ -18,11 +19,20 @@ export function ScenariosPage() {
   const scenarios = useScenarios();
   const runs = useRuns();
   const run = useRunScenario();
-  const [seedText, setSeed] = useUrlState("seed", "42");
-  const seed = Number.isFinite(Number(seedText)) ? Number(seedText) : 42;
+  const [urlSeed, setUrlSeed] = useUrlState("seed", "42");
+  const [draft, setDraft] = useState<string | null>(null); // what is typed while it is not a valid seed
+  const seedText = draft ?? urlSeed;
+  const seed = parseSeed(seedText);
   const [runningAll, setRunningAll] = useState(false);
 
+  function changeSeed(text: string) {
+    const valid = parseSeed(text) !== null;
+    setDraft(valid ? null : text);
+    if (valid) setUrlSeed(text);
+  }
+
   async function runAll() {
+    if (seed === null) return;
     setRunningAll(true);
     try {
       for (const s of scenarios.data ?? []) await run.mutateAsync({ scenario: s.name, seed });
@@ -38,13 +48,18 @@ export function ScenariosPage() {
         description="Each scenario releases v2 next to v1 and scripts what goes wrong. Run one to watch the guardian respond."
         actions={
           <>
-            <NumberField label="Seed" name="seed" value={seedText} min={0} onChange={(e) => setSeed(e.target.value)} />
-            <Button variant="primary" onClick={runAll} busy={runningAll} disabled={!scenarios.data}>
+            <NumberField label="Seed" name="seed" value={seedText} min={0} max={MAX_SEED} onChange={(e) => changeSeed(e.target.value)} aria-invalid={seed === null || undefined} aria-describedby={seed === null ? "seed-error" : undefined} />
+            <Button variant="primary" onClick={runAll} busy={runningAll} disabled={!scenarios.data || seed === null}>
               Run all scenarios
             </Button>
           </>
         }
       />
+      {seed === null && (
+        <p id="seed-error" role="alert" className="mb-4 text-sm text-bad sm:text-right">
+          The seed must be a whole number from 0 to {MAX_SEED}.
+        </p>
+      )}
       {run.isError && (
         <p role="alert" className="mb-4 text-bad">
           {run.error.message}
@@ -71,11 +86,12 @@ export function ScenariosPage() {
                         <span className="text-ink">{s.title}</span>
                         <span className="mt-0.5 block text-sm text-muted">{s.description}</span>
                       </TD>
-                      <TD className="text-ink-2">{OUTCOME_LABEL[s.expected_outcome]}</TD>
+                      <TD label="What should happen" className="text-ink-2">{OUTCOME_LABEL[s.expected_outcome]}</TD>
                       <TD className="text-right">
                         <Button
                           busy={run.isPending && run.variables?.scenario === s.name}
-                          onClick={() => run.mutate({ scenario: s.name, seed }, { onSuccess: (r) => navigate(`/runs/${r.id}`) })}
+                          disabled={seed === null}
+                          onClick={() => seed !== null && run.mutate({ scenario: s.name, seed }, { onSuccess: (r) => navigate(`/runs/${r.id}`) })}
                         >
                           Run
                         </Button>
@@ -117,13 +133,13 @@ export function ScenariosPage() {
                           seed {r.seed}, {r.mode}
                         </span>
                       </TD>
-                      <TD>
+                      <TD label="Outcome">
                         <OutcomeBadge outcome={r.outcome} />
                       </TD>
-                      <TD className={r.matches_expected ? "text-ok" : "text-bad"}>{r.matches_expected ? "Yes" : "No"}</TD>
-                      <TD className="num text-right font-outlier">{formatSeconds(r.summary.detection_delay_s)}</TD>
-                      <TD className="num text-right font-outlier">{formatSeconds(r.summary.time_to_recovery_s)}</TD>
-                      <TD className="num font-outlier text-ink-2">{formatDateTime(r.created_at)}</TD>
+                      <TD label="As expected" className={r.matches_expected ? "text-ok" : "text-bad"}>{r.matches_expected ? "Yes" : "No"}</TD>
+                      <TD label="Detection delay" className="num text-right font-outlier">{formatSeconds(r.summary.detection_delay_s)}</TD>
+                      <TD label="Time to recovery" className="num text-right font-outlier">{formatSeconds(r.summary.time_to_recovery_s)}</TD>
+                      <TD label="Saved" className="num font-outlier text-ink-2">{formatDateTime(r.created_at)}</TD>
                     </tr>
                   ))}
                 </tbody>

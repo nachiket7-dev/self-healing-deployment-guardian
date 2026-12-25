@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn";
-import { STATE_LABEL } from "@/lib/format";
+import { STATE_LABEL, windowState } from "@/lib/format";
 import type { GuardState, WindowRow } from "@/lib/types";
 
 const CELL: Record<GuardState, string> = {
@@ -12,18 +12,20 @@ const CELL: Record<GuardState, string> = {
 };
 const ORDER: GuardState[] = ["healthy", "suspect", "rollback", "verifying", "resolved", "unresolved"];
 
-/** One cell per window: which version served it, and what state the guardian was in afterwards. */
+/** One cell per window: which version served it, and what the guardian did. On phones the version is named only where it changes. */
 export function StateStrip({ windows, upTo }: { windows: WindowRow[]; upTo: number }) {
   return (
     <div>
       <ol className="m-0 flex list-none gap-0.5 p-0" aria-label="State after each window">
-        {windows.map((w) => {
+        {windows.map((w, i) => {
           const shown = w.idx <= upTo;
+          const state = windowState(w);
+          const sameVersion = i > 0 && windows[i - 1].version === w.version;
           return (
-            <li key={w.idx} className="min-w-0 flex-1" title={shown ? `Window ${w.idx}: ${w.version}, ${STATE_LABEL[w.state_after]}` : `Window ${w.idx}: not reached yet`}>
-              <div className="num text-center font-outlier text-xs text-muted">{shown ? w.version : ""}</div>
-              <div className={cn("mt-0.5 h-6 rounded-[3px]", shown ? CELL[w.state_after] : "bg-paper-3")} />
-              <span className="visually-hidden">{shown ? `Window ${w.idx}, ${w.version}, ${STATE_LABEL[w.state_after]}` : "Not reached yet"}</span>
+            <li key={w.idx} className="min-w-0 flex-1" title={shown ? `Window ${w.idx}: ${w.version}, ${STATE_LABEL[state]}` : `Window ${w.idx}: not reached yet`}>
+              <div className={cn("num h-4 font-outlier text-xs whitespace-nowrap text-muted sm:text-center", sameVersion && "max-sm:invisible")}>{shown ? w.version : ""}</div>
+              <div className={cn("mt-0.5 h-6 rounded-[3px]", shown ? CELL[state] : "bg-paper-3")} />
+              <span className="visually-hidden">{shown ? `Window ${w.idx}, ${w.version}, ${STATE_LABEL[state]}` : "Not reached yet"}</span>
             </li>
           );
         })}

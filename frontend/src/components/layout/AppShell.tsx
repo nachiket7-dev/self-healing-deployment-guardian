@@ -14,11 +14,11 @@ export function AppShell() {
   return (
     <>
       <header className="sticky top-0 z-(--z-sticky-nav) border-b border-rule bg-paper">
-        <div className="container flex h-14 items-center gap-6">
+        <div className="container flex h-14 items-center gap-6 max-sm:h-auto max-sm:flex-wrap max-sm:gap-y-1 max-sm:pt-3 max-sm:pb-1">
           <NavLink to="/" aria-label="Deployment Guardian, home" className="font-display text-title font-medium text-ink no-underline">
             Deployment Guardian
           </NavLink>
-          <nav aria-label="Main" className="-mx-2 flex min-w-0 flex-1 gap-1 overflow-x-auto">
+          <nav aria-label="Main" className="-mx-2 flex min-w-0 flex-1 gap-1 overflow-x-auto max-sm:basis-full">
             {nav.map((item) => (
               <NavLink
                 key={item.to}

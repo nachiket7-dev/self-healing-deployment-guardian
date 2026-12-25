@@ -1,4 +1,4 @@
-import type { Agg, GuardState, Outcome } from "./types";
+import type { Agg, GuardState, Outcome, WindowRow } from "./types";
 
 const dateTime = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" });
 
@@ -33,6 +33,9 @@ export const STATE_LABEL: Record<GuardState, string> = {
   resolved: "Resolved",
   unresolved: "Unresolved",
 };
+
+/** The state to show for a window. A rollback starts and finishes inside one window, so that window shows the rollback. */
+export const windowState = (w: WindowRow): GuardState => (w.action === "rollback" ? "rollback" : w.state_after);
 
 export const DISAGREEMENT_LABEL = {
   anomaly_high_thresholds_ok: "Anomaly score is high but thresholds are healthy. No action is taken.",

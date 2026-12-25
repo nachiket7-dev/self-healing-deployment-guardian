@@ -24,5 +24,5 @@ export function Stat({ label, value, note, tone = "ink" }: StatProps) {
 }
 
 export function StatRow({ children }: { children: ReactNode }) {
-  return <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">{children}</dl>;
+  return <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">{children}</dl>;
 }
