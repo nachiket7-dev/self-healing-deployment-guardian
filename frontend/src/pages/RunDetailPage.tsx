@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
+import { focusOn } from "@/components/charts/focus";
 import { SeriesChart, type Marker } from "@/components/charts/SeriesChart";
 import { StateStrip } from "@/components/charts/StateStrip";
 import { Topology } from "@/components/charts/Topology";
@@ -13,7 +14,7 @@ import { Panel } from "@/components/ui/Panel";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { Stat, StatRow } from "@/components/ui/Stat";
 import { Table, TD, TH } from "@/components/ui/Table";
-import { DISAGREEMENT_LABEL, formatMs, formatPercent, formatSeconds, formatSpeed, windowState } from "@/lib/format";
+import { DISAGREEMENT_LABEL, formatMs, formatPercent, formatSeconds, formatSpeed, verdictLabel, windowState } from "@/lib/format";
 import { describeRun, describeWindow } from "@/lib/describe";
 import { useRun } from "@/lib/hooks";
 import type { RunDetail, WindowRow } from "@/lib/types";
@@ -24,6 +25,10 @@ function RunView({ run }: { run: RunDetail }) {
   const [picked, setPicked] = useState<number | null>(null); // null follows the run to its latest window
   const upTo = running || picked === null ? last : picked;
   const [playing, setPlaying] = useState(false);
+  const [pointed, setPointed] = useState<number | null>(null); // the window under the pointer, or tapped
+  /** The one window that every part of the page marks. Without a pointer it is where the slider or the replay is. */
+  const focus = pointed !== null && pointed <= upTo ? pointed : picked === null ? null : upTo;
+  const linked = { focus, onFocus: setPointed };
 
   useEffect(() => {
     if (!playing) return;
@@ -57,6 +62,7 @@ function RunView({ run }: { run: RunDetail }) {
   const latencyLimit = run.baseline && Math.max(cfg.latency_multiple * run.baseline.p95_ms, cfg.latency_floor_ms);
   /** One value per window of the whole run, so a live chart fills in from the left instead of stretching. */
   const series = (value: (w: WindowRow) => number | null) => Array.from({ length: Math.max(run.total_windows, run.windows.length) }, (_, i) => (run.windows[i] ? value(run.windows[i]) : null));
+  const verdict = (i: number) => verdictLabel(run.windows[i]);
   const spedUp = run.time_scale !== 1;
   const normalSpeed = (seconds: number | null) => (spedUp && seconds !== null ? `. ${formatSeconds(seconds / run.time_scale)} at normal speed` : "");
 
@@ -76,7 +82,7 @@ function RunView({ run }: { run: RunDetail }) {
               Window <span className="num font-outlier text-ink-2">{run.windows.length}</span> of <span className="num font-outlier text-ink-2">{run.total_windows}</span>
             </p>
           ) : last > 0 && <>
-            <Button onClick={() => { setPicked(0); setPlaying(true); }} busy={playing}>
+            <Button onClick={() => { setPointed(null); setPicked(0); setPlaying(true); }} busy={playing}>
               Replay
             </Button>
             <label className="flex items-center gap-2 text-sm whitespace-nowrap text-muted max-sm:w-full">
@@ -86,7 +92,7 @@ function RunView({ run }: { run: RunDetail }) {
                 min={0}
                 max={last}
                 value={upTo}
-                onChange={(e) => { setPlaying(false); setPicked(Number(e.target.value)); }}
+                onChange={(e) => { setPlaying(false); setPointed(null); setPicked(Number(e.target.value)); }}
                 aria-valuetext={describeWindow(run.windows[upTo])}
                 className="w-40 accent-accent pointer-coarse:h-11 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
               />
@@ -117,11 +123,11 @@ function RunView({ run }: { run: RunDetail }) {
             </StatRow>
           </Panel>
           <Panel title="Traffic and state" description="Dots are requests, closer together when there are more. Below, one cell per window shows which version served it and what the guardian decided.">
-            <Topology windows={run.windows} upTo={upTo} moving={running || playing} />
+            <Topology windows={run.windows} upTo={running || playing ? upTo : (focus ?? upTo)} moving={running || playing} />
             <h3 className="mt-5 mb-2">State after each window</h3>
-            <StateStrip windows={run.windows} upTo={upTo} total={run.total_windows} />
+            <StateStrip windows={run.windows} upTo={upTo} total={run.total_windows} {...linked} />
           </Panel>
-          <Panel title="Health signals" description="Dots mark windows that breached a threshold. The dashed line is the limit.">
+          <Panel title="Health signals" description="Dots mark windows that breached a threshold. The dashed line is the limit. Point at a window, or move the slider, to mark it on the whole page.">
             {run.windows.length === 0 ? <SkeletonRows rows={5} label="Waiting for the first window" /> : <div className="space-y-4">
               <SeriesChart
                 title="p95 latency by window"
@@ -132,6 +138,8 @@ function RunView({ run }: { run: RunDetail }) {
                 markers={markers}
                 format={formatMs}
                 upTo={upTo}
+                noteFor={verdict}
+                {...linked}
               />
               <SeriesChart
                 title="Error rate by window"
@@ -140,7 +148,10 @@ function RunView({ run }: { run: RunDetail }) {
                 breaches={breaches}
                 limit={{ value: cfg.error_rate_limit, label: `limit ${formatPercent(cfg.error_rate_limit)}` }}
                 format={(v) => formatPercent(v)}
+                formatExact={(v) => formatPercent(v, 1)}
                 upTo={upTo}
+                noteFor={verdict}
+                {...linked}
               />
             </div>}
           </Panel>
@@ -155,6 +166,8 @@ function RunView({ run }: { run: RunDetail }) {
                 format={(v) => v.toFixed(2)}
                 yMax={1}
                 upTo={upTo}
+                noteFor={(i) => (highAnomaly.includes(i) ? "High" : "")}
+                {...linked}
               />
             ) : (
               <p className="text-ink-2">{running ? "Scores start once the guardian has learned what normal looks like." : <>The anomaly score was switched off for this run. The thresholds decided on their own, as they always do.</>}</p>
@@ -179,7 +192,7 @@ function RunView({ run }: { run: RunDetail }) {
         </div>
         <div className="min-w-0 space-y-6">
           <Panel title="Timeline" description="What happened, in order, and why.">
-            <Timeline events={run.events.filter((e) => e.window_index <= upTo)} />
+            <Timeline events={run.events.filter((e) => e.window_index <= upTo)} {...linked} />
           </Panel>
           <Panel title="The rules that were applied">
             <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-6 gap-y-2 text-sm">
@@ -224,14 +237,14 @@ function RunView({ run }: { run: RunDetail }) {
             </thead>
             <tbody>
               {run.windows.filter((w) => w.idx <= upTo).map((w) => (
-                <tr key={w.idx}>
+                <tr key={w.idx} data-part="row" data-window={w.idx} data-focus={w.idx === focus} className="data-[focus=true]:bg-paper-3" {...focusOn(w.idx, setPointed)}>
                   <TD className="num font-outlier">{w.idx}</TD>
                   <TD className="num font-outlier text-ink-2">{w.version}</TD>
                   <TD className="num text-right font-outlier">{w.requests}</TD>
                   <TD className="num text-right font-outlier">{formatPercent(w.error_rate, 1)}</TD>
                   <TD className="num text-right font-outlier">{formatMs(w.p95_ms)}</TD>
                   <TD className={w.verdict === "breach" ? "text-bad" : "text-ink-2"} title={w.reasons.join(" ")}>
-                    {w.judged ? { healthy: "Healthy", breach: "Breach", no_data: "No data" }[w.verdict] : "Baseline"}
+                    {verdictLabel(w)}
                   </TD>
                   <TD>
                     <StateBadge state={windowState(w)} />

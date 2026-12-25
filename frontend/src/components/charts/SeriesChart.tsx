@@ -1,5 +1,6 @@
 import { cn } from "@/lib/cn";
 import { useWidth } from "@/lib/useWidth";
+import { focusAlong, pointAt, type OnFocus } from "./focus";
 import { HALO, ticksTo } from "./scale";
 
 export interface Marker {
@@ -17,11 +18,18 @@ interface Props {
   limit?: { value: number; label: string };
   markers?: Marker[];
   format: (v: number) => string;
+  /** For the readout, when it should be more exact than the axis. */
+  formatExact?: (v: number) => string;
   /** Fixes the top of the axis. Otherwise it is the first round number above the data and the limit. */
   yMax?: number;
   /** Only draw windows up to and including this index (for replay). */
   upTo?: number;
   yLabel: string;
+  /** The window to mark, with its value above the chart. */
+  focus?: number | null;
+  onFocus?: OnFocus;
+  /** A word about a window for the readout, such as its verdict. */
+  noteFor?: (window: number) => string;
 }
 
 const PLOT = 150; // height of the plotting area
@@ -51,9 +59,10 @@ function placeLabels(markers: Marker[], x: (i: number) => number, right: number)
 
 /**
  * One series per chart, one y-axis, zero baseline. The limit is a hairline with a label. Vertical
- * markers show the deploy, the fault's ground-truth start, the rollback and the recovery.
+ * markers show the deploy, the fault's ground-truth start, the rollback and the recovery. The window in
+ * focus gets a line, and its value stands above the chart, so nothing covers the data.
  */
-export function SeriesChart({ title, values, breaches = [], limit, markers = [], format, yMax, upTo, yLabel }: Props) {
+export function SeriesChart({ title, values, breaches = [], limit, markers = [], format, formatExact = format, yMax, upTo, yLabel, focus = null, onFocus, noteFor }: Props) {
   const [figure, W] = useWidth<HTMLElement>(640);
   const n = values.length;
   const last = upTo === undefined ? n - 1 : Math.min(upTo, n - 1);
@@ -73,12 +82,34 @@ export function SeriesChart({ title, values, breaches = [], limit, markers = [],
   const limitLeft = W - M.r - (limit?.label.length ?? 0) * CHAR;
   const inTheWay = (from: number, to: number) => values.filter((v, i) => v !== null && x(i) > limitLeft - 8 && y(v) > limitY + from && y(v) < limitY + to).length;
   const limitBelow = inTheWay(-20, 0) > inTheWay(0, 20);
+  const marked = focus !== null && focus <= last ? focus : null;
+  const markedValue = marked === null ? null : values[marked];
   const xTicks = Array.from({ length: Math.floor((n - 1) / 5) + 1 }, (_, k) => k * 5);
 
   return (
     <figure ref={figure} className="m-0">
-      <figcaption className="mb-1 text-sm text-ink-2">{yLabel}</figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title} className="h-auto w-full">
+      <figcaption className="mb-1 flex min-h-[1lh] flex-wrap justify-between gap-x-4 text-sm text-ink-2">
+        {yLabel}
+        <span data-part="readout" className="text-muted">
+          {marked !== null && (
+            <>
+              Window <span className="num font-outlier">{marked}</span>{" "}
+              <span className="num font-outlier text-ink">{markedValue === null ? "no value" : formatExact(markedValue)}</span>{" "}
+              <span className={breaches.includes(marked) ? "text-bad" : undefined}>{noteFor?.(marked)}</span>
+            </>
+          )}
+        </span>
+      </figcaption>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={title}
+        className="h-auto w-full touch-pan-y"
+        {...focusAlong((px, width) => {
+          const i = pointAt((px / width) * W, { left: M.l, right: W - M.r, count: n });
+          return i !== null && i <= last ? i : null;
+        }, onFocus)}
+      >
         <title>{title}</title>
         {yTicks.map((t) => (
           <g key={t}>
@@ -93,11 +124,13 @@ export function SeriesChart({ title, values, breaches = [], limit, markers = [],
         {labels.filter((m) => m.x <= last).map((m) => (
           <line key={m.label} x1={x(m.x)} x2={x(m.x)} y1={m.lane * LANE + 2} y2={plotBottom} className={STROKE[m.tone]} strokeWidth={1} />
         ))}
+        {marked !== null && <line data-part="crosshair" x1={x(marked)} x2={x(marked)} y1={plotTop} y2={plotBottom} className="stroke-ink-2" strokeWidth={1} />}
         {limit && <line x1={M.l} x2={W - M.r} y1={limitY} y2={limitY} className="stroke-muted" strokeWidth={1} strokeDasharray="4 3" />}
         <path d={path} fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" className="stroke-cool" />
         {pts.filter((p) => breaches.includes(p.i)).map((p) => (
           <circle key={p.i} cx={x(p.i)} cy={y(p.v)} r={3.5} className="fill-bad" />
         ))}
+        {marked !== null && markedValue !== null && <circle cx={x(marked)} cy={y(markedValue)} r={5} fill="none" strokeWidth={1.5} className="stroke-ink" />}
         {limit && <text x={W - M.r} y={limitY + (limitBelow ? 15 : -5)} textAnchor="end" className={cn("fill-muted text-xs", HALO)}>{limit.label}</text>}
         {labels.filter((m) => m.x <= last).map((m) => (
           <text key={m.label} x={x(m.x) + (m.flip ? -4 : 4)} y={m.lane * LANE + 12} textAnchor={m.flip ? "end" : "start"} className={cn("text-xs", FILL[m.tone], HALO)}>{m.label}</text>

@@ -1,6 +1,7 @@
 import { cn } from "@/lib/cn";
 import { STATE_LABEL, windowState } from "@/lib/format";
 import type { GuardState, WindowRow } from "@/lib/types";
+import { cellAt, focusAlong, type OnFocus } from "./focus";
 
 const CELL: Record<GuardState, string> = {
   healthy: "bg-ok-soft",
@@ -12,20 +13,39 @@ const CELL: Record<GuardState, string> = {
 };
 const ORDER: GuardState[] = ["healthy", "suspect", "rollback", "verifying", "resolved", "unresolved"];
 
+interface Props {
+  windows: WindowRow[];
+  upTo: number;
+  /** Cells to draw, for a run with windows still to come. */
+  total?: number;
+  /** The window to mark. */
+  focus?: number | null;
+  onFocus?: OnFocus;
+}
+
 /** One cell per window: which version served it, and what the guardian did. On phones the version is named only where it changes. */
-export function StateStrip({ windows, upTo, total = windows.length }: { windows: WindowRow[]; upTo: number; /** Cells to draw, for a run with windows still to come. */ total?: number }) {
+export function StateStrip({ windows, upTo, total = windows.length, focus = null, onFocus }: Props) {
+  const cells = Math.max(total, windows.length);
   const toCome = Array.from({ length: Math.max(0, total - windows.length) }, (_, i) => windows.length + i);
   return (
     <div>
-      <ol className="m-0 flex list-none gap-0.5 p-0" aria-label="State after each window">
+      <ol
+        className="m-0 flex touch-pan-y list-none gap-0.5 p-0"
+        aria-label="State after each window"
+        {...focusAlong((x, width) => {
+          const i = cellAt(x, width, cells);
+          return i !== null && i <= upTo ? i : null;
+        }, onFocus)}
+      >
         {windows.map((w, i) => {
           const shown = w.idx <= upTo;
           const state = windowState(w);
+          const marked = shown && w.idx === focus;
           const sameVersion = i > 0 && windows[i - 1].version === w.version;
           return (
-            <li key={w.idx} className="min-w-0 flex-1" title={shown ? `Window ${w.idx}: ${w.version}, ${STATE_LABEL[state]}` : `Window ${w.idx}: not reached yet`}>
-              <div className={cn("num h-4 font-outlier text-xs whitespace-nowrap text-muted sm:text-center", sameVersion && "max-sm:invisible")}>{shown ? w.version : ""}</div>
-              <div className={cn("mt-0.5 h-6 rounded-[3px]", shown ? CELL[state] : "bg-paper-3")} />
+            <li key={w.idx} data-part="cell" data-window={w.idx} data-focus={marked} className="min-w-0 flex-1" title={shown ? `Window ${w.idx}: ${w.version}, ${STATE_LABEL[state]}` : `Window ${w.idx}: not reached yet`}>
+              <div className={cn("num h-4 font-outlier text-xs whitespace-nowrap sm:text-center", marked ? "text-ink" : "text-muted", sameVersion && "max-sm:invisible")}>{shown ? w.version : ""}</div>
+              <div className={cn("mt-0.5 h-6 rounded-[3px]", shown ? CELL[state] : "bg-paper-3", marked && "outline-2 outline-offset-1 outline-ink")} />
               <span className="visually-hidden">{shown ? `Window ${w.idx}, ${w.version}, ${STATE_LABEL[state]}` : "Not reached yet"}</span>
             </li>
           );

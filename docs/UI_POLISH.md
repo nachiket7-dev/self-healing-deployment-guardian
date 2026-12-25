@@ -19,11 +19,11 @@ Hallmark stops a UI from looking generic: no gradients on everything, no icon ti
 
 ## The UI today, honestly
 
-**Built:** four screens (Scenarios, Run viewer with Replay, Incidents, Evaluation), a living style guide at `/design`, a traffic diagram, a state strip, hand-written SVG charts with limit lines and event markers, a timeline with reasons, URL state, four data states everywhere, a dark graphite theme, mock mode, and a design linter in CI.
+**Built:** four screens (Scenarios, Run viewer with Replay, Incidents, Evaluation), a living style guide at `/design`, a traffic diagram, a state strip, hand-written SVG charts with limit lines and event markers, a timeline with reasons, one window marked on all of them together, URL state, four data states everywhere, a dark graphite theme, mock mode, and a design linter in CI.
 
 **Not yet seen:** nobody has looked at it rendered. Expect spacing, hierarchy and chart label problems.
 
-**Known gaps:** there is no light theme, and the charts do not talk to each other.
+**Known gaps:** there is no light theme.
 
 ## Order of work
 
@@ -31,7 +31,7 @@ Hallmark stops a UI from looking generic: no gradients on everything, no icon ti
 |---|---|---|
 | 0 | Look at every screen, fix what is wrong | Everything else sits on this |
 | 1 | Signature: the traffic topology (done) | The memorable part |
-| 2 | Linked interactions: hover and keyboard sync across charts, strip, timeline | Makes the run viewer feel like one instrument |
+| 2 | Linked interactions: hover and keyboard sync across charts, strip, timeline (done) | Makes the run viewer feel like one instrument |
 | 3 | Craft pass: states, details, shortcuts | The "someone cared" layer |
 | 4 | Light theme | Shows token discipline |
 | 5 | Phone layout and accessibility | Quality bar, and a Lighthouse claim you can back |

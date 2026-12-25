@@ -95,6 +95,54 @@ test("with reduced motion there are no dots, and the line is thicker", async ({ 
   expect(await line.evaluate((e) => getComputedStyle(e).strokeWidth)).toBe("4px");
 });
 
+test("pointing at a chart marks that window on the whole page, and nothing jumps", async ({ page, isMobile }) => {
+  await runScenario(page, "Hard fault");
+  const chart = page.getByRole("img", { name: "p95 latency by window" });
+  const readouts = page.locator('[data-part="readout"]');
+  const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+  await chart.scrollIntoViewIfNeeded();
+  const before = await height();
+  const box = (await chart.boundingBox())!;
+  const spot = (window: number) => ({ x: 64 + (window / 29) * (box.width - 76), y: box.height - 90 });
+  const point = (window: number) => (isMobile ? chart.tap({ position: spot(window) }) : chart.hover({ position: spot(window) }));
+
+  for (const window of [0, 9, 10, 29]) {
+    await point(window);
+    for (const readout of await readouts.all()) await expect(readout).toContainText(`Window ${window}`);
+    await expect(page.locator('[data-part="cell"][data-focus="true"]')).toHaveAttribute("data-window", String(window));
+    await expect(page.locator('[data-part="crosshair"]')).toHaveCount(3);
+    await expect(page.getByRole("figure").first()).toContainText(`Window ${window}:`);
+    expect(await overlappingText(page), `window ${window}`).toEqual([]);
+    expect(await clippedChartText(page), `window ${window}`).toEqual([]);
+    expect(await sidewaysScroll(page)).toBe(0);
+  }
+  await point(10);
+  await expect(readouts.first()).toContainText("962 ms Breach");
+  await expect(page.locator('[data-part="event"][data-focus="true"]')).toHaveCount(2); // the decision, and the switch
+  expect(await height()).toBe(before);
+  if (!isMobile) {
+    await page.getByRole("heading", { level: 1 }).hover();
+    await expect(page.locator('[data-part="crosshair"]')).toHaveCount(0);
+  }
+});
+
+test("the arrow keys move the marked window", async ({ page }) => {
+  await runScenario(page, "Hard fault");
+  const slider = page.getByRole("slider");
+  await slider.focus();
+  for (let i = 0; i < 19; i++) await page.keyboard.press("ArrowLeft");
+  await expect(slider).toHaveValue("10");
+  await expect(page.locator('[data-part="readout"]').first()).toContainText("Window 10");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator('[data-part="cell"][data-focus="true"]')).toHaveAttribute("data-window", "11");
+  // A mouse that only lies on the page must not take the marker, although timeline entries move under it.
+  await page.getByText("Breach seen, watching").hover();
+  for (let window = 11; window > 3; window--) {
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.locator('[data-part="cell"][data-focus="true"]')).toHaveAttribute("data-window", String(window - 1));
+  }
+});
+
 test("every page fits: no sideways scrolling, no overlapping text, every destination in view", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Run all scenarios" }).click();

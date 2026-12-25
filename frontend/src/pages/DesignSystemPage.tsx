@@ -15,7 +15,7 @@ import { Panel } from "@/components/ui/Panel";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { Stat, StatRow } from "@/components/ui/Stat";
 import { Table, TD, TH } from "@/components/ui/Table";
-import { formatMs } from "@/lib/format";
+import { formatMs, verdictLabel } from "@/lib/format";
 import data from "@/lib/mock-data.json";
 import { tradeoff } from "@/lib/tuning";
 import type { Evaluation, GuardState, Outcome, RunDetail } from "@/lib/types";
@@ -57,6 +57,29 @@ const SWATCHES: { token: string; role: string }[] = [
   { token: "ok", role: "Healthy, resolved, passed" },
   { token: "bad", role: "Breach, rollback, unresolved" },
 ];
+
+/** Shows how the parts of the run page mark one window together. */
+function LinkedSample() {
+  const [focus, setFocus] = useState<number | null>(ROLLBACK);
+  const linked = { focus, onFocus: (i: number | null) => setFocus(i ?? ROLLBACK) };
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <div className="min-w-0 space-y-6">
+        <StateStrip windows={SAMPLE.windows} upTo={SAMPLE.windows.length - 1} {...linked} />
+        <SeriesChart
+          title="Sample p95 latency with one window marked"
+          yLabel="p95 latency"
+          values={SAMPLE.windows.map((w) => w.p95_ms)}
+          breaches={SAMPLE.windows.filter((w) => w.verdict === "breach").map((w) => w.idx)}
+          format={formatMs}
+          noteFor={(i) => verdictLabel(SAMPLE.windows[i])}
+          {...linked}
+        />
+      </div>
+      <Timeline events={SAMPLE.events} {...linked} />
+    </div>
+  );
+}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return <Panel title={title}>{children}</Panel>;
@@ -165,6 +188,11 @@ export function DesignSystemPage() {
             <Timeline events={SAMPLE.events} />
           </Panel>
         </div>
+
+        <Section title="One window marked everywhere">
+          <p className="mb-4 text-sm text-muted">Point at a cell, the chart or an entry. The value stands above the chart, so nothing covers the data. On the run page the slider does the same for the keyboard.</p>
+          <LinkedSample />
+        </Section>
 
         <Section title="Trade-off chart">
           <TradeoffChart title="Sample trade-off: time to confirm a hard fault against good releases rolled back" points={TRADEOFF} />

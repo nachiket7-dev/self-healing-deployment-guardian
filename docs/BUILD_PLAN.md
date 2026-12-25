@@ -112,7 +112,7 @@ What it still does not show: the service, the traffic and the mistakes are our o
 ## Phase 7. The memorable part
 
 - [x] **7.1** The traffic diagram on the run page: requests flowing to v1 or v2, switching at the rollback (`UI_POLISH.md`, U1). Update the motion rules in `DESIGN.md` in the same commit.
-- [ ] **7.2** Hovering or using the keyboard on one chart highlights the same window everywhere (U2).
+- [x] **7.2** Hovering or using the keyboard on one chart highlights the same window everywhere (U2).
 - [ ] **7.3** Keyboard and screen reader pass.
 - [ ] **7.4** Retake the screenshots and record a short demo GIF. *Needs `ffmpeg`, which is not installed.*
 
