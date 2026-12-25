@@ -7,6 +7,7 @@ The anomaly score is recorded on the decision but is never read by any transitio
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -45,6 +46,7 @@ class Guardian:
         self.scorer = scorer
         self.state = State.HEALTHY
         self._prev: Window | None = None
+        self._recent: deque[bool] = deque(maxlen=cfg.flap_span)  # judged windows, True if breaching
         self._quiet = 0
         self._bad = 0
         self._good = 0
@@ -95,6 +97,7 @@ class Guardian:
         else:
             self._quiet = 0
             breach = verdict.status == "breach"
+            self._recent.append(breach)
             if self._step(Event.BREACH if breach else Event.GOOD, d):
                 if breach:
                     self._on_breach(d, before)
@@ -121,11 +124,23 @@ class Guardian:
             self._bad += 1
             if before in (State.HEALTHY, State.RESOLVED):
                 self._event(d, "suspect", "Breach seen, watching", " ".join(d.verdict.reasons))
-            if self._bad >= self.cfg.breach_windows and self._step(Event.SUSTAINED_BREACH, d):
+            reason = self._sustained()
+            if reason and self._step(Event.SUSTAINED_BREACH, d):
                 d.action = "rollback"
-                reason = f"{self._bad} breaching windows in a row (limit {self.cfg.breach_windows})."
                 d.reasons.append(reason)
                 self._event(d, "rollback_decided", "Sustained breach, rolling back", reason)
+
+    def _sustained(self) -> str | None:
+        """Why the breach counts as sustained, or None if it does not yet."""
+        cfg = self.cfg
+        if self._bad >= cfg.breach_windows:
+            return f"{self._bad} breaching windows in a row (limit {cfg.breach_windows})."
+        if (count := sum(self._recent)) >= cfg.flap_breaches:
+            return (
+                f"{count} of the last {len(self._recent)} judged windows breached "
+                f"(limit {cfg.flap_breaches} of {cfg.flap_span})."
+            )
+        return None
 
     def _on_good(self, d: Decision) -> None:
         self._bad = 0
@@ -149,6 +164,7 @@ class Guardian:
         if self._verify_good >= self.cfg.verify_windows and self._step(Event.VERIFIED, d):
             reason = f"{self.cfg.verify_windows} healthy windows in a row from {d.window.version}."
             self._event(d, "resolved", "Recovery verified, incident resolved", reason)
+            self._recent.clear()  # the next incident is judged on its own windows
         elif self._verify_seen >= self.cfg.verify_timeout_windows and self._step(Event.VERIFY_TIMEOUT, d):
             reason = f"No {self.cfg.verify_windows} healthy windows in a row within {self.cfg.verify_timeout_windows}."
             self._event(d, "unresolved", "Recovery not verified, needs a person", reason)
@@ -156,6 +172,7 @@ class Guardian:
     def confirm_rollback(self, d: Decision, to_version: str) -> None:
         """Call after the router has actually been switched. Moves Rollback to Verifying."""
         if self._step(Event.ROLLED_BACK, d):
+            self._recent.clear()
             self._verify_seen = 0
             self._verify_good = 0
             self._bad = 0

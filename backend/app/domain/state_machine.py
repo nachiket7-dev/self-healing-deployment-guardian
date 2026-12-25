@@ -22,7 +22,7 @@ class State(StrEnum):
 class Event(StrEnum):
     BREACH = "breach"  # a window breached a threshold
     GOOD = "good"  # a window was healthy
-    SUSTAINED_BREACH = "sustained_breach"  # N breaching windows in a row
+    SUSTAINED_BREACH = "sustained_breach"  # N breaching windows in a row, or too many of the last few
     CLEARED = "cleared"  # K good windows in a row while suspect
     ROLLED_BACK = "rolled_back"  # the router was switched back to the stable version
     VERIFIED = "verified"  # M good windows in a row after rollback

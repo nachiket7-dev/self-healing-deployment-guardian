@@ -72,6 +72,14 @@ def test_a_hung_release_is_seen_as_errors_not_as_silence():
         assert s.outcome == "resolved" and s.detection_delay_s == cfg.breach_windows * cfg.window_seconds
 
 
+def test_a_flapping_fault_is_rolled_back_even_though_it_never_breaches_three_times_in_a_row():
+    for seed in range(20):
+        r = run_virtual(SCENARIOS["flapping_fault"], seed, use_anomaly=False)
+        before = [d.verdict.status for d in r.decisions if d.window.version == "v2"]
+        assert "breach breach breach" not in " ".join(before)
+        assert r.summary.rolled_back and r.summary.outcome == "resolved"
+
+
 def test_a_slow_burn_takes_longer_to_detect_than_a_hard_fault():
     hard = evaluate_scenario(SCENARIOS["hard_fault"], range(20), use_anomaly=False)["detection_delay_s"][
         "mean"

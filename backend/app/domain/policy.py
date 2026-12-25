@@ -43,6 +43,8 @@ class PolicyConfig:
     latency_floor_ms: float = 400.0  # ...and this absolute floor, so tiny baselines don't flap
     request_timeout_ms: float = 2000.0  # no answer after this long is an error, so a hang is never silence
     breach_windows: int = 3  # N consecutive breaching windows make a sustained breach
+    flap_breaches: int = 5  # or this many breaching windows...
+    flap_span: int = 10  # ...within this many judged windows, for a fault that comes and goes
     clear_windows: int = 2  # K consecutive good windows bring Suspect back to Healthy (hysteresis)
     verify_windows: int = 3  # M consecutive good windows after rollback verify recovery
     verify_timeout_windows: int = 10  # give up verifying after this many windows

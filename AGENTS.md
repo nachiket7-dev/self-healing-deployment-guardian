@@ -40,7 +40,7 @@ PYTHONPATH=. python ../scripts/export_mock_data.py
 2. **Thresholds decide.** The policy and state machine must work with no anomaly scorer present.
 3. **Sandbox only.** `domain/router.py` is the only code that changes the active version, and it refuses anything but `v1` and `v2`. Do not add a way around it.
 4. **Verify recovery.** An incident is resolved only after `verify_windows` healthy windows in a row from v1. If that does not happen in time it is `unresolved`, which is a real end state. Never report an unverified recovery as success.
-5. **Sustained breach.** One bad window may only make the state Suspect. Rollback needs `breach_windows` in a row. Hysteresis (`clear_windows`) stops flapping.
+5. **Sustained breach.** One isolated bad window may only make the state Suspect. Rollback needs `breach_windows` in a row, or `flap_breaches` of the last `flap_span` judged windows (a fault that comes and goes). Hysteresis (`clear_windows`) clears a suspect, but does not wipe that record.
 6. **Every transition is in the table** (`state_machine.TRANSITIONS`). Add new states or events there and extend `tests/test_state_machine.py`, which checks every allowed and every disallowed pair.
 7. **One policy file.** Every threshold and count lives in `PolicyConfig`. Do not hard-code numbers elsewhere.
 8. **Shared code, two modes.** Virtual time (fast, for tests and N-seed evaluation) and live HTTP must call the same `Guardian`. Do not fork the logic.

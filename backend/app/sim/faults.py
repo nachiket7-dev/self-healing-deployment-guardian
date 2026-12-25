@@ -14,12 +14,14 @@ class Effect:
 
 @dataclass(frozen=True)
 class FaultProfile:
-    kind: str  # none | hard | hang | slow_burn | transient_spike | both_versions | traffic_shift
+    kind: str  # none | hard | hang | flapping | slow_burn | transient_spike | both_versions | traffic_shift
     start_window: int = 0
     extra_latency_ms: float = 800.0
     error_rate: float = 0.20
     duration_windows: int | None = None  # None means it never ends by itself
     ramp_windows: int = 0  # slow burn: windows to reach full strength
+    on_windows: int = 0  # flapping: windows the fault lasts each time...
+    off_windows: int = 0  # ...and windows it goes away for. 0 means it does not come and go
     affects: tuple[str, ...] = ("v2",)
     request_multiplier: float = 1.0  # traffic_shift only
 
@@ -31,7 +33,10 @@ class FaultProfile:
     def is_active(self, window_index: int) -> bool:
         if self.kind == "none" or window_index < self.start_window:
             return False
-        return self.duration_windows is None or window_index < self.start_window + self.duration_windows
+        since = window_index - self.start_window
+        if self.off_windows and since % (self.on_windows + self.off_windows) >= self.on_windows:
+            return False
+        return self.duration_windows is None or since < self.duration_windows
 
     def effect(self, version: str, window_index: int) -> Effect:
         if not self.is_active(window_index) or version not in self.affects:

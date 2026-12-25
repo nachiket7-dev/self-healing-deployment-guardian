@@ -75,7 +75,12 @@ def run_codes(codes: str, baseline, cfg):
         ("BB", None, State.SUSPECT),  # two breaches are still below the sustained limit
         ("BBB", 2, State.VERIFYING),  # three in a row: rollback on the third
         ("BBGBB", None, State.SUSPECT),  # a good window resets the streak
-        ("BGBGBGB", None, State.SUSPECT),  # flapping borderline metric never reaches the limit
+        ("BGBGBGB", None, State.SUSPECT),  # four breaches in ten windows is still below the flapping limit
+        ("BGBGBGBGB", 8, State.VERIFYING),  # the fifth breach within ten windows: rollback
+        ("BBGBBGB", 6, State.VERIFYING),  # comes and goes, never three in a row
+        ("BBGGBBGGB", 8, State.VERIFYING),  # clearing the suspect does not wipe the record
+        ("BGGG" * 5, None, State.HEALTHY),  # one bad window in four stays under the limit
+        ("BBGB" + "G" * 10 + "BB", None, State.SUSPECT),  # old breaches drop out of the record
         ("BBNB", 3, State.VERIFYING),  # no-data windows neither count nor reset a streak
     ],
 )
@@ -140,6 +145,18 @@ def test_a_new_incident_can_start_after_resolution(baseline, cfg):
     assert g.state == State.RESOLVED
     g.observe(make_window(20, "B"))
     assert g.state == State.SUSPECT
+
+
+def test_breaches_from_a_closed_incident_do_not_count_towards_the_next_one(baseline, cfg):
+    g, decisions = run_codes("BBB" + "BBBB" + "GGG" + "B", baseline, cfg)
+    assert g.state == State.SUSPECT and decisions[-1].action == "none"  # one bad window is only a suspect
+
+
+def test_the_reason_says_which_rule_was_met(baseline, cfg):
+    in_a_row = events(run_codes("BBB", baseline, cfg)[1], "rollback_decided")[0][1]
+    on_and_off = events(run_codes("BBGBBGB", baseline, cfg)[1], "rollback_decided")[0][1]
+    assert "3 breaching windows in a row" in in_a_row.reason
+    assert "5 of the last 7 judged windows breached" in on_and_off.reason
 
 
 def test_custom_limits_are_respected(baseline):
