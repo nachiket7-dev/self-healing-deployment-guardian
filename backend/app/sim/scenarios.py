@@ -63,7 +63,7 @@ SCENARIOS: dict[str, Scenario] = {
         Scenario(
             "flapping_fault",
             "Flapping fault",
-            "v2 is bad for two windows, fine for one, and repeats. It never breaches three times in a row.",
+            "v2 is bad for two windows, fine for one, and repeats. A fault that keeps coming back should still be rolled back.",
             FaultProfile("flapping", start_window=_D + 2, on_windows=2, off_windows=1),
             "resolved",
         ),

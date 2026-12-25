@@ -6,6 +6,7 @@ const DOT: Record<string, string> = {
   deployed: "bg-cool",
   fault_started: "bg-bad",
   suspect: "bg-accent",
+  no_signal: "bg-muted",
   cleared: "bg-ok",
   rollback_decided: "bg-bad",
   rolled_back: "bg-bad",

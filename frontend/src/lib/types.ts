@@ -83,10 +83,14 @@ export interface Run {
 export interface PolicyConfig {
   window_seconds: number;
   min_requests: number;
+  no_signal_windows: number;
   error_rate_limit: number;
   latency_multiple: number;
   latency_floor_ms: number;
+  request_timeout_ms: number;
   breach_windows: number;
+  flap_breaches: number;
+  flap_span: number;
   clear_windows: number;
   verify_windows: number;
   verify_timeout_windows: number;

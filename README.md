@@ -19,7 +19,7 @@ You need Python 3.11+ and Node 22+.
 cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m app.cli demo            # run all six scenarios and save them
+python -m app.cli demo            # run every scenario and save the results
 uvicorn app.main:app --reload     # API on http://localhost:8000 (docs at /docs)
 
 # 2. Frontend, in a second terminal
@@ -38,20 +38,22 @@ Try it: open **Scenarios**, run **Hard fault**, and use **Replay** to watch the 
 |---|---|---|
 | Healthy release | v2 ships with no fault | No incident |
 | Hard fault | v2 adds 800 ms latency and 20% errors | Rolled back, recovery verified |
+| Hung release | v2 stops answering, so requests time out | Rolled back, recovery verified |
 | Slow burn | v2 degrades gradually over eight windows | Rolled back later, recovery verified |
+| Flapping fault | v2 is bad for two windows, fine for one, and repeats | Rolled back later, recovery verified |
 | Transient spike | One bad window, then v2 recovers by itself | Dismissed, **no rollback** |
 | Fault in both versions | Rolling back cannot help | Rolled back, **unresolved** |
 | Unusual traffic, healthy service | Request volume drops sharply | No action, even if the anomaly score rises |
 
-Over 20 seeds with the default policy (`python -m app.cli evaluate`), all six end as expected, the healthy release never rolls back, the hard fault is detected 15 s after it starts (three 5 s windows) and recovery is verified 15 s after rollback, and the slow burn is detected after about 24 s. These are simulated runs. The hard-fault numbers do not vary because the fault is large compared with the thresholds.
+Over 20 seeds with the default policy (`python -m app.cli evaluate`), all eight end as expected and the healthy release never rolls back. The hard fault and the hung release are detected 15 s after they start (three 5 s windows), the slow burn after about 24 s and the flapping fault after 35 s. Recovery is verified 15 s after each rollback. These are simulated runs. The hard-fault numbers do not vary because the fault is large compared with the thresholds.
 
 ## How it works
 
 | Piece | What it does | Where |
 |---|---|---|
-| Health policy | Judges a window: error rate over 5%, or p95 above both 2x the baseline and 400 ms. Windows with too few requests are "no data", never healthy. | `backend/app/domain/policy.py` |
+| Health policy | Judges a window: error rate over 5%, or p95 above both 2x the baseline and 400 ms. A request with no answer after 2 s counts as an error. Windows with too few requests are "no data", never healthy. | `backend/app/domain/policy.py` |
 | State machine | An explicit table: Healthy, Suspect, Rollback, Verifying, Resolved, Unresolved. Anything not in the table is rejected and logged. | `backend/app/domain/state_machine.py` |
-| Guardian | Window in, decision out. Needs 3 breaching windows in a row to roll back, 2 healthy to clear a suspect, 3 healthy in a row from v1 to verify recovery, within 10 windows. | `backend/app/domain/guardian.py` |
+| Guardian | Window in, decision out. Rolls back after 3 breaching windows in a row, or 5 of the last 10 for a fault that comes and goes. Needs 2 healthy to clear a suspect, and 3 healthy in a row from v1 to verify recovery, within 10 windows. If v1 itself is failing, it asks for a person. | `backend/app/domain/guardian.py` |
 | Router | The only code that changes the active version. Refuses anything but `v1` and `v2`. | `backend/app/domain/router.py` |
 | Virtual-time mode | The same logic on a simulated clock, so a whole incident takes milliseconds. Used for tests and N-seed evaluation. | `backend/app/sim/` |
 | Live mode | Real HTTP between a seeded traffic generator, a router and two demo services (in one process, over ASGI). | `backend/app/live/` |
@@ -63,8 +65,8 @@ Every number the policy uses is in one place: `PolicyConfig`.
 
 | Task | Command |
 |---|---|
-| Backend tests (about 120) | `cd backend && python -m pytest` |
-| N-seed table | `python -m app.cli evaluate --seeds 20` |
+| Backend tests (about 160) | `cd backend && python -m pytest` |
+| N-seed table | `python -m app.cli evaluate --seeds 20` (add `--check` to fail on a wrong result) |
 | A real-HTTP incident | `python -m app.cli live --scenario hard_fault` (about 30 s, then open the run in the UI) |
 | Lint and format | `ruff check app tests && ruff format app tests` |
 | Frontend checks | `cd frontend && npm run typecheck && npm test && npm run build` |

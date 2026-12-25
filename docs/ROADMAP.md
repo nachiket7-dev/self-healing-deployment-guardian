@@ -4,7 +4,7 @@ What is left to do, in what order, and how to know when it is done. Read `docs/P
 
 ## Where the project stands
 
-**Built:** demo service with fault flags, router with a sandbox-only switch, seeded traffic, windowed telemetry, threshold policy with a sustained-breach rule and hysteresis, a state machine with a tested transition table, rollback with verified recovery (including the unresolved path), an advisory anomaly score proven unable to change a decision, six scenarios, N-seed evaluation, a dashboard, and CI.
+**Built:** demo service with fault flags, router with a sandbox-only switch, seeded traffic, windowed telemetry, threshold policy with a sustained-breach rule and hysteresis, a state machine with a tested transition table, rollback with verified recovery (including the unresolved path), an advisory anomaly score proven unable to change a decision, eight scenarios, N-seed evaluation, a dashboard, and CI.
 
 **Not yet true of it:** nobody has seen the UI in a browser, CI has not run on GitHub, there is no results document, live mode only starts from the CLI and runs in one process, and nothing has been tested against telemetry that the simulator did not produce.
 
