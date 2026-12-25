@@ -25,7 +25,6 @@ from ..sim.scenarios import Scenario
 COLUMNS = ("index", "version", "requests", "errors", "p50_ms", "p95_ms")
 HEADERS = ("title", "about", "made", "window_seconds", "fault_start", "should_end")
 RECORDINGS = Path(__file__).resolve().parents[2] / "recordings"
-SWITCH_WITHIN = 2  # windows a recorded rollback may take to show up, while old requests finish
 
 
 class BadRecording(Exception):
@@ -143,6 +142,11 @@ def save(recording: Recording, path: Path) -> None:
             out.writerow([w.index, w.version, w.requests, w.errors, round(w.p50_ms, 2), round(w.p95_ms, 2)])
 
 
+def _switch_shows_within(cfg: PolicyConfig) -> int:
+    """Windows a recorded rollback may take to show up. Requests already sent to v2 can finish until they time out."""
+    return math.ceil(cfg.request_timeout_ms / 1000 / cfg.window_seconds) + 1
+
+
 def replay(recording: Recording, cfg: PolicyConfig | None = None) -> Replay:
     """Thresholds only: the anomaly score learned the simulator's normal, not this service's."""
     cfg = replace(cfg or PolicyConfig(), window_seconds=recording.window_seconds)
@@ -160,7 +164,7 @@ def replay(recording: Recording, cfg: PolicyConfig | None = None) -> Replay:
         d = guardian.observe(w)
         decisions.append(d)
         if d.action == "rollback":
-            after = windows[w.index + 1 : w.index + 1 + SWITCH_WITHIN]
+            after = windows[w.index + 1 : w.index + 1 + _switch_shows_within(cfg)]
             if not any(n.version == STABLE_VERSION for n in after):
                 stopped_at = w.index
                 break

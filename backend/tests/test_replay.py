@@ -55,6 +55,21 @@ def test_a_recording_that_stayed_on_v2_stops_at_the_rollback_it_cannot_show(tmp_
     assert "what would have happened next is not known" in " ".join(describe(r))
 
 
+@pytest.mark.parametrize(
+    ("window_seconds", "still_v2", "shows_the_switch"),
+    [("5", 1, True), ("5", 2, False), ("1", 2, True), ("1", 3, False), ("0.5", 4, True), ("0.5", 5, False)],
+)
+def test_old_requests_may_finish_for_as_long_as_a_request_can_take(
+    tmp_path, window_seconds, still_v2, shows_the_switch
+):
+    """A request gives up after 2 s. That is less than one 5 s window, but two windows of 1 s."""
+    versions = "11111222" + "2" * still_v2 + "1" * 6
+    r = replay(load(write(tmp_path, versions, {5, 6, 7}, window_seconds=window_seconds)))
+    assert r.rollback.window.index == 7
+    assert (r.stopped_at is None) == shows_the_switch
+    assert r.outcome == ("resolved" if shows_the_switch else "would_roll_back")
+
+
 @pytest.mark.parametrize("versions", ["111112221111", "111112222222"])
 def test_an_unknown_fault_time_is_said_and_never_guessed(tmp_path, versions):
     r = replay(load(write(tmp_path, versions, {5, 6, 7})))
