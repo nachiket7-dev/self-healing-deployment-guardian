@@ -21,6 +21,7 @@ pip install -r requirements.txt
 python -m pytest                      # about 160 tests, about 25 s
 python -m app.cli demo                # run every scenario into the local DB (--reset clears it first)
 python -m app.cli evaluate --seeds 20 # N-seed table; --check fails if a run ends wrong
+python -m app.cli results              # rewrite docs/RESULTS.md and the README table; CI fails if they are stale
 python -m app.cli live --scenario hard_fault   # the same scenario over real HTTP (about 30 s)
 uvicorn app.main:app --reload         # API on :8000, docs at /docs
 ruff check app tests && ruff format app tests
@@ -31,7 +32,7 @@ npm run dev                           # :5173, proxies /api to :8000
 npm run dev:mock                      # no backend needed; stored simulated runs
 npm run typecheck && npm test && npm run build
 npm run test:e2e                      # browser tests at 1280 and 375 px, mock mode, about 25 s (uses your Chrome)
-npm run screenshots                   # save every screen at both widths into docs/screenshots
+npm run screenshots                   # save every screen in docs/screenshots/all, and the README's pictures in docs/screenshots
 npm run slop                          # Hallmark design lint (run `bash ../scripts/setup-hallmark.sh --local` once)
 # after changing API shapes, refresh the mock data (from backend/):
 PYTHONPATH=. python ../scripts/export_mock_data.py
@@ -61,5 +62,5 @@ PYTHONPATH=. python ../scripts/export_mock_data.py
 9. Finish with `npm run typecheck && npm test && npm run test:e2e && npm run slop`. Fix every FAIL and REFLEX.
 
 ## Definition of done
-Backend: tests and ruff pass, a test covers the behaviour, the rules above still hold.
+Backend: tests and ruff pass, `python -m app.cli results` has been rerun if the policy or simulator changed, a test covers the behaviour, the rules above still hold.
 Frontend: typecheck, tests, browser tests, build and `npm run slop` pass, the screen has all four data states, it works at 375px wide and with keyboard only, and a new component appears on `/design`.

@@ -1,36 +1,71 @@
 # Self-Healing Deployment Guardian
 
-Watch a release, notice when it goes bad, and safely switch back to the last good version.
+[![ci](https://github.com/nachiket7-dev/self-healing-deployment-guardian/actions/workflows/ci.yml/badge.svg)](https://github.com/nachiket7-dev/self-healing-deployment-guardian/actions/workflows/ci.yml)
 
-A demo service runs as a stable **v1** and a faulty **v2** behind a router. Seeded traffic produces short windows of telemetry. A fixed-threshold health policy judges each window, a state machine decides, and after a **sustained** breach the router is switched back to v1. The incident is called resolved only once recovery is **verified**. If recovery does not happen, it stays unresolved and says so.
+A release can start well and then go bad, and people often notice late. This project watches a new release, rolls it back after a **sustained** breach of fixed health limits, and calls the incident resolved only once recovery is **verified**. If rolling back does not help, it says so and asks for a person. An Isolation Forest anomaly score is shown beside the limits, but it is advisory and can never trigger an action. Built with FastAPI, React, SQLite and scikit-learn.
 
-An Isolation Forest anomaly score is shown beside the thresholds, but it is advisory: tests prove it cannot change a decision.
+> **Sandbox only.** The guardian routes between two versions of a demo service, on simulated traffic. The results show that the control logic works, not that it is production-ready.
 
-> **Sandbox only.** The guardian can only ever route between the two demo versions, and everything runs on simulated traffic. Results show the control logic works, not that it is production-ready.
+![A resolved run: the outcome, the state of each window, and the timeline of decisions](docs/screenshots/run-resolved.png)
 
-Free tools only and local-first: Python, FastAPI, SQLite, scikit-learn, React.
+## Results
+
+<!-- results:start -->
+Over 200 simulated runs of each scenario: the hard fault was confirmed 15.0 ± 0.0 s after it began and recovery verified 15.0 ± 0.0 s after the rollback. There were 0 false rollbacks in 600 runs that should not roll back.
+
+| Scenario | Should end | Ended that way | Rollbacks | Detection delay | Time to verified recovery |
+| --- | --- | --- | --- | --- | --- |
+| Healthy release | No incident | 200 of 200 | 0 | n/a | n/a |
+| Hard fault | Resolved | 200 of 200 | 200 | 15.0 ± 0.0 s | 15.0 ± 0.0 s |
+| Hung release | Resolved | 200 of 200 | 200 | 15.0 ± 0.0 s | 15.0 ± 0.0 s |
+| Slow burn | Resolved | 200 of 200 | 200 | 24.2 ± 2.0 s | 15.0 ± 0.0 s |
+| Flapping fault | Resolved | 200 of 200 | 200 | 35.0 ± 0.0 s | 15.0 ± 0.0 s |
+| Transient spike | Dismissed, no rollback | 200 of 200 | 0 | n/a | n/a |
+| Fault in both versions | Unresolved, needs a person | 200 of 200 | 200 | 15.0 ± 0.0 s | n/a |
+| Unusual traffic, healthy service | No incident | 199 of 200 | 0 | n/a | n/a |
+<!-- results:end -->
+
+The full tables, the limits, and what the runs do **not** prove are in [docs/RESULTS.md](docs/RESULTS.md). `python -m app.cli results` writes that file and the table above, and CI fails if they stop matching the code.
+
+## What to look at
+
+1. **The state strip.** One cell per window shows which version served it and what the guardian decided.
+2. **The unresolved case.** When both versions are faulty, rolling back cannot help. The run ends "Unresolved, needs a person", never "fixed".
+3. **The evaluation page.** It compares the anomaly score with the thresholds fairly, false alerts included.
+
+<p>
+  <img src="docs/screenshots/run-unresolved.png" alt="A run with a fault in both versions, ending unresolved and needing a person" width="72%">
+  <img src="docs/screenshots/phone.png" alt="The same run on a phone" width="24%">
+</p>
+
+![The evaluation page: outcomes, false rollbacks and delays for every scenario](docs/screenshots/evaluation.png)
 
 ## Quick start
 
 You need Python 3.11+ and Node 22+.
 
 ```bash
+git clone https://github.com/nachiket7-dev/self-healing-deployment-guardian.git
+cd self-healing-deployment-guardian
+
 # 1. Backend
 cd backend
-python -m venv .venv && source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate    # on Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python -m app.cli demo            # run every scenario and save the results
 uvicorn app.main:app --reload     # API on http://localhost:8000 (docs at /docs)
+```
 
-# 2. Frontend, in a second terminal
+```bash
+# 2. Frontend, in a second terminal, from the project folder
 cd frontend
 npm install
 npm run dev                       # http://localhost:5173
 ```
 
-No backend yet? `npm run dev:mock` runs the whole UI on stored simulated runs.
+To see the screens without a backend, run `npm run dev:mock`. It uses stored simulated runs.
 
-Try it: open **Scenarios**, run **Hard fault**, and use **Replay** to watch the state strip fill in. Then run **Fault in both versions** and notice that the incident ends **unresolved**, never "fixed". Open **Evaluation** and run 20 seeds.
+Try it: open **Scenarios**, run **Hard fault**, and use **Replay** to watch the state strip fill in. Then run **Fault in both versions**.
 
 ## Scenarios
 
@@ -45,9 +80,27 @@ Try it: open **Scenarios**, run **Hard fault**, and use **Replay** to watch the 
 | Fault in both versions | Rolling back cannot help | Rolled back, **unresolved** |
 | Unusual traffic, healthy service | Request volume drops sharply | No action, even if the anomaly score rises |
 
-Over 20 seeds with the default policy (`python -m app.cli evaluate`), all eight end as expected and the healthy release never rolls back. The hard fault and the hung release are detected 15 s after they start (three 5 s windows), the slow burn after about 24 s and the flapping fault after 35 s. Recovery is verified 15 s after each rollback. These are simulated runs. The hard-fault numbers do not vary because the fault is large compared with the thresholds.
-
 ## How it works
+
+```mermaid
+flowchart LR
+  T["Traffic generator<br/>(seeded)"] --> R{{"Router"}}
+  R --> V1["v1, stable"]
+  R --> V2["v2, faulty"]
+  V1 --> C["Collector<br/>short windows"]
+  V2 --> C
+  subgraph G["Guardian"]
+    P["Health policy<br/>fixed thresholds"] --> S["State machine"]
+  end
+  C --> P
+  S ==>|"roll back to v1"| R
+  C --> A["Anomaly score<br/>Isolation Forest"]
+  S --> D[("SQLite")]
+  A -.->|"advisory, never acts"| D
+  D --> API["FastAPI"] --> UI["React dashboard"]
+```
+
+The thick arrow is the only path that can change which version serves traffic, and the router refuses anything except `v1` and `v2`. The anomaly score has no arrow into the guardian: tests prove its decisions are identical with the scorer on, off or broken.
 
 | Piece | What it does | Where |
 |---|---|---|
@@ -67,11 +120,12 @@ Every number the policy uses is in one place: `PolicyConfig`.
 |---|---|
 | Backend tests (about 160) | `cd backend && python -m pytest` |
 | N-seed table | `python -m app.cli evaluate --seeds 20` (add `--check` to fail on a wrong result) |
+| Results document and README table | `python -m app.cli results` (about 30 s) |
 | A real-HTTP incident | `python -m app.cli live --scenario hard_fault` (about 30 s, then open the run in the UI) |
 | Lint and format | `ruff check app tests && ruff format app tests` |
 | Frontend checks | `cd frontend && npm run typecheck && npm test && npm run build` |
 | Browser tests, desktop and phone width | `cd frontend && npm run test:e2e` (about 25 s, uses your installed Chrome) |
-| Screenshots of every screen | `cd frontend && npm run screenshots` (saved in `docs/screenshots`) |
+| Screenshots of every screen | `cd frontend && npm run screenshots` (saved in `docs/screenshots`, the README's pictures too) |
 | Design lint (Hallmark) | `bash scripts/setup-hallmark.sh --local && cd frontend && npm run slop` |
 | Refresh mock data after API changes | `cd backend && PYTHONPATH=. python ../scripts/export_mock_data.py` |
 
@@ -106,7 +160,7 @@ The UI follows [Hallmark](https://github.com/Nutlope/hallmark), a design skill f
 ```text
 backend/    FastAPI, SQLAlchemy, scikit-learn. Tests in backend/tests.
 frontend/   React 18, Vite, TypeScript, Tailwind v4.
-docs/       Project plan and UI briefs.
+docs/       Results, project plan and UI briefs.
 scripts/    Hallmark setup, the design-lint runner and the mock-data exporter.
 DESIGN.md   Locked design system.      AGENTS.md   Rules for coding agents.
 ```

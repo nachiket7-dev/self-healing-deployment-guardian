@@ -71,7 +71,7 @@ The script exists: `npm run screenshots` (`frontend/e2e/screenshots.spec.ts`). U
 
 ```text
 Read AGENTS.md, DESIGN.md and docs/UI_POLISH.md. Run
-`npm run screenshots`, which saves every screen at 1280 and 375 pixels wide into docs/screenshots/.
+`npm run screenshots`, which saves every screen at 1280 and 375 pixels wide into docs/screenshots/all/.
 Then look at every screenshot and list the
 five worst visual problems you see (spacing, hierarchy, chart label collisions, alignment, contrast).
 Fix the five, rerun the script, and show me before and after for each fix. Use tokens only, no new
