@@ -83,21 +83,21 @@ Try it: open **Scenarios**, run **Hard fault**, and use **Replay** to watch the 
 ## How it works
 
 ```mermaid
-flowchart LR
-  T["Traffic generator<br/>(seeded)"] --> R{{"Router"}}
+flowchart TB
+  T["Traffic generator (seeded)"] --> R{{"Router"}}
   R --> V1["v1, stable"]
   R --> V2["v2, faulty"]
-  V1 --> C["Collector<br/>short windows"]
+  V1 --> C["Collector: short windows"]
   V2 --> C
-  subgraph G["Guardian"]
-    P["Health policy<br/>fixed thresholds"] --> S["State machine"]
-  end
   C --> P
+  C --> A["Anomaly score: Isolation Forest"]
+  subgraph G["Guardian"]
+    P["Health policy: fixed thresholds"] --> S["State machine"]
+  end
   S ==>|"roll back to v1"| R
-  C --> A["Anomaly score<br/>Isolation Forest"]
   S --> D[("SQLite")]
   A -.->|"advisory, never acts"| D
-  D --> API["FastAPI"] --> UI["React dashboard"]
+  D --> UI["FastAPI and React dashboard"]
 ```
 
 The thick arrow is the only path that can change which version serves traffic, and the router refuses anything except `v1` and `v2`. The anomaly score has no arrow into the guardian: tests prove its decisions are identical with the scorer on, off or broken.

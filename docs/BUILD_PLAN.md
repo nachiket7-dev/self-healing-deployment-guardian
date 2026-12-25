@@ -1,6 +1,6 @@
 # Build plan: fixes first, then the remaining features
 
-**Status: phases 0 to 2 are done (25 December 2026). Phase 3 is next.**
+**Status: phases 0 to 3 are done (25 December 2026). Phase 4 is next.**
 
 This is the working order for finishing the project. It comes from a review that ran the app and tried the edge cases. `ROADMAP.md` still explains why each feature matters; where the order differs, follow this file. Tick a box only when its "Done when" is true.
 
@@ -52,16 +52,18 @@ Write a failing test first for each one, then the fix. New numbers go in `Policy
 
 **Done when:** typecheck, tests, build and `npm run slop` pass, and every screen has been looked at in both widths.
 
-**Result:** 34 browser tests pass at the two widths; 33 of them failed on the old screens. The fair comparison in 2.5 shows the anomaly score flagging the slow burn at 7.8 s against 14.0 s for the first bad window, tying on every other fault, and raising about one false alert per run on harmless traffic. The CI steps for the browser tests have not run yet, because nothing is on GitHub.
+**Result:** 34 browser tests pass at the two widths; 33 of them failed on the old screens. The fair comparison in 2.5 shows the anomaly score flagging the slow burn at 7.8 s against 14.0 s for the first bad window, tying on every other fault, and raising about one false alert per run on harmless traffic.
 
 ## Phase 3. Publish it
 
-- [ ] **3.1** Create the GitHub repository and push. *Needs your go-ahead, a name, and public or private.*
-- [ ] **3.2** Get CI green on GitHub, including the new browser tests, and add the badge.
-- [ ] **3.3** Add `python -m app.cli results`, which writes `docs/RESULTS.md`: limits first, then the evaluation table and a sensitivity table. No number typed by hand.
-- [ ] **3.4** README: screenshots, a Mermaid architecture diagram and a one-paragraph summary.
+- [x] **3.1** Create the GitHub repository and push.
+- [x] **3.2** Get CI green on GitHub, including the new browser tests, and add the badge.
+- [x] **3.3** Add `python -m app.cli results`, which writes `docs/RESULTS.md`: limits first, then the evaluation table and a sensitivity table. No number typed by hand.
+- [x] **3.4** README: screenshots, a Mermaid architecture diagram and a one-paragraph summary.
 
 **Done when:** a fresh clone works by following only the README.
+
+**Result:** CI passed on its first run on GitHub. It regenerates `docs/RESULTS.md` on Linux and gets exactly the numbers written on a Mac. Cloning from GitHub and following only the README gave a working app. The results also show that 2 bad windows in a row would do as well as 3 in this simulator, and faster, so step 4.1 below matters.
 
 ## Phase 4. Policy tuning page
 
