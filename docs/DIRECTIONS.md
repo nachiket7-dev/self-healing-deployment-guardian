@@ -147,7 +147,7 @@ Honesty rule: report where the score helps (unusual but harmless traffic) and wh
 | Light colourway | The Console "paper" theme (see `docs/UI_BRIEFS.md`) | `tokens.css` | S |
 | Traffic topology view | An SVG diagram of traffic, router, v1 and v2 that moves with Replay (see `docs/UI_POLISH.md`) | new chart component, run page | M |
 | Linked charts (built) | One hover or keyboard focus shared by charts, strip, timeline and table (see `docs/UI_POLISH.md`) | run page | M |
-| Phone layout and accessibility | Table restack, keyboard and screen reader pass | `Table.tsx`, pages | M |
+| Phone layout and accessibility (built) | Table restack, keyboard and screen reader pass | `Table.tsx`, pages | M |
 | Onboarding | A first-run explainer that walks through Hard fault | UI | S |
 | Internationalisation | Strings through a catalogue. Marathi is a natural second language for you | UI | M |
 

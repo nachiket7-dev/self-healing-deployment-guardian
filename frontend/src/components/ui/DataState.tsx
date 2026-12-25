@@ -1,12 +1,18 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
+import { handOver } from "@/lib/announce";
 import { Button } from "./Button";
 import { SkeletonRows } from "./Skeleton";
 
+/** The buttons in these states go away when they are pressed. Links look after themselves. */
+const leaving = (e: MouseEvent<HTMLElement>) => {
+  if ((e.target as HTMLElement).closest("button")) handOver(e.currentTarget);
+};
+
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-start gap-3 py-8">
+    <div onClick={leaving} className="flex flex-col items-start gap-3 py-8">
       <h3>{title}</h3>
       <p className="text-ink-2">{body}</p>
       {action}
@@ -16,7 +22,7 @@ export function EmptyState({ title, body, action }: { title: string; body: strin
 
 export function ErrorState({ error, onRetry }: { error: Error; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex flex-col items-start gap-3 py-8">
+    <div role="alert" onClick={leaving} className="flex flex-col items-start gap-3 py-8">
       <h3 className="text-bad">This didn’t load</h3>
       <p className="max-w-[60ch] text-ink-2">{error.message}</p>
       {onRetry && (
@@ -41,7 +47,7 @@ interface Props<T> {
 /** Shown over content that is still there, when refreshing it failed. */
 export function StaleNote({ error, onRetry }: { error: Error; onRetry?: () => void }) {
   return (
-    <div role="alert" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-bad">
+    <div role="alert" onClick={leaving} className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-bad">
       <p>This is the last version that loaded. {error.message}</p>
       {onRetry && (
         <Button variant="quiet" onClick={onRetry}>

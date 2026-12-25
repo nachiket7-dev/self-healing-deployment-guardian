@@ -1,6 +1,6 @@
 # Build plan: fixes first, then the remaining features
 
-**Status: phases 0 to 6 are done (25 December 2026). Phase 7 is in progress.**
+**Status: phases 0 to 6 are done, and 7.1 to 7.3 (25 December 2026). Only 7.4, the screenshots and the GIF, is left.**
 
 This is the working order for finishing the project. It comes from a review that ran the app and tried the edge cases. `ROADMAP.md` still explains why each feature matters; where the order differs, follow this file. Tick a box only when its "Done when" is true.
 
@@ -113,8 +113,20 @@ What it still does not show: the service, the traffic and the mistakes are our o
 
 - [x] **7.1** The traffic diagram on the run page: requests flowing to v1 or v2, switching at the rollback (`UI_POLISH.md`, U1). Update the motion rules in `DESIGN.md` in the same commit.
 - [x] **7.2** Hovering or using the keyboard on one chart highlights the same window everywhere (U2).
-- [ ] **7.3** Keyboard and screen reader pass.
+- [x] **7.3** Keyboard and screen reader pass.
 - [ ] **7.4** Retake the screenshots and record a short demo GIF. *Needs `ffmpeg`, which is not installed.*
+
+**Result so far:** the run page shows the rollback as one picture, and one window can be followed through every chart, the strip, the timeline and the table, by mouse, touch or keyboard.
+
+What the keyboard and screen reader pass found and fixed:
+
+- The focus was lost after Run, Replay, Run evaluation and Compare. A replay could not be paused.
+- Nine buttons were all called "Run", every page had the same title, and there was no way past the menu.
+- The reasons behind a verdict were only in a tooltip, so a keyboard, a phone and a screen reader never got them. They are a column now.
+- Focus rings were cut off in the menu and in every table, and the outline of the fields was too faint.
+- A chart was only a name to a screen reader. Now a sentence says what it shows, and a live run or a replay says what happens.
+
+Not checked: a real screen reader, and any browser other than Chrome. The checks read what Chrome gives to one. Not fixed: the cells for a healthy window in the state strip are faint (1.1 against the panel, where 3 is the usual minimum for graphics), so by eye they are hard to tell from windows that are not reached yet. The text for screen readers does tell them apart.
 
 ## Later, only if wanted
 

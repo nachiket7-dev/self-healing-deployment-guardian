@@ -79,7 +79,6 @@ test("the dots move during a replay and stand still after it", async ({ page }) 
     return before !== (await at());
   };
   expect(await moved()).toBe(false);
-  await page.getByRole("slider").fill("26");
   await page.getByRole("button", { name: "Replay" }).click();
   await expect(page.getByRole("img", { name: "Where the traffic goes" })).toBeVisible();
   expect(await moved()).toBe(true);
@@ -151,7 +150,7 @@ test("every page fits: no sideways scrolling, no overlapping text, every destina
     await openPage(page, name);
     if (name === "Evaluation") {
       await page.getByRole("button", { name: "Run evaluation" }).first().click();
-      await expect(page.getByRole("cell", { name: /^Hard fault/ }).first()).toBeVisible();
+      await expect(page.getByRole("rowheader", { name: /^Hard fault/ }).first()).toBeVisible();
     }
     if (name === "Tuning") {
       await page.getByRole("button", { name: "Compare with the default" }).click();
@@ -174,7 +173,7 @@ test("Run buttons and outcomes are in view without scrolling sideways", async ({
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(width);
   };
-  for (const button of await page.getByRole("button", { name: /^Run( live)?$/ }).all()) await inside(button);
+  for (const button of await page.getByRole("button", { name: /^Run (?!all)/ }).all()) await inside(button);
   await inside(page.getByRole("row").filter({ has: page.getByRole("link", { name: "Healthy release" }) }).getByText("No incident"));
 });
 
@@ -202,9 +201,9 @@ test("a live run is watched from start to verified recovery, without a reload", 
   await expect(outcome).not.toContainText("Resolved");
   await expect(page.getByRole("button", { name: "Replay" })).toHaveCount(0);
   await expect(page.getByText("A live run at 5x speed")).toBeVisible();
-  const cells = page.getByRole("list", { name: "State after each window" }).getByRole("listitem");
-  await expect(cells).toHaveCount(30); // drawn from the start, and filled in as windows arrive
-  await expect(cells.filter({ hasText: "Not reached yet" })).not.toHaveCount(0);
+  const strip = page.getByRole("list", { name: "State after each window" });
+  await expect(strip.locator('[title^="Window "]')).toHaveCount(30); // drawn from the start, and filled in as windows arrive
+  await expect(strip).toContainText("not reached yet");
   expect(await sidewaysScroll(page)).toBe(0);
 
   await openPage(page, "Scenarios"); // only one at a time, and a way back to it
@@ -215,7 +214,7 @@ test("a live run is watched from start to verified recovery, without a reload", 
   await expect(page.getByText("Recovery verified, incident resolved")).toBeVisible();
   await expect(page.getByText("15 s at normal speed")).toBeVisible();
   await expect(page.getByRole("button", { name: "Replay" })).toBeEnabled();
-  await expect(cells.filter({ hasText: "Not reached yet" })).toHaveCount(0);
+  await expect(strip).not.toContainText("not reached yet");
   expect(await overlappingText(page)).toEqual([]);
   expect(await clippedChartText(page)).toEqual([]);
   await openPage(page, "Scenarios");
@@ -286,7 +285,7 @@ test("a refused setting says why, and an old result says it is out of date", asy
   await page.goto("/tuning");
   const compare = page.getByRole("button", { name: "Compare with the default" });
   await compare.click();
-  await expect(page.getByText("These are the default settings")).toBeVisible();
+  await expect(page.getByRole("main").getByText("These are the default settings")).toBeVisible();
   const bad = page.getByRole("spinbutton", { name: "Bad windows in a row" });
   await bad.fill("2");
   await expect(page.getByText("Run again to update it")).toBeVisible();

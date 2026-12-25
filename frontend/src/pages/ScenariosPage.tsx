@@ -8,7 +8,8 @@ import { NumberField } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SkeletonRows } from "@/components/ui/Skeleton";
-import { Table, TD, TH } from "@/components/ui/Table";
+import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
+import { announce } from "@/lib/announce";
 import { OUTCOME_LABEL, formatDateTime, formatSeconds, modeLabel } from "@/lib/format";
 import { useRunScenario, useRuns, useScenarios } from "@/lib/hooks";
 import { MAX_SEED, parseSeed } from "@/lib/seed";
@@ -42,7 +43,9 @@ export function ScenariosPage() {
     if (seed === null) return;
     setRunningAll(true);
     try {
-      for (const s of scenarios.data ?? []) await run.mutateAsync({ scenario: s.name, seed });
+      const ended: Run[] = [];
+      for (const s of scenarios.data ?? []) ended.push(await run.mutateAsync({ scenario: s.name, seed }));
+      announce(`${ended.length} scenarios have run. ${ended.filter((r) => r.matches_expected).length} ended as expected.`);
     } finally {
       setRunningAll(false);
     }
@@ -84,36 +87,36 @@ export function ScenariosPage() {
           <DataState query={scenarios} skeleton={<SkeletonRows rows={6} label="Loading scenarios" />}>
             {(list) => (
               <Table caption="Scenarios and the outcome the guardian should reach">
-                <thead>
-                  <tr>
+                <THead>
+                  <TR>
                     <TH>Scenario</TH>
                     <TH>What should happen</TH>
                     <TH>
                       <span className="visually-hidden">Run</span>
                     </TH>
-                  </tr>
-                </thead>
-                <tbody>
+                  </TR>
+                </THead>
+                <TBody>
                   {list.map((s) => (
-                    <tr key={s.name}>
-                      <TD className="max-w-[52ch]">
+                    <TR key={s.name}>
+                      <TD head className="max-w-[52ch]">
                         <span className="text-ink">{s.title}</span>
                         <span className="mt-0.5 block text-sm text-muted">{s.description}</span>
                       </TD>
                       <TD label="What should happen" className="text-ink-2">{OUTCOME_LABEL[s.expected_outcome]}</TD>
                       <TD>
                         <span className="flex gap-2 sm:justify-end">
-                          <Button busy={starting(s.name, "virtual")} disabled={seed === null} onClick={() => start(s.name, "virtual")}>
+                          <Button aria-label={`Run ${s.title}`} busy={starting(s.name, "virtual")} disabled={seed === null} onClick={() => start(s.name, "virtual")}>
                             Run
                           </Button>
-                          <Button busy={starting(s.name, "live")} disabled={seed === null || !!live} onClick={() => start(s.name, "live")}>
+                          <Button aria-label={`Run live: ${s.title}`} busy={starting(s.name, "live")} disabled={seed === null || !!live} onClick={() => start(s.name, "live")}>
                             Run live
                           </Button>
                         </span>
                       </TD>
-                    </tr>
+                    </TR>
                   ))}
-                </tbody>
+                </TBody>
               </Table>
             )}
           </DataState>
@@ -127,21 +130,21 @@ export function ScenariosPage() {
           >
             {(list) => (
               <Table caption="Saved scenario runs and how they ended">
-                <thead>
-                  <tr>
+                <THead>
+                  <TR>
                     <TH>Run</TH>
                     <TH>Outcome</TH>
                     <TH>As expected</TH>
                     <TH className="text-right">Detection delay</TH>
                     <TH className="text-right">Time to recovery</TH>
                     <TH>Saved</TH>
-                  </tr>
-                </thead>
-                <tbody>
+                  </TR>
+                </THead>
+                <TBody>
                   {list.map((r) => (
-                    <tr key={r.id}>
-                      <TD>
-                        <Link to={`/runs/${r.id}`} className="text-ink">
+                    <TR key={r.id}>
+                      <TD head>
+                        <Link to={`/runs/${r.id}`} aria-label={`${r.title}, seed ${r.seed}, ${modeLabel(r)}, run ${r.id}`} className="text-ink">
                           {r.title}
                         </Link>{" "}
                         <span className="num font-outlier text-muted">
@@ -155,9 +158,9 @@ export function ScenariosPage() {
                       <TD label="Detection delay" className="num text-right font-outlier">{formatSeconds(r.summary.detection_delay_s)}</TD>
                       <TD label="Time to recovery" className="num text-right font-outlier">{formatSeconds(r.summary.time_to_recovery_s)}</TD>
                       <TD label="Saved" className="num font-outlier text-ink-2">{formatDateTime(r.created_at)}</TD>
-                    </tr>
+                    </TR>
                   ))}
-                </tbody>
+                </TBody>
               </Table>
             )}
           </DataState>

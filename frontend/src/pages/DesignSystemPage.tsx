@@ -14,7 +14,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { Stat, StatRow } from "@/components/ui/Stat";
-import { Table, TD, TH } from "@/components/ui/Table";
+import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
 import { formatMs, verdictLabel } from "@/lib/format";
 import data from "@/lib/mock-data.json";
 import { tradeoff } from "@/lib/tuning";
@@ -200,11 +200,11 @@ export function DesignSystemPage() {
 
         <Section title="Table">
           <Table caption="Sample table">
-            <thead><tr><TH>Scenario</TH><TH className="text-right">Detection delay</TH><TH>Outcome</TH></tr></thead>
-            <tbody>
-              <tr><TD>Hard fault</TD><TD label="Detection delay" className="num text-right font-outlier">15.0 s</TD><TD label="Outcome"><OutcomeBadge outcome="resolved" /></TD></tr>
-              <tr><TD>Fault in both versions</TD><TD label="Detection delay" className="num text-right font-outlier">15.0 s</TD><TD label="Outcome"><OutcomeBadge outcome="unresolved" /></TD></tr>
-            </tbody>
+            <THead><TR><TH>Scenario</TH><TH className="text-right">Detection delay</TH><TH>Outcome</TH></TR></THead>
+            <TBody>
+              <TR><TD head>Hard fault</TD><TD label="Detection delay" className="num text-right font-outlier">15.0 s</TD><TD label="Outcome"><OutcomeBadge outcome="resolved" /></TD></TR>
+              <TR><TD head>Fault in both versions</TD><TD label="Detection delay" className="num text-right font-outlier">15.0 s</TD><TD label="Outcome"><OutcomeBadge outcome="unresolved" /></TD></TR>
+            </TBody>
           </Table>
         </Section>
 

@@ -24,7 +24,7 @@ An unresolved incident is red with an outline and the words "needs a person". It
 :root {
   --color-paper: oklch(17% 0.008 250);  --color-paper-2: oklch(21% 0.009 250);  --color-paper-3: oklch(13.5% 0.007 250);
   --color-ink: oklch(95% 0.005 250);  --color-ink-2: oklch(83% 0.008 250);  --color-muted: oklch(71% 0.01 250);
-  --color-rule: oklch(31% 0.01 250);  --color-rule-2: oklch(42% 0.012 250);
+  --color-rule: oklch(31% 0.01 250);  --color-rule-2: oklch(42% 0.012 250);  --color-field: oklch(54% 0.012 250);
   --color-accent: oklch(82% 0.15 80);  --color-accent-ink: oklch(18% 0.04 75);  --color-accent-soft: oklch(29% 0.05 80);  --color-focus: oklch(82% 0.15 80);
   --color-cool: oklch(77% 0.12 245);  --color-cool-soft: oklch(29% 0.05 245);
   --color-ok: oklch(76% 0.15 150);  --color-ok-soft: oklch(24.5% 0.03 150);  --color-bad: oklch(70% 0.17 25);  --color-bad-soft: oklch(24.5% 0.035 25);
@@ -52,6 +52,15 @@ Colourways: graphite (shipped). `paper` (light) is defined in Hallmark's Console
 - Every region that loads data draws four states through `DataState`: loading (a skeleton in the shape of the content), empty (what belongs here and the one action that fills it), error (what broke and what to do), full.
 - Filters and values that change a view live in the URL (`useUrlState`).
 - Charts are hand-written SVG: one series per chart, one y-axis, zero baseline, a dashed limit line with a label, vertical markers for events. Breaching windows get a red dot. The trade-off chart joins its dots in order and names the default and the chosen one. The traffic diagram outlines the serving version: cool while healthy, red while breaching or unresolved, green only after recovery is verified. One window can be marked on the whole run page: a line on every chart with its value above the plot, an ink outline on the strip, a darker ground (`paper-3`) under the timeline entries and the table row. The mark is ink, never amber, because amber is for focus and for people. The slider moves the same mark, so nothing needs a pointer. Colour is never the only signal: the strip cells, the diagram and table rows carry text.
+
+## Keyboard and screen readers
+`frontend/e2e/keyboard.spec.ts` walks every page with the Tab key and checks most of this.
+- Every stop has a name of its own and a whole amber ring. A button that repeats in a table names its row ("Run Hard fault"). In a box that scrolls, draw the ring inside or leave room for it.
+- Focus is never lost. A busy button keeps it (`busy`, not `disabled`). A button that goes away hands it over (`handOver`). A new page starts at its top, with the focus on the content.
+- `PageHeader` names every page: one h1, the browser tab, and what is said on arriving. No heading level is skipped.
+- What only shows as pixels is also said, through `announce()`: a job that starts or ends, the events of a replay. Never every window.
+- Every chart has a sentence that says what it shows. Nothing is only in a tooltip.
+- Text has a contrast of 4.5 or more on its own ground. The line round a field is `field`, not `rule-2`, because it is what shows that there is a field.
 
 ## Motion
 - Character: purposeful. Motion shows system activity only: request flow along an edge, the router switching versions, the replay cursor. No decorative or entrance animation. Under reduced motion everything is static.

@@ -64,7 +64,7 @@ describe("a sped-up clock is labelled", () => {
 
 it("the strip shows the windows still to come", () => {
   render(<StateStrip windows={simulated.windows.slice(0, 10)} upTo={9} total={30} />);
-  expect(screen.getAllByText("Not reached yet")).toHaveLength(20);
+  expect(screen.getAllByTitle(/not reached yet/)).toHaveLength(20);
 });
 
 it("a stopped backend behind the dev server gets a message that says what to do", async () => {

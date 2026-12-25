@@ -21,7 +21,7 @@ The intended scope, success measures and build order are in `docs/PROJECT_PLAN.m
 ```bash
 # backend (from backend/)
 pip install -r requirements.txt
-python -m pytest                      # about 220 tests, about 90 s
+python -m pytest                      # about 230 tests, about 90 s
 python -m app.cli demo                # run every scenario into the local DB (--reset clears it first)
 python -m app.cli evaluate --seeds 20 # N-seed table; --check fails if a run ends wrong
 python -m app.cli results              # rewrite docs/RESULTS.md and the README table; CI fails if they are stale
@@ -36,7 +36,7 @@ npm install
 npm run dev                           # :5173, proxies /api to :8000
 npm run dev:mock                      # no backend needed; stored simulated runs
 npm run typecheck && npm test && npm run build
-npm run test:e2e                      # browser tests at 1280 and 375 px, mock mode, about 25 s (uses your Chrome)
+npm run test:e2e                      # browser tests at 1280 and 375 px, mock mode, about 30 s (uses your Chrome)
 npm run screenshots                   # save every screen in docs/screenshots/all, and the README's pictures in docs/screenshots
 npm run slop                          # Hallmark design lint (run `bash ../scripts/setup-hallmark.sh --local` once)
 # after changing API shapes, refresh the mock data (from backend/, about a minute, or a few seconds with --keep-live):
@@ -62,7 +62,7 @@ PYTHONPATH=. python ../scripts/export_mock_data.py
 4. Every region that loads data goes through `DataState` so loading, empty, error and full are all drawn.
 5. Numbers are tabular and in the measured face: `className="num font-outlier"`. Labels are sentence case, never capitals, no eyebrows, no middle-dot meta strings.
 6. An unresolved incident is red and says "needs a person". Never style or word it as success.
-7. Controls: 36px high, 44px on touch, one primary per screen, an explicit `type` on every button, a label on every field.
+7. Controls: 36px high, 44px on touch, one primary per screen, an explicit `type` on every button, a label on every field. Names, focus and announcements: see "Keyboard and screen readers" in `DESIGN.md`, and add a new page to `e2e/keyboard.spec.ts`.
 8. Use `npm run dev:mock` to build UI without the backend. Mock data is real simulator output; refresh it after API changes.
 9. Finish with `npm run typecheck && npm test && npm run test:e2e && npm run slop`. Fix every FAIL and REFLEX.
 

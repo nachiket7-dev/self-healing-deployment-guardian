@@ -34,7 +34,7 @@ Hallmark stops a UI from looking generic: no gradients on everything, no icon ti
 | 2 | Linked interactions: hover and keyboard sync across charts, strip, timeline (done) | Makes the run viewer feel like one instrument |
 | 3 | Craft pass: states, details, shortcuts | The "someone cared" layer |
 | 4 | Light theme | Shows token discipline |
-| 5 | Phone layout and accessibility | Quality bar, and a Lighthouse claim you can back |
+| 5 | Phone layout and accessibility (done, except a Lighthouse run) | Quality bar, and a Lighthouse claim you can back |
 | 6 | Proof assets | What people actually see |
 | 7 | Design review against the rubric | A last, honest pass |
 

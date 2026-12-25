@@ -24,6 +24,7 @@
   --color-muted: oklch(71% 0.01 250);
   --color-rule: oklch(31% 0.01 250);
   --color-rule-2: oklch(42% 0.012 250);
+  --color-field: oklch(54% 0.012 250);
   --color-accent: oklch(82% 0.15 80);
   --color-accent-ink: oklch(18% 0.04 75);
   --color-accent-soft: oklch(29% 0.05 80);

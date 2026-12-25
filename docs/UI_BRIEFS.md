@@ -78,6 +78,7 @@ The strip cells must stay distinguishable in both, including unresolved versus r
 ```
 
 ### 6. Keyboard and screen reader pass
+Done once: see `frontend/e2e/keyboard.spec.ts` and the section in `DESIGN.md`. Use it again for a new screen.
 ```text
 Audit every page for keyboard-only use and screen readers. Check focus order, visible focus on every
 interactive element, button and link names, table captions, live regions for loading and errors, the replay

@@ -1,9 +1,9 @@
 import { expect, type Page } from "@playwright/test";
 
 /** Run a scenario from the Scenarios page and wait for its run page. Mock runs live in memory, so never reload. */
-export async function runScenario(page: Page, title: string) {
-  await page.goto("/");
-  await page.getByRole("row", { name: new RegExp(`^${title}`) }).getByRole("button", { name: "Run", exact: true }).click();
+export async function runScenario(page: Page, title: string, { stay = false } = {}) {
+  if (!stay) await page.goto("/");
+  await page.getByRole("button", { name: `Run ${title}`, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 }
 
@@ -75,3 +75,109 @@ export async function hiddenDots(page: Page): Promise<string[]> {
 
 /** How many pixels the whole page scrolls sideways. */
 export const sidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+export interface Stop {
+  tag: string;
+  name: string;
+  problem: string;
+}
+
+/** Everything the Tab key reaches, from the top of the page, with what is wrong with each stop. */
+export async function tabStops(page: Page): Promise<Stop[]> {
+  await page.evaluate(() => {
+    scrollTo(0, 0);
+    const start = document.createElement("span"); // tabbing starts from here, whatever had the focus before
+    start.tabIndex = -1;
+    document.body.prepend(start);
+    start.focus();
+    start.remove();
+  });
+  const stops: Stop[] = [];
+  for (let i = 0; i < 80; i++) {
+    await page.keyboard.press("Tab");
+    const stop = await page.evaluate(() => {
+      const e = document.activeElement as HTMLElement | null;
+      if (!e || e === document.body) return null;
+      const style = getComputedStyle(e);
+      const r = e.getBoundingClientRect();
+      const field = e as HTMLInputElement;
+      const name = (e.getAttribute("aria-label") || field.labels?.[0]?.innerText || e.innerText || "").replace(/\s+/g, " ").trim();
+      const problems: string[] = [];
+      const width = parseFloat(style.outlineWidth);
+      if (!name) problems.push("no name");
+      if (style.outlineStyle === "none" || width < 2) problems.push("no focus ring");
+      const reach = Math.max(0, width + parseFloat(style.outlineOffset));
+      for (let box = e.parentElement; box && box !== document.body; box = box.parentElement) {
+        const s = getComputedStyle(box);
+        const b = box.getBoundingClientRect();
+        const cutX = s.overflowX !== "visible" && (r.left - reach < b.left - 0.5 || r.right + reach > b.right + 0.5);
+        const cutY = s.overflowY !== "visible" && (r.top - reach < b.top - 0.5 || r.bottom + reach > b.bottom + 0.5);
+        if (cutX || cutY) problems.push("focus ring cut off");
+      }
+      const at = document.elementFromPoint(Math.max(1, Math.min(innerWidth - 2, r.left + Math.min(r.width / 2, 40))), Math.max(1, r.top + Math.min(r.height / 2, 20)));
+      const seen = r.top >= 0 && r.top < innerHeight && !!at && (e.contains(at) || at.contains(e));
+      if (!seen) problems.push("hidden behind something");
+      return { tag: e.tagName.toLowerCase(), name, problem: [...new Set(problems)].join(", ") };
+    });
+    if (!stop) return stops;
+    stops.push(stop);
+  }
+  throw new Error("Tab never left the page");
+}
+
+/** Buttons that share a name, and links that share one but go to different places. */
+export const repeatedNames = (page: Page) =>
+  page.evaluate(() => {
+    const targets = new Map<string, Set<string>>();
+    [...document.querySelectorAll<HTMLElement>("main a, main button")].forEach((e, i) => {
+      const name = `${e.tagName} ${(e.getAttribute("aria-label") || e.innerText).trim()}`;
+      targets.set(name, (targets.get(name) ?? new Set()).add(e.getAttribute("href") ?? `button ${i}`));
+    });
+    return [...targets].filter(([, to]) => to.size > 1).map(([name, to]) => `${name} x${to.size}`);
+  });
+
+/** Not exactly one h1, or a level that is jumped over. */
+export const headingProblems = (page: Page) =>
+  page.evaluate(() => {
+    const levels = [...document.querySelectorAll("h1, h2, h3, h4")].filter((h) => h.checkVisibility()).map((h) => [Number(h.tagName[1]), h.textContent!] as const);
+    const jumps = levels.filter(([level], i) => level > (levels[i - 1]?.[0] ?? 0) + 1).map(([level, text]) => `h${level} "${text}" jumps a level`);
+    const tops = levels.filter(([level]) => level === 1).length;
+    return tops === 1 ? jumps : [`${tops} h1 headings`, ...jumps];
+  });
+
+/** Text with less contrast than WCAG AA asks for (4.5, or 3 for large text), against what is really behind it. */
+export const faintText = (page: Page) =>
+  page.evaluate(() => {
+    type Colour = [number, number, number, number];
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const paint = canvas.getContext("2d", { willReadFrequently: true })!;
+    const parse = (css: string): Colour => {
+      paint.clearRect(0, 0, 1, 1);
+      paint.fillStyle = css;
+      paint.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const over = (a: Colour, b: Colour) => [...[0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])), 1] as Colour;
+    const light = (c: Colour) => {
+      const [r, g, b] = c.slice(0, 3).map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const behind = (el: Element | null): Colour => (el ? over(parse(getComputedStyle(el).backgroundColor), behind(el.parentElement)) : [0, 0, 0, 1]);
+    const faint: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const el = walker.currentNode.parentElement!;
+      const text = walker.currentNode.textContent!.trim();
+      if (!text || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || el.closest(".visually-hidden, script, style, title, :disabled, [aria-disabled=true]")) continue;
+      const svg = el.closest("svg");
+      const box = el.closest("[data-node]")?.querySelector("rect"); // a box in a drawing is a ground too
+      const ground = box ? over(parse(getComputedStyle(box).fill), behind(svg)) : behind(svg ?? el);
+      const style = getComputedStyle(el);
+      const [a, b] = [light(over(parse(svg ? style.fill : style.color), ground)), light(ground)].sort((x, y) => y - x);
+      const ratio = (a + 0.05) / (b + 0.05);
+      if (ratio < (parseFloat(style.fontSize) >= 24 ? 3 : 4.5)) faint.push(`"${text.slice(0, 40)}" ${ratio.toFixed(2)}`);
+    }
+    return faint;
+  });

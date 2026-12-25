@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { focusOn } from "@/components/charts/focus";
@@ -13,7 +13,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { Stat, StatRow } from "@/components/ui/Stat";
-import { Table, TD, TH } from "@/components/ui/Table";
+import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
+import { announce } from "@/lib/announce";
 import { DISAGREEMENT_LABEL, formatMs, formatPercent, formatSeconds, formatSpeed, verdictLabel, windowState } from "@/lib/format";
 import { describeRun, describeWindow } from "@/lib/describe";
 import { useRun } from "@/lib/hooks";
@@ -44,6 +45,22 @@ function RunView({ run }: { run: RunDetail }) {
     return () => clearInterval(timer);
   }, [playing, last]);
 
+  // Say what happens during a replay, but not every window: it would still be talking when the replay is over.
+  const replayed = useRef(false);
+  useEffect(() => {
+    if (playing) {
+      const labels = run.events.filter((e) => e.window_index === upTo).map((e) => e.label);
+      if (labels.length > 0) announce(`Window ${upTo}. ${labels.join(". ")}.`);
+    } else if (replayed.current && picked === null) announce("The replay is over.");
+    replayed.current = playing;
+  }, [playing, upTo, picked, run.events]);
+  const canContinue = picked !== null && picked < last;
+  function play() {
+    setPointed(null);
+    if (!playing && !canContinue) setPicked(0);
+    setPlaying(!playing);
+  }
+
   const cfg = run.config;
   const rollback = run.windows.find((w) => w.action === "rollback");
   const resolved = run.events.find((e) => e.kind === "resolved");
@@ -68,11 +85,6 @@ function RunView({ run }: { run: RunDetail }) {
 
   return (
     <>
-      <p className="mb-3 text-sm">
-        <Link to="/" className="inline-flex items-center text-ink-2 pointer-coarse:h-11">
-          Back to scenarios
-        </Link>
-      </p>
       <PageHeader
         title={run.title}
         description={run.description}
@@ -82,12 +94,11 @@ function RunView({ run }: { run: RunDetail }) {
               Window <span className="num font-outlier text-ink-2">{run.windows.length}</span> of <span className="num font-outlier text-ink-2">{run.total_windows}</span>
             </p>
           ) : last > 0 && <>
-            <Button onClick={() => { setPointed(null); setPicked(0); setPlaying(true); }} busy={playing}>
-              Replay
-            </Button>
-            <label className="flex items-center gap-2 text-sm whitespace-nowrap text-muted max-sm:w-full">
-              Show up to window
+            <Button onClick={play} className="min-w-22">{playing ? "Pause" : canContinue ? "Continue" : "Replay"}</Button>
+            <div className="flex items-center gap-2 text-sm whitespace-nowrap text-muted max-sm:w-full">
+              <label htmlFor="up-to">Show up to window</label>
               <input
+                id="up-to"
                 type="range"
                 min={0}
                 max={last}
@@ -96,8 +107,8 @@ function RunView({ run }: { run: RunDetail }) {
                 aria-valuetext={describeWindow(run.windows[upTo])}
                 className="w-40 accent-accent pointer-coarse:h-11 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
               />
-              <span className="num w-12 font-outlier text-ink-2">{upTo}/{last}</span>
-            </label>
+              <span aria-hidden="true" className="num w-12 font-outlier text-ink-2">{upTo}/{last}</span>
+            </div>
           </>
         }
       />
@@ -110,10 +121,10 @@ function RunView({ run }: { run: RunDetail }) {
         <div className="min-w-0 space-y-6">
           <Panel>
             <div role="group" aria-label="Outcome" className="mb-5">
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="text-sm text-muted">Outcome</span>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h2 className="text-sm leading-normal font-normal tracking-normal text-muted">Outcome</h2>
                 <RunBadge status={run.status} outcome={run.outcome} />
-              </p>
+              </div>
               <p role="status" className="mt-2 max-w-[70ch] text-ink-2">{describeRun(run)}</p>
             </div>
             <StatRow>
@@ -223,8 +234,8 @@ function RunView({ run }: { run: RunDetail }) {
         <summary className="cursor-pointer px-4 py-3 text-ink">All windows and the reasons behind each verdict</summary>
         <div className="px-4 pb-4">
           <Table stack={false} caption="Every window with its verdict, state and anomaly score">
-            <thead>
-              <tr>
+            <THead>
+              <TR>
                 <TH>Window</TH>
                 <TH>Served by</TH>
                 <TH className="text-right">Requests</TH>
@@ -233,26 +244,28 @@ function RunView({ run }: { run: RunDetail }) {
                 <TH>Verdict</TH>
                 <TH>State</TH>
                 <TH className="text-right">Anomaly</TH>
-              </tr>
-            </thead>
-            <tbody>
+                <TH>Reasons</TH>
+              </TR>
+            </THead>
+            <TBody>
               {run.windows.filter((w) => w.idx <= upTo).map((w) => (
-                <tr key={w.idx} data-part="row" data-window={w.idx} data-focus={w.idx === focus} className="data-[focus=true]:bg-paper-3" {...focusOn(w.idx, setPointed)}>
-                  <TD className="num font-outlier">{w.idx}</TD>
+                <TR key={w.idx} data-part="row" data-window={w.idx} data-focus={w.idx === focus} className="data-[focus=true]:bg-paper-3" {...focusOn(w.idx, setPointed)}>
+                  <TD head className="num font-outlier">{w.idx}</TD>
                   <TD className="num font-outlier text-ink-2">{w.version}</TD>
                   <TD className="num text-right font-outlier">{w.requests}</TD>
                   <TD className="num text-right font-outlier">{formatPercent(w.error_rate, 1)}</TD>
                   <TD className="num text-right font-outlier">{formatMs(w.p95_ms)}</TD>
-                  <TD className={w.verdict === "breach" ? "text-bad" : "text-ink-2"} title={w.reasons.join(" ")}>
+                  <TD className={w.verdict === "breach" ? "text-bad" : "text-ink-2"}>
                     {verdictLabel(w)}
                   </TD>
                   <TD>
                     <StateBadge state={windowState(w)} />
                   </TD>
                   <TD className="num text-right font-outlier text-ink-2">{w.anomaly_score === null ? "n/a" : w.anomaly_score.toFixed(2)}</TD>
-                </tr>
+                  <TD className="min-w-[32ch] whitespace-normal! text-ink-2">{w.reasons.join(" ") || "None"}</TD>
+                </TR>
               ))}
-            </tbody>
+            </TBody>
           </Table>
         </div>
       </details>
@@ -261,11 +274,19 @@ function RunView({ run }: { run: RunDetail }) {
 }
 
 export function RunDetailPage() {
-  const id = Number(useParams().id);
-  const run = useRun(id);
+  const { id } = useParams();
+  const run = useRun(Number(id));
   return (
-    <DataState query={run} skeleton={<SkeletonRows rows={6} label="Loading run" />}>
-      {(r) => <RunView run={r} />}
-    </DataState>
+    <>
+      <p className="mb-3 text-sm">
+        <Link to="/" className="inline-flex items-center text-ink-2 pointer-coarse:h-11">
+          Back to scenarios
+        </Link>
+      </p>
+      {!run.data && <PageHeader title={`Run ${id}`} />}
+      <DataState query={run} skeleton={<SkeletonRows rows={6} label="Loading run" />}>
+        {(r) => <RunView run={r} />}
+      </DataState>
+    </>
   );
 }

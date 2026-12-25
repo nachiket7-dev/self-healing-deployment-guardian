@@ -12,21 +12,22 @@ const VARIANTS: Record<Variant, string> = {
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
-  /** True while the action it starts is running: disables the button and announces it. */
+  /** True while the action it starts is running. Presses are ignored, but the button keeps the focus, which a disabled one loses. */
   busy?: boolean;
 }
 
 /** One filled primary per screen. Secondary is outlined, quiet is text only. 36px high, 44px on touch. */
-export function Button({ variant = "secondary", busy, className, children, disabled, type = "button", ...rest }: Props) {
+export function Button({ variant = "secondary", busy, className, children, onClick, type = "button", ...rest }: Props) {
   return (
     <button
       type={type}
-      disabled={disabled || busy}
       aria-busy={busy || undefined}
+      aria-disabled={busy || undefined}
+      onClick={busy ? (e) => e.preventDefault() : onClick}
       className={cn(
         "inline-flex h-9 items-center justify-center gap-2 rounded-pill px-3.5 text-sm font-medium whitespace-nowrap pointer-coarse:h-11",
         "transition-colors duration-(--dur-micro) ease-out",
-        "disabled:cursor-not-allowed disabled:opacity-55",
+        "disabled:cursor-not-allowed disabled:opacity-55 aria-disabled:cursor-not-allowed aria-disabled:opacity-55",
         VARIANTS[variant],
         className,
       )}

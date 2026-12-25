@@ -35,7 +35,7 @@ const wrap = (ui: React.ReactNode) => (
 describe("sandbox banner", () => {
   it("is always on screen", () => {
     render(<SandboxBanner />);
-    expect(screen.getByRole("note")).toHaveTextContent(/sandbox demo service/i);
+    expect(screen.getByRole("complementary")).toHaveTextContent(/sandbox demo service/i);
   });
 });
 

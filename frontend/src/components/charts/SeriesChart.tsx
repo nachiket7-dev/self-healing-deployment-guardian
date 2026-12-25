@@ -1,4 +1,5 @@
 import { cn } from "@/lib/cn";
+import { describeSeries } from "@/lib/describe";
 import { useWidth } from "@/lib/useWidth";
 import { focusAlong, pointAt, type OnFocus } from "./focus";
 import { HALO, ticksTo } from "./scale";
@@ -136,6 +137,7 @@ export function SeriesChart({ title, values, breaches = [], limit, markers = [],
           <text key={m.label} x={x(m.x) + (m.flip ? -4 : 4)} y={m.lane * LANE + 12} textAnchor={m.flip ? "end" : "start"} className={cn("text-xs", FILL[m.tone], HALO)}>{m.label}</text>
         ))}
       </svg>
+      <p className="visually-hidden">{describeSeries({ values, upTo: last, breaches, format: formatExact, limit: limit?.label })}</p>
     </figure>
   );
 }

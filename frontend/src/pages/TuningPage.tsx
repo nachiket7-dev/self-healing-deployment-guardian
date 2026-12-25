@@ -8,7 +8,8 @@ import { SelectField, SettingField } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SkeletonRows } from "@/components/ui/Skeleton";
-import { Table, TD, TH } from "@/components/ui/Table";
+import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
+import { announce } from "@/lib/announce";
 import { OUTCOME_LABEL, formatAgg } from "@/lib/format";
 import { useTuning, useTuningRules } from "@/lib/hooks";
 import { compareText, faultRows, limitText, missedText, overruled, parseSetting, settingText, toText, tradeoff, type Settings, type TuningResult } from "@/lib/tuning";
@@ -34,26 +35,26 @@ function Results({ result, stale }: { result: TuningResult; stale: boolean }) {
   return (
     <>
       <Panel title="Your settings beside the default" description="Where a number differs from the default, the default is shown under it.">
-        <p role="status" className="mb-4 max-w-[70ch] text-ink-2">
+        <p className="mb-4 max-w-[70ch] text-ink-2">
           {compareText(result)}
         </p>
         {stale && <p className="mb-4 text-sm text-accent">You have changed the settings since this run. Run again to update it.</p>}
         <Table caption="Results per scenario with your settings, and the default where it differs">
-          <thead>
-            <tr>
+          <THead>
+            <TR>
               <TH>Scenario</TH>
               <TH className="text-right">Right outcome</TH>
               <TH className="text-right">False rollbacks</TH>
               <TH className="text-right">Detection delay</TH>
               <TH className="text-right">Time to recovery</TH>
-            </tr>
-          </thead>
-          <tbody>
+            </TR>
+          </THead>
+          <TBody>
             {result.yours.rows.map((r, i) => {
               const base = result.base.rows[i];
               return (
-                <tr key={r.scenario}>
-                  <TD>
+                <TR key={r.scenario}>
+                  <TD head>
                     <span className="text-ink">{r.title}</span>
                     <span className="block text-sm text-muted">Should end: {OUTCOME_LABEL[r.expected_outcome].toLowerCase()}</span>
                   </TD>
@@ -69,10 +70,10 @@ function Results({ result, stale }: { result: TuningResult; stale: boolean }) {
                   <TD label="Time to recovery" className="num text-right font-outlier">
                     <Beside yours={formatAgg(r.time_to_recovery_s)} base={formatAgg(base.time_to_recovery_s)} />
                   </TD>
-                </tr>
+                </TR>
               );
             })}
-          </tbody>
+          </TBody>
         </Table>
       </Panel>
       <Panel
@@ -99,7 +100,6 @@ function Tuning({ rules, config }: { rules: Tunable[]; config: PolicyConfig }) {
   const values = rules.map((rule) => [rule.name, parseSetting(typed(rule), rule)] as const);
   const valid = values.every(([, value]) => value !== null);
   const settings = Object.fromEntries(values) as Settings;
-  const changed = rules.some((r) => settings[r.name] !== r.default);
   const ran = tuning.variables;
   const stale = !!ran && (ran.seeds !== Number(seeds) || rules.some((r) => ran.settings[r.name] !== settings[r.name]));
 
@@ -124,8 +124,12 @@ function Tuning({ rules, config }: { rules: Tunable[]; config: PolicyConfig }) {
       },
       { replace: true },
     );
+    announce("The settings are back to the defaults.");
   }
-  const run = () => tuning.mutate({ settings, rules, seeds: Number(seeds) });
+  function run() {
+    announce("Running every scenario with these settings.");
+    tuning.mutate({ settings, rules, seeds: Number(seeds) }, { onSuccess: (result) => announce(compareText(result)) });
+  }
   function submit(e: FormEvent) {
     e.preventDefault();
     if (valid && !tuning.isPending) run();
@@ -161,12 +165,13 @@ function Tuning({ rules, config }: { rules: Tunable[]; config: PolicyConfig }) {
               Compare with the default
             </Button>
             <SelectField label="Seeds" name="seeds" value={seeds} onChange={(e) => setSeeds(e.target.value)} options={["20", "50", "100"].map((v) => ({ value: v, label: v }))} />
-            <Button variant="quiet" onClick={restore} disabled={!changed && valid}>
+            <Button variant="quiet" onClick={restore}>
               Back to the defaults
             </Button>
           </div>
         </Panel>
       </form>
+      <div data-results role="region" aria-label="Results" className="space-y-6 outline-none">
       {tuning.isPending && (
         <Panel>
           <SkeletonRows rows={6} label="Running every scenario with these settings" />
@@ -187,6 +192,7 @@ function Tuning({ rules, config }: { rules: Tunable[]; config: PolicyConfig }) {
         </Panel>
       )}
       {tuning.isSuccess && <Results result={tuning.data} stale={stale} />}
+      </div>
     </div>
   );
 }

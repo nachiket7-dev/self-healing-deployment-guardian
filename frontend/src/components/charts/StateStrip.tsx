@@ -11,6 +11,7 @@ const CELL: Record<GuardState, string> = {
   resolved: "bg-ok",
   unresolved: "border-2 border-bad bg-bad-soft",
 };
+const GAP = 2; // pixels between cells, the same as gap-0.5
 const ORDER: GuardState[] = ["healthy", "suspect", "rollback", "verifying", "resolved", "unresolved"];
 
 interface Props {
@@ -26,7 +27,7 @@ interface Props {
 /** One cell per window: which version served it, and what the guardian did. On phones the version is named only where it changes. */
 export function StateStrip({ windows, upTo, total = windows.length, focus = null, onFocus }: Props) {
   const cells = Math.max(total, windows.length);
-  const toCome = Array.from({ length: Math.max(0, total - windows.length) }, (_, i) => windows.length + i);
+  const later = cells - Math.min(upTo + 1, windows.length);
   return (
     <div>
       <ol
@@ -37,28 +38,31 @@ export function StateStrip({ windows, upTo, total = windows.length, focus = null
           return i !== null && i <= upTo ? i : null;
         }, onFocus)}
       >
-        {windows.map((w, i) => {
-          const shown = w.idx <= upTo;
+        {windows.slice(0, upTo + 1).map((w, i) => {
           const state = windowState(w);
-          const marked = shown && w.idx === focus;
+          const marked = w.idx === focus;
           const sameVersion = i > 0 && windows[i - 1].version === w.version;
           return (
-            <li key={w.idx} data-part="cell" data-window={w.idx} data-focus={marked} className="min-w-0 flex-1" title={shown ? `Window ${w.idx}: ${w.version}, ${STATE_LABEL[state]}` : `Window ${w.idx}: not reached yet`}>
-              <div className={cn("num h-4 font-outlier text-xs whitespace-nowrap sm:text-center", marked ? "text-ink" : "text-muted", sameVersion && "max-sm:invisible")}>{shown ? w.version : ""}</div>
-              <div className={cn("mt-0.5 h-6 rounded-[3px]", shown ? CELL[state] : "bg-paper-3", marked && "outline-2 outline-offset-1 outline-ink")} />
-              <span className="visually-hidden">{shown ? `Window ${w.idx}, ${w.version}, ${STATE_LABEL[state]}` : "Not reached yet"}</span>
+            <li key={w.idx} data-part="cell" data-window={w.idx} data-focus={marked} className="min-w-0 flex-1">
+              <div aria-hidden="true" title={`Window ${w.idx}: ${w.version}, ${STATE_LABEL[state]}`}>
+                <div className={cn("num h-4 font-outlier text-xs whitespace-nowrap sm:text-center", marked ? "text-ink" : "text-muted", sameVersion && "max-sm:invisible")}>{w.version}</div>
+                <div className={cn("mt-0.5 h-6 rounded-[3px]", CELL[state], marked && "outline-2 outline-offset-1 outline-ink")} />
+              </div>
+              <span className="visually-hidden">{`Window ${w.idx}, ${w.version}, ${STATE_LABEL[state]}`}</span>
             </li>
           );
         })}
-        {toCome.map((idx) => (
-          <li key={idx} className="min-w-0 flex-1" title={`Window ${idx}: not reached yet`}>
-            <div className="h-4" />
-            <div className="mt-0.5 h-6 rounded-[3px] bg-paper-3" />
-            <span className="visually-hidden">Not reached yet</span>
+        {later > 0 && (
+          // One item for all of them, drawn as many cells, so a screen reader does not read the same line for each.
+          <li data-part="later" className="flex min-w-0 gap-0.5" style={{ flex: `${later} 0 ${(later - 1) * GAP}px` }}>
+            {Array.from({ length: later }, (_, i) => (
+              <div key={i} aria-hidden="true" title={`Window ${cells - later + i}: not reached yet`} className="mt-4.5 h-6 min-w-0 flex-1 rounded-[3px] bg-paper-3" />
+            ))}
+            <span className="visually-hidden">{`${later} window${later === 1 ? "" : "s"} not reached yet`}</span>
           </li>
-        ))}
+        )}
       </ol>
-      <ul className="m-0 mt-3 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm text-ink-2">
+      <ul aria-label="Colours of the states" className="m-0 mt-3 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm text-ink-2">
         {ORDER.map((s) => (
           <li key={s} className="inline-flex items-center gap-1.5">
             <span aria-hidden="true" className={cn("inline-block size-3 rounded-[3px]", CELL[s])} />
