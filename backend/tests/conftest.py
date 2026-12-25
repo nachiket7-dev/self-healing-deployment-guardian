@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import os
+
+os.environ["GUARDIAN_DATABASE_URL"] = "sqlite://"  # importing the app must never open the real database
+
 import pytest
 from fastapi.testclient import TestClient
 

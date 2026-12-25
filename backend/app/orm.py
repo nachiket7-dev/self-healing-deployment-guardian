@@ -1,4 +1,4 @@
-"""Database tables. Offsets are seconds from the start of a run, so live and virtual runs look alike."""
+"""Database tables. Changing one needs a migration in app/migrations (a test checks). Offsets are seconds from the start of a run, so live and virtual runs look alike."""
 
 from __future__ import annotations
 
@@ -23,8 +23,11 @@ class RunRow(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime)
     outcome: Mapped[str] = mapped_column(String(16))
     summary: Mapped[dict[str, Any]] = mapped_column(JSON)
-    baseline: Mapped[dict[str, Any]] = mapped_column(JSON)
+    baseline: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=False)  # null while it is learned
     config: Mapped[dict[str, Any]] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(16), server_default="finished")  # see services.STATUSES
+    time_scale: Mapped[float] = mapped_column(Float, server_default="1")  # 0.2 means 5 s lasted 1 s
+    error: Mapped[str | None] = mapped_column(String(400), nullable=True)  # why a failed run failed
 
     windows: Mapped[list[WindowRow]] = relationship(
         back_populates="run", order_by="WindowRow.idx", cascade="all, delete-orphan"
