@@ -70,6 +70,8 @@ Every number the policy uses is in one place: `PolicyConfig`.
 | A real-HTTP incident | `python -m app.cli live --scenario hard_fault` (about 30 s, then open the run in the UI) |
 | Lint and format | `ruff check app tests && ruff format app tests` |
 | Frontend checks | `cd frontend && npm run typecheck && npm test && npm run build` |
+| Browser tests, desktop and phone width | `cd frontend && npm run test:e2e` (about 25 s, uses your installed Chrome) |
+| Screenshots of every screen | `cd frontend && npm run screenshots` (saved in `docs/screenshots`) |
 | Design lint (Hallmark) | `bash scripts/setup-hallmark.sh --local && cd frontend && npm run slop` |
 | Refresh mock data after API changes | `cd backend && PYTHONPATH=. python ../scripts/export_mock_data.py` |
 

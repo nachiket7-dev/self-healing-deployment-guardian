@@ -30,6 +30,8 @@ npm install
 npm run dev                           # :5173, proxies /api to :8000
 npm run dev:mock                      # no backend needed; stored simulated runs
 npm run typecheck && npm test && npm run build
+npm run test:e2e                      # browser tests at 1280 and 375 px, mock mode, about 25 s (uses your Chrome)
+npm run screenshots                   # save every screen at both widths into docs/screenshots
 npm run slop                          # Hallmark design lint (run `bash ../scripts/setup-hallmark.sh --local` once)
 # after changing API shapes, refresh the mock data (from backend/):
 PYTHONPATH=. python ../scripts/export_mock_data.py
@@ -56,8 +58,8 @@ PYTHONPATH=. python ../scripts/export_mock_data.py
 6. An unresolved incident is red and says "needs a person". Never style or word it as success.
 7. Controls: 36px high, 44px on touch, one primary per screen, an explicit `type` on every button, a label on every field.
 8. Use `npm run dev:mock` to build UI without the backend. Mock data is real simulator output; refresh it after API changes.
-9. Finish with `npm run typecheck && npm test && npm run slop`. Fix every FAIL and REFLEX.
+9. Finish with `npm run typecheck && npm test && npm run test:e2e && npm run slop`. Fix every FAIL and REFLEX.
 
 ## Definition of done
 Backend: tests and ruff pass, a test covers the behaviour, the rules above still hold.
-Frontend: typecheck, tests, build and `npm run slop` pass, the screen has all four data states, it works at 375px wide and with keyboard only, and a new component appears on `/design`.
+Frontend: typecheck, tests, browser tests, build and `npm run slop` pass, the screen has all four data states, it works at 375px wide and with keyboard only, and a new component appears on `/design`.

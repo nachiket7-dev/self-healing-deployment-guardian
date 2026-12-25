@@ -4,9 +4,9 @@ What is left to do, in what order, and how to know when it is done. Read `docs/P
 
 ## Where the project stands
 
-**Built:** demo service with fault flags, router with a sandbox-only switch, seeded traffic, windowed telemetry, threshold policy with a sustained-breach rule and hysteresis, a state machine with a tested transition table, rollback with verified recovery (including the unresolved path), an advisory anomaly score proven unable to change a decision, eight scenarios, N-seed evaluation, a dashboard, and CI.
+**Built:** demo service with fault flags, router with a sandbox-only switch, seeded traffic, windowed telemetry, threshold policy with a sustained-breach rule and hysteresis, a state machine with a tested transition table, rollback with verified recovery (including the unresolved path), an advisory anomaly score proven unable to change a decision, eight scenarios, N-seed evaluation, a dashboard that fits a phone, browser tests, and a CI workflow.
 
-**Not yet true of it:** nobody has seen the UI in a browser, CI has not run on GitHub, there is no results document, live mode only starts from the CLI and runs in one process, and nothing has been tested against telemetry that the simulator did not produce.
+**Not yet true of it:** CI has not run on GitHub, there is no results document, live mode only starts from the CLI and runs in one process, and nothing has been tested against telemetry that the simulator did not produce.
 
 The project is finished when a stranger can open the repo, understand it in two minutes, run it in five, and every claim you make about it is backed by a number they can regenerate.
 
@@ -32,8 +32,8 @@ Effort: S is an evening, M is a weekend, L is a week of evenings.
 | 2 | Run live mode from the UI | M | Makes the demo feel like a real system |
 | 2 | Live mode across real processes (Docker Compose) | M | Answers "is this just a simulation in one file?" |
 | 2 | Replay of recorded telemetry | M | The only way to test on data the simulator did not make |
-| 2 | Anomaly score against thresholds as its own view | S | Covers the plan's optional "ML adds value" measure honestly |
-| 2 | Browser tests and phone layout | M | Shows engineering discipline |
+| Done | Anomaly score against thresholds, on the Evaluation page | S | Covers the plan's optional "ML adds value" measure honestly |
+| Done | Browser tests and phone layout | M | Shows engineering discipline |
 | 3 | Gradual canary percentages | L | Closer to how real tools roll out |
 | 3 | Prometheus and Grafana, OpenTelemetry | M | Familiar tooling, but optional |
 | 3 | Alembic migrations | S | Housekeeping |
@@ -87,10 +87,10 @@ Today everything runs in one process over ASGI. Add a `docker-compose.yml` that 
 The honest weakness of the project is that every number comes from your own simulator. Add a `replay` input that reads windows from a CSV (version, requests, errors, p50, p95) and feeds them to the same Guardian. Then run it on telemetry you did not generate: for example, exported metrics from a small real service you run yourself under load, or a public latency and error dataset you have checked the licence of. Report it separately from the simulated results and say exactly what it covers. Even a small real recording changes how the project reads.
 
 ### Anomaly score against thresholds
-Brief 3 in `docs/UI_BRIEFS.md`. The data is already in the evaluation table. Show first alert from thresholds against first alert from the score, and false alert windows. Expect an honest, mixed result: the score is useful for unusual traffic that thresholds ignore, and it raises some false alerts on healthy windows. Say so. Never let it act.
+Done, as a second table on the Evaluation page: first bad window against first anomaly alert, and false alerts per run. The result is mixed. Over 20 seeds the score flags the slow burn at 7.8 s against 14.0 s for the first bad window, ties on every other fault, and raises about one false alert per run (1.10) on unusual but harmless traffic. It never acts.
 
 ### Browser tests and phone layout
-Brief 7 and brief 4. Playwright against mock mode: Hard fault ends Resolved, Fault in both versions ends "Unresolved, needs a person" and never "Resolved". Add the job to CI.
+Done. `npm run test:e2e` runs Playwright against mock mode at 1280 and 375 pixels: Hard fault ends Resolved, Fault in both versions ends "Unresolved, needs a person" and never "Resolved", and no screen scrolls sideways, overlaps its own text or cuts off a chart label. It is in the CI workflow, which has not run on GitHub yet.
 
 ## Tier 3: optional depth
 

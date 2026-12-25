@@ -23,7 +23,7 @@ Hallmark stops a UI from looking generic: no gradients on everything, no icon ti
 
 **Not yet seen:** nobody has looked at it rendered. Expect spacing, hierarchy and chart label problems.
 
-**Known gaps:** tables scroll sideways on phones, there is no light theme, the charts do not talk to each other, there is nothing that shows traffic moving between versions, and motion is minimal.
+**Known gaps:** there is no light theme, the charts do not talk to each other, there is nothing that shows traffic moving between versions, and motion is minimal.
 
 ## Order of work
 
@@ -67,15 +67,15 @@ Paste one at a time, commit between each. Every prompt starts by pointing the ag
 
 ### U0. Screenshot QA loop
 
+The script exists: `npm run screenshots` (`frontend/e2e/screenshots.spec.ts`). Use the prompt for another round of looking and fixing.
+
 ```text
-Read AGENTS.md, DESIGN.md and docs/UI_POLISH.md. Install Playwright (dev dependency) and write
-frontend/scripts/screenshots.mjs that starts `npm run dev:mock` (or assumes it is running on 5173),
-visits Scenarios, runs the Hard fault and Fault in both versions scenarios, and saves PNG screenshots of
-Scenarios, the Hard fault run page, the Fault in both versions run page, Incidents, Evaluation (after
-running it) and /design at 1280x800 and 375x812 into docs/screenshots/. Then look at every screenshot and list the
+Read AGENTS.md, DESIGN.md and docs/UI_POLISH.md. Run
+`npm run screenshots`, which saves every screen at 1280 and 375 pixels wide into docs/screenshots/.
+Then look at every screenshot and list the
 five worst visual problems you see (spacing, hierarchy, chart label collisions, alignment, contrast).
 Fix the five, rerun the script, and show me before and after for each fix. Use tokens only, no new
-colours, no new dependencies besides Playwright. Finish with npm run typecheck, npm test and npm run slop.
+colours, no new dependencies. Finish with npm run typecheck, npm test and npm run slop.
 ```
 
 ### U1. The traffic topology

@@ -87,6 +87,7 @@ one-line reason.
 ```
 
 ### 7. Browser tests and visual QA
+Done: see `frontend/e2e/`. Extend those tests when you add a screen.
 ```text
 Add Playwright end-to-end tests against `npm run dev:mock`: run Hard fault and see Resolved with its
 timeline; run Fault in both versions and see "Unresolved, needs a person" and no "Resolved"; open Evaluation

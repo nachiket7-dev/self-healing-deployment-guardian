@@ -1,6 +1,6 @@
 # Build plan: fixes first, then the remaining features
 
-**Status: phases 0 and 1 are done (25 December 2026). Phase 2 is next.**
+**Status: phases 0 to 2 are done (25 December 2026). Phase 3 is next.**
 
 This is the working order for finishing the project. It comes from a review that ran the app and tried the edge cases. `ROADMAP.md` still explains why each feature matters; where the order differs, follow this file. Tick a box only when its "Done when" is true.
 
@@ -41,16 +41,18 @@ Write a failing test first for each one, then the fix. New numbers go in `Policy
 
 ## Phase 2. Fix the screens
 
-- [ ] **2.1 Run page:** give the outcome its own line above the figures, so "Unresolved, needs a person" stops overlapping the detection time.
-- [ ] **2.2 Charts:** make room for the axis labels and stop the marker labels colliding. Call the harmless traffic drop "Unusual traffic", not "Fault starts".
-- [ ] **2.3 State strip:** show the red "Rolling back" cell, which is in the legend but never drawn. On phones, label the version only where it changes.
-- [ ] **2.4 Phone tables:** restack rows so Run buttons and outcomes are visible without scrolling sideways.
-- [ ] **2.5 Evaluation page:** compare like with like (first bad window against first anomaly alert), show the anomaly score's false alerts, and keep one primary button.
-- [ ] **2.6 Details:** correct the browser tab title and description (they name the other project), add a favicon, and let the seed box be cleared.
-- [ ] **2.7 Upgrade `react-router-dom` to 7.18.8** to clear two security advisories. Tried on a scratch copy: typecheck, tests and build pass with no code changes.
-- [ ] **2.8 Browser tests:** Playwright on mock mode at 1280 and 375 pixels wide. An unresolved run must never read "Resolved". The same script saves the README screenshots.
+- [x] **2.1 Run page:** give the outcome its own line above the figures, so "Unresolved, needs a person" stops overlapping the detection time.
+- [x] **2.2 Charts:** make room for the axis labels and stop the marker labels colliding. Call the harmless traffic drop "Unusual traffic", not "Fault starts".
+- [x] **2.3 State strip:** show the red "Rolling back" cell, which is in the legend but never drawn. On phones, label the version only where it changes.
+- [x] **2.4 Phone tables:** restack rows so Run buttons and outcomes are visible without scrolling sideways.
+- [x] **2.5 Evaluation page:** compare like with like (first bad window against first anomaly alert), show the anomaly score's false alerts, and keep one primary button.
+- [x] **2.6 Details:** correct the browser tab title and description (they name the other project), add a favicon, and let the seed box be cleared.
+- [x] **2.7 Upgrade `react-router-dom` to 7.18.8** to clear two security advisories. Tried on a scratch copy: typecheck, tests and build pass with no code changes.
+- [x] **2.8 Browser tests:** Playwright on mock mode at 1280 and 375 pixels wide. An unresolved run must never read "Resolved". The same script saves the README screenshots.
 
 **Done when:** typecheck, tests, build and `npm run slop` pass, and every screen has been looked at in both widths.
+
+**Result:** 34 browser tests pass at the two widths; 33 of them failed on the old screens. The fair comparison in 2.5 shows the anomaly score flagging the slow burn at 7.8 s against 14.0 s for the first bad window, tying on every other fault, and raising about one false alert per run on harmless traffic. The CI steps for the browser tests have not run yet, because nothing is on GitHub.
 
 ## Phase 3. Publish it
 
