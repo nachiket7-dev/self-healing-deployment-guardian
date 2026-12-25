@@ -13,6 +13,13 @@ export class ApiError extends Error {
   }
 }
 
+/** FastAPI sends a string, or a list of field problems when a value was refused. */
+export function errorDetail(detail: unknown): string {
+  if (typeof detail === "string") return detail;
+  if (!Array.isArray(detail)) return JSON.stringify(detail);
+  return detail.map((d: { loc: (string | number)[]; msg: string }) => `${d.loc.at(-1)}: ${d.msg}`).join(". ");
+}
+
 async function request<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
   if (USE_MOCKS) return mockRequest<T>(method, path, body);
   let res: Response;
@@ -29,7 +36,7 @@ async function request<T>(method: "GET" | "POST", path: string, body?: unknown):
     let detail = res.statusText;
     try {
       const json = await res.json();
-      detail = typeof json.detail === "string" ? json.detail : JSON.stringify(json.detail);
+      detail = errorDetail(json.detail);
     } catch {
       /* keep the status text */
     }

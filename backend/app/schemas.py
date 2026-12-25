@@ -7,10 +7,12 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+MAX_SEED = 2**31 - 1  # what the database column holds
+
 
 class RunRequest(BaseModel):
     scenario: str
-    seed: int = 42
+    seed: int = Field(42, ge=0, le=MAX_SEED)
     mode: Literal["virtual"] = "virtual"  # live runs are started from the CLI: python -m app.cli live
     anomaly: bool = Field(True, description="Show the advisory anomaly score. Thresholds decide either way.")
 

@@ -22,8 +22,8 @@ jobs:
       - run: ruff check app tests
       # Includes table-driven policy tests, every state transition, safety rules and one live HTTP incident.
       - run: python -m pytest
-      # A fixed seed range gives the same table every time.
-      - run: python -m app.cli evaluate --seeds 10
+      # A fixed seed range gives the same table every time. --check fails the job if any run ends wrong.
+      - run: python -m app.cli evaluate --seeds 20 --check
 
   frontend:
     runs-on: ubuntu-latest

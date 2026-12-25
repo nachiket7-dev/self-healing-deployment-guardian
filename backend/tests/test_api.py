@@ -1,3 +1,6 @@
+import pytest
+
+
 def test_run_a_scenario_and_read_its_timeline(client):
     res = client.post("/api/runs", json={"scenario": "hard_fault", "seed": 42})
     assert res.status_code == 200
@@ -44,6 +47,12 @@ def test_anomaly_can_be_switched_off_and_decisions_do_not_change(client):
 def test_unknown_scenario_and_run_are_404(client):
     assert client.post("/api/runs", json={"scenario": "nope"}).status_code == 404
     assert client.get("/api/runs/999").status_code == 404
+
+
+@pytest.mark.parametrize("seed", [-1, 1.5, 2**70])
+def test_an_invalid_seed_is_refused_not_a_crash(client, seed):
+    res = client.post("/api/runs", json={"scenario": "healthy", "seed": seed})
+    assert res.status_code == 422 and res.json()["detail"][0]["loc"][-1] == "seed"
 
 
 def test_reset_clears_everything(client):

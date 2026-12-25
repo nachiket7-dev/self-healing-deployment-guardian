@@ -9,6 +9,7 @@ import { SandboxBanner } from "@/components/domain/SandboxBanner";
 import { Timeline } from "@/components/domain/Timeline";
 import { OutcomeBadge } from "@/components/ui/Badge";
 import { DataState } from "@/components/ui/DataState";
+import { errorDetail } from "@/lib/api";
 import { describeRun } from "@/lib/describe";
 import { formatAgg, formatSeconds } from "@/lib/format";
 import data from "@/lib/mock-data.json";
@@ -121,6 +122,13 @@ describe("charts", () => {
   it("the state strip gives each window a text label", () => {
     render(<StateStrip windows={runs.hard_fault.windows} upTo={runs.hard_fault.windows.length - 1} />);
     expect(screen.getAllByText(/Window \d+, v[12], /).length).toBe(runs.hard_fault.windows.length);
+  });
+});
+
+describe("errors from the API", () => {
+  it("names the field that was refused instead of showing raw JSON", () => {
+    expect(errorDetail([{ loc: ["body", "seed"], msg: "Input should be greater than or equal to 0" }])).toBe("seed: Input should be greater than or equal to 0");
+    expect(errorDetail("Run 9 does not exist.")).toBe("Run 9 does not exist.");
   });
 });
 

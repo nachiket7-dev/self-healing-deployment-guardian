@@ -1,7 +1,9 @@
 """Command line tools.
 
 python -m app.cli demo                       # run every scenario (virtual time) into the local DB
+python -m app.cli demo --reset               # the same, but delete every saved run first
 python -m app.cli evaluate --seeds 20        # N-seed table: detection delay, recovery, false rollbacks
+python -m app.cli evaluate --check           # the same, and fail if any run ended wrong (used in CI)
 python -m app.cli live --scenario hard_fault # the same scenario over real HTTP, saved to the DB
 """
 
@@ -9,14 +11,22 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import sys
 
 from .config import Settings
 from .db import Database
 from .domain.policy import PolicyConfig
 from .live.harness import run_live
 from .runner import evaluate_scenario, run_virtual
+from .schemas import MAX_SEED
 from .services import reset, save_run
 from .sim.scenarios import SCENARIOS, get_scenario
+
+
+def _seed(text: str) -> int:
+    if not text.isdecimal() or int(text) > MAX_SEED:
+        raise argparse.ArgumentTypeError(f"the seed must be a whole number from 0 to {MAX_SEED}")
+    return int(text)
 
 
 def _fmt(agg: dict) -> str:
@@ -26,7 +36,8 @@ def _fmt(agg: dict) -> str:
 def demo(args: argparse.Namespace) -> None:
     db = Database(Settings.from_env().database_url)
     with db.session() as session:
-        reset(session)
+        if args.reset:
+            reset(session)
         for name, scenario in SCENARIOS.items():
             row = save_run(session, run_virtual(scenario, args.seed))
             print(f"{name:24} -> {row.outcome}")
@@ -39,12 +50,20 @@ def evaluate(args: argparse.Namespace) -> None:
     print(
         f"{'scenario':<26}{'outcome as expected':>20}{'rollbacks':>11}{'false':>7}  {'detection delay':<26}{'time to recovery':<26}"
     )
+    wrong: list[str] = []
     for scenario in SCENARIOS.values():
-        r = evaluate_scenario(scenario, range(args.seeds))
+        r = evaluate_scenario(
+            scenario, range(args.seeds), use_anomaly=False
+        )  # the table has no anomaly column
+        if r["matches_expected"] < r["seeds"] or r["false_rollbacks"]:
+            wrong.append(f"{scenario.name}: expected {scenario.expected_outcome}, got {r['outcomes']}")
         print(
             f"{r['scenario']:<26}{r['matches_expected']:>15}/{r['seeds']:<4}{r['rollbacks']:>11}{r['false_rollbacks']:>7}"
             f"  {_fmt(r['detection_delay_s']):<26}{_fmt(r['time_to_recovery_s']):<26}"
         )
+
+    if args.check and wrong:
+        sys.exit("\nThese scenarios did not all end as expected:\n  " + "\n  ".join(wrong))
 
 
 def live(args: argparse.Namespace) -> None:
@@ -63,14 +82,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="app.cli")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("demo", help="run every scenario in virtual time and save the results")
-    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--seed", type=_seed, default=42)
+    p.add_argument("--reset", action="store_true", help="delete every saved run first, live runs included")
     p.set_defaults(func=demo)
     p = sub.add_parser("evaluate", help="N-seed evaluation table")
     p.add_argument("--seeds", type=int, default=20)
+    p.add_argument("--check", action="store_true", help="exit with an error if any run ended wrong")
     p.set_defaults(func=evaluate)
     p = sub.add_parser("live", help="run a scenario over real HTTP (in-process) and save it")
     p.add_argument("--scenario", default="hard_fault", choices=list(SCENARIOS))
-    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--seed", type=_seed, default=42)
     p.add_argument("--time-scale", type=float, default=0.2, help="0.2 makes a 5 s window last 1 s")
     p.add_argument("--rps", type=float, default=100.0)
     p.set_defaults(func=live)
