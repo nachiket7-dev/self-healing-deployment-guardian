@@ -4,6 +4,7 @@ python -m app.cli demo                       # run every scenario (virtual time)
 python -m app.cli demo --reset               # the same, but delete every saved run first
 python -m app.cli evaluate --seeds 20        # N-seed table: detection delay, recovery, false rollbacks
 python -m app.cli evaluate --check           # the same, and fail if any run ended wrong (used in CI)
+python -m app.cli results                    # write docs/RESULTS.md and the README table from real runs
 python -m app.cli live --scenario hard_fault # the same scenario over real HTTP, saved to the DB
 """
 
@@ -13,6 +14,7 @@ import argparse
 import asyncio
 import sys
 
+from . import results as results_doc
 from .config import Settings
 from .db import Database
 from .domain.policy import PolicyConfig
@@ -66,6 +68,10 @@ def evaluate(args: argparse.Namespace) -> None:
         sys.exit("\nThese scenarios did not all end as expected:\n  " + "\n  ".join(wrong))
 
 
+def results(args: argparse.Namespace) -> None:
+    results_doc.write(check=args.check)
+
+
 def live(args: argparse.Namespace) -> None:
     scenario = get_scenario(args.scenario)
     result = asyncio.run(run_live(scenario, args.seed, time_scale=args.time_scale, rps=args.rps))
@@ -89,6 +95,9 @@ def main() -> None:
     p.add_argument("--seeds", type=int, default=20)
     p.add_argument("--check", action="store_true", help="exit with an error if any run ended wrong")
     p.set_defaults(func=evaluate)
+    p = sub.add_parser("results", help="write docs/RESULTS.md and the README results table")
+    p.add_argument("--check", action="store_true", help="change nothing, fail if either is out of date")
+    p.set_defaults(func=results)
     p = sub.add_parser("live", help="run a scenario over real HTTP (in-process) and save it")
     p.add_argument("--scenario", default="hard_fault", choices=list(SCENARIOS))
     p.add_argument("--seed", type=_seed, default=42)

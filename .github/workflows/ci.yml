@@ -24,6 +24,8 @@ jobs:
       - run: python -m pytest
       # A fixed seed range gives the same table every time. --check fails the job if any run ends wrong.
       - run: python -m app.cli evaluate --seeds 20 --check
+      # docs/RESULTS.md and the README table must be exactly what the code produces.
+      - run: python -m app.cli results --check
 
   frontend:
     runs-on: ubuntu-latest
