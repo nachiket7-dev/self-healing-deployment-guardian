@@ -1,0 +1,111 @@
+# Build plan: fixes first, then the remaining features
+
+**Status: draft, written 25 December 2026. Nothing below has been built yet.**
+
+This is the working order for finishing the project. It comes from a review that ran the app and tried the edge cases. `ROADMAP.md` still explains why each feature matters; where the order differs, follow this file. Tick a box only when its "Done when" is true.
+
+After phase 4 the project is ready to show. Phases 5 to 7 make it stronger.
+
+## Phase 0. Save a starting point
+
+- [ ] `git init`, then commit the project exactly as it is. There is no version history today, so no change can be undone.
+- [ ] Commit after every numbered step from here on.
+
+## Phase 1. Fix the guardian's decisions
+
+Write a failing test first for each one, then the fix. New numbers go in `PolicyConfig` only.
+
+- [ ] **1.1 Notice a frozen version.** Today a hung v2 produces no responses, which counts as "no data", so nothing happens. Add `request_timeout_ms` (2000). The live router answers 504 after that long, and the simulator applies the same limit, so a hang becomes errors. Add a "Hung release" scenario. *Files: `policy.py`, `router_app.py`, `harness.py`, `virtual.py`, `scenarios.py`.*
+- [ ] **1.2 Say when it cannot see.** If several windows in a row have too few requests to judge, add a timeline entry saying so. It never triggers a rollback, because quiet traffic is not a fault. *File: `guardian.py`.*
+- [ ] **1.3 Catch on-and-off faults.** Keep "3 bad windows in a row" and add "or 5 bad out of the last 10". Add a "Flapping fault" scenario. This changes rule 5 in `AGENTS.md`, so update that rule in the same commit. *Files: `policy.py`, `guardian.py`, `scenarios.py`, `AGENTS.md`.*
+- [ ] **1.4 Verify recovery on v1 only.** Windows served by v2 stop counting towards recovery. Three existing tests verify recovery with v2 windows by mistake, so correct them to use v1. *Files: `guardian.py`, `tests/test_policy.py`.*
+- [ ] **1.5 Stop "rolling back" from v1 to v1.** If v1 itself is failing there is nowhere safe to go, so the incident becomes unresolved and needs a person. Add this event to the transition table first. *Files: `state_machine.py`, `guardian.py`, `tests/test_state_machine.py`.*
+- [ ] **1.6 Report the worst outcome.** A run with one resolved and one unresolved incident must say unresolved. *File: `runner.py`.*
+- [ ] **1.7 Describe unfinished runs truthfully.** A run that ends mid-recovery currently reads "the guardian took no action". *File: `frontend/src/lib/describe.ts`.*
+- [ ] **1.8 Small fixes.** Reject invalid seeds with a clear message instead of a crash. Stop `demo` deleting saved runs unless `--reset` is given. Add `evaluate --check`, which fails when a result is wrong, and use it in CI.
+- [ ] **1.9 Refresh** the mock data, the README scenario table and `PROJECT_PLAN.md`.
+
+**Done when:** all tests pass, every scenario ends as expected over 200 seeds, and the hung and flapping scenarios also roll back in live mode.
+
+**Already tried on a scratch copy** (1.1 and 1.3 to 1.5, 200 seeds per scenario):
+
+| | Before | After |
+|---|---|---|
+| Hung v2, live mode | Never noticed | Rolled back and recovered |
+| Two bad windows, one good, repeating | Never rolled back | Rolled back after 35 s, 100 of 100 runs |
+| Hard fault detection | 15.0 s | 15.0 s |
+| Slow burn detection | 24.2 s | 24.2 s |
+| False rollbacks on healthy runs | 0 | 0 |
+
+## Phase 2. Fix the screens
+
+- [ ] **2.1 Run page:** give the outcome its own line above the figures, so "Unresolved, needs a person" stops overlapping the detection time.
+- [ ] **2.2 Charts:** make room for the axis labels and stop the marker labels colliding. Call the harmless traffic drop "Unusual traffic", not "Fault starts".
+- [ ] **2.3 State strip:** show the red "Rolling back" cell, which is in the legend but never drawn. On phones, label the version only where it changes.
+- [ ] **2.4 Phone tables:** restack rows so Run buttons and outcomes are visible without scrolling sideways.
+- [ ] **2.5 Evaluation page:** compare like with like (first bad window against first anomaly alert), show the anomaly score's false alerts, and keep one primary button.
+- [ ] **2.6 Details:** correct the browser tab title and description (they name the other project), add a favicon, and let the seed box be cleared.
+- [ ] **2.7 Upgrade `react-router-dom` to 7.18.8** to clear two security advisories. Tried on a scratch copy: typecheck, tests and build pass with no code changes.
+- [ ] **2.8 Browser tests:** Playwright on mock mode at 1280 and 375 pixels wide. An unresolved run must never read "Resolved". The same script saves the README screenshots.
+
+**Done when:** typecheck, tests, build and `npm run slop` pass, and every screen has been looked at in both widths.
+
+## Phase 3. Publish it
+
+- [ ] **3.1** Create the GitHub repository and push. *Needs your go-ahead, a name, and public or private.*
+- [ ] **3.2** Get CI green on GitHub, including the new browser tests, and add the badge.
+- [ ] **3.3** Add `python -m app.cli results`, which writes `docs/RESULTS.md`: limits first, then the evaluation table and a sensitivity table. No number typed by hand.
+- [ ] **3.4** README: screenshots, a Mermaid architecture diagram and a one-paragraph summary.
+
+**Done when:** a fresh clone works by following only the README.
+
+## Phase 4. Policy tuning page
+
+- [ ] **4.1 Add a harder scenario first**, such as a two-window spike. With today's scenarios, 2 bad windows beats 3: it is 5 s faster with no false rollbacks. The page would argue against the project's own default.
+- [ ] **4.2** `POST /api/evaluate` accepts an optional, validated `config`.
+- [ ] **4.3** `/tuning`: change the numbers and see your table beside the default, plus a chart of detection time against false rollbacks. Values live in the URL.
+- [ ] **4.4** Tests: the default config reproduces the current table exactly, and bad configs are rejected.
+
+**Done when:** the page shows a real trade-off, and the default is either justified by it or changed.
+
+## Phase 5. Live runs from the browser
+
+- [ ] **5.1** Add Alembic migrations, because this phase is the first to change the database tables.
+- [ ] **5.2** Start a live run in the background, save each window as it arrives, allow one at a time, and mark runs cut off by a restart as interrupted.
+- [ ] **5.3** A "Run live" button, with the strip and charts filling in as windows arrive.
+- [ ] **5.4** Show the advisory anomaly score in live mode, and label the sped-up clock (a live run reports 3 s where the simulator reports 15 s).
+
+**Done when:** a hard fault can be watched from start to verified recovery without the terminal.
+
+## Phase 6. Test it on data the simulator did not make
+
+Every number so far comes from our own simulator. This is the project's biggest weakness.
+
+- [ ] **6.1** Run v1, v2 and the router as separate processes on local ports, doing real work, with a fault caused by real overload.
+- [ ] **6.2** Record their windows to a CSV file.
+- [ ] **6.3** `python -m app.cli replay <file>` feeds a recording to the same `Guardian`. Runs with no known fault time must say so.
+- [ ] **6.4** Report these results separately in `RESULTS.md`, including anything that goes badly.
+
+**Done when:** at least one healthy and one failing recording are in the repo with their results.
+
+## Phase 7. The memorable part
+
+- [ ] **7.1** The traffic diagram on the run page: requests flowing to v1 or v2, switching at the rollback (`UI_POLISH.md`, U1). Update the motion rules in `DESIGN.md` in the same commit.
+- [ ] **7.2** Hovering or using the keyboard on one chart highlights the same window everywhere (U2).
+- [ ] **7.3** Keyboard and screen reader pass.
+- [ ] **7.4** Retake the screenshots and record a short demo GIF. *Needs `ffmpeg`, which is not installed.*
+
+## Later, only if wanted
+
+Docker Compose, a light theme, canary percentages.
+
+## Left out on purpose
+
+Kubernetes, Prometheus and Grafana. They take a lot of setup and prove little about the guardian.
+
+## Rules that hold throughout
+
+- The anomaly score never decides anything.
+- The router only ever switches between v1 and v2.
+- A recovery that was not verified is never shown as success.
+- Every number in the README comes from a script.
