@@ -64,3 +64,50 @@ def test_reset_clears_everything(client):
 def test_config_exposes_the_policy_numbers(client):
     cfg = client.get("/api/config").json()
     assert cfg["breach_windows"] == 3 and cfg["verify_windows"] == 3
+
+
+def test_the_default_settings_give_exactly_the_default_table(client):
+    plain = client.post("/api/evaluate", json={"seeds": 5, "anomaly": False}).json()
+    defaults = {s["name"]: s["default"] for s in client.get("/api/config/tunable").json()}
+    assert (
+        client.post("/api/evaluate", json={"seeds": 5, "anomaly": False, "config": defaults}).json() == plain
+    )
+    assert client.post("/api/evaluate", json={"seeds": 5, "anomaly": False, "config": {}}).json() == plain
+
+
+def test_a_custom_setting_changes_the_table_and_is_reported_back(client):
+    body = {"seeds": 5, "anomaly": False, "scenarios": ["hard_fault", "longer_blip"]}
+    out = client.post("/api/evaluate", json=body | {"config": {"breach_windows": 2}}).json()
+    fault, blip = out["rows"]
+    assert fault["detection_delay_s"]["mean"] == 10.0  # 15 s with the default of 3
+    assert blip["false_rollbacks"] == 5  # none with the default
+    assert out["config"]["breach_windows"] == 2 and out["config"]["verify_windows"] == 3
+    assert client.get("/api/config").json()["breach_windows"] == 3  # the guardian's own policy is untouched
+
+
+@pytest.mark.parametrize(
+    ("config", "field"),
+    [
+        ({"breach_windows": 0}, "breach_windows"),
+        ({"breach_windows": 11}, "breach_windows"),
+        ({"breach_windows": 2.5}, "breach_windows"),
+        ({"breach_windows": None}, "breach_windows"),
+        ({"flap_breaches": 11}, "flap_breaches"),  # more than the 10 windows it looks back over
+        ({"error_rate_limit": 0}, "error_rate_limit"),
+        ({"error_rate_limit": 5}, "error_rate_limit"),
+        ({"latency_multiple": "fast"}, "latency_multiple"),
+        ({"window_seconds": 1}, "window_seconds"),  # part of the simulated world, not a rule
+        ({"nonsense": 1}, "nonsense"),
+    ],
+)
+def test_a_bad_setting_is_refused_by_name(client, config, field):
+    res = client.post("/api/evaluate", json={"seeds": 1, "config": config})
+    assert res.status_code == 422 and res.json()["detail"][0]["loc"][-1] == field
+
+
+def test_the_limits_offered_are_the_limits_enforced(client):
+    for s in client.get("/api/config/tunable").json():
+        assert s["min"] <= s["default"] <= s["max"]
+        for value, status in ((s["min"], 200), (s["max"], 200), (s["min"] - 1, 422), (s["max"] + 1, 422)):
+            body = {"seeds": 1, "anomaly": False, "scenarios": ["healthy"], "config": {s["name"]: value}}
+            assert client.post("/api/evaluate", json=body).status_code == status, (s["name"], value)

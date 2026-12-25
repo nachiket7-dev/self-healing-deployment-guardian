@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from ..db import get_session
-from ..domain.policy import PolicyConfig
+from ..domain.policy import TUNABLE, PolicyConfig
 from ..runner import evaluate_scenario, run_virtual
 from ..schemas import (
     EvaluateRequest,
@@ -17,6 +17,7 @@ from ..schemas import (
     RunOut,
     RunRequest,
     ScenarioOut,
+    TunableOut,
 )
 from ..services import NotFound, get_run, list_incidents, list_runs, reset, save_run
 from ..sim.scenarios import SCENARIOS, get_scenario
@@ -56,6 +57,16 @@ def config() -> dict:
     return asdict(PolicyConfig())
 
 
+@router.get("/config/tunable", response_model=list[TunableOut], tags=["evaluation"])
+def tunable() -> list[TunableOut]:
+    """The rules `POST /evaluate` accepts other values for, with their defaults and limits."""
+    defaults = asdict(PolicyConfig())
+    return [
+        TunableOut(name=n, default=defaults[n], min=low, max=high, whole=isinstance(defaults[n], int))
+        for n, (low, high) in TUNABLE.items()
+    ]
+
+
 @router.post("/runs", response_model=RunDetailOut, tags=["runs"])
 def create_run(body: RunRequest, db: DB) -> RunDetailOut:
     result = run_virtual(_scenario(body.scenario), body.seed, use_anomaly=body.anomaly)
@@ -79,10 +90,11 @@ def incidents(db: DB) -> list[IncidentListItem]:
 
 @router.post("/evaluate", response_model=EvaluationOut, tags=["evaluation"])
 def evaluate(body: EvaluateRequest) -> EvaluationOut:
-    """Run every chosen scenario over N seeds in virtual time. Nothing is stored."""
+    """Run every chosen scenario over N seeds in virtual time. Nothing is stored, and `config` changes this table only."""
+    cfg = replace(PolicyConfig(), **(body.config.model_dump() if body.config else {}))
     names = body.scenarios or list(SCENARIOS)
-    rows = [evaluate_scenario(_scenario(n), range(body.seeds), use_anomaly=body.anomaly) for n in names]
-    return EvaluationOut(seeds=body.seeds, rows=rows, config=asdict(PolicyConfig()))
+    rows = [evaluate_scenario(_scenario(n), range(body.seeds), cfg, use_anomaly=body.anomaly) for n in names]
+    return EvaluationOut(seeds=body.seeds, rows=rows, config=asdict(cfg))
 
 
 @router.post("/reset", tags=["runs"])

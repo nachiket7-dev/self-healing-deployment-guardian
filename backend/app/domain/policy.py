@@ -61,6 +61,18 @@ class PolicyConfig:
         )
 
 
+# The rules a person may try other values for on the tuning page, and the range that makes sense for each.
+# Everything else in PolicyConfig describes the measurement (window length, timeout) and stays fixed.
+TUNABLE: dict[str, tuple[float, float]] = {
+    "breach_windows": (1, 10),
+    "flap_breaches": (1, PolicyConfig.flap_span),
+    "clear_windows": (1, 10),
+    "verify_windows": (1, PolicyConfig.verify_timeout_windows),
+    "error_rate_limit": (0.01, 0.5),
+    "latency_multiple": (1.1, 10),
+}
+
+
 @dataclass(frozen=True)
 class Baseline:
     p95_ms: float

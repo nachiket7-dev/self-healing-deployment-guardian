@@ -5,7 +5,9 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, create_model
+
+from .domain.policy import TUNABLE, PolicyConfig
 
 MAX_SEED = 2**31 - 1  # what the database column holds
 
@@ -17,10 +19,30 @@ class RunRequest(BaseModel):
     anomaly: bool = Field(True, description="Show the advisory anomaly score. Thresholds decide either way.")
 
 
+# One optional field per tunable rule, with its type and range taken from the policy itself.
+PolicyOverrides = create_model(
+    "PolicyOverrides",
+    __config__=ConfigDict(extra="forbid"),
+    **{
+        name: (type(getattr(PolicyConfig, name)), Field(getattr(PolicyConfig, name), ge=low, le=high))
+        for name, (low, high) in TUNABLE.items()
+    },
+)
+
+
 class EvaluateRequest(BaseModel):
     seeds: int = Field(20, ge=1, le=200)
     scenarios: list[str] | None = None
     anomaly: bool = True
+    config: PolicyOverrides | None = Field(None, description="Rules to try instead of the defaults.")
+
+
+class TunableOut(BaseModel):
+    name: str
+    default: float
+    min: float
+    max: float
+    whole: bool
 
 
 class ScenarioOut(BaseModel):
