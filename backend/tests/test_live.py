@@ -1,0 +1,37 @@
+"""Live mode: real HTTP between traffic, router and demo services (in-process, no ports)."""
+
+from __future__ import annotations
+
+import asyncio
+import dataclasses
+
+import httpx
+
+from app.live.harness import run_live
+from app.live.service import create_demo_service
+from app.sim.scenarios import SCENARIOS
+
+
+def statuses(seed: int, version: str = "v2") -> list[int]:
+    async def go():
+        app = create_demo_service(version, seed, time_scale=0.0)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://s") as c:
+            await c.put("/admin/faults", json={"extra_latency_ms": 0, "error_rate": 0.3})
+            return [(await c.get("/work", params={"rid": i})).status_code for i in range(200)]
+
+    return asyncio.run(go())
+
+
+def test_demo_service_behaviour_is_seeded():
+    assert statuses(1) == statuses(1)
+    assert statuses(1) != statuses(2)
+    assert 0.2 < statuses(1).count(500) / 200 < 0.4  # the error fault is applied at roughly the set rate
+
+
+def test_end_to_end_incident_over_real_http_rolls_back_and_recovers():
+    scenario = dataclasses.replace(SCENARIOS["hard_fault"], total_windows=16)
+    result = asyncio.run(run_live(scenario, 42, time_scale=0.1, rps=100))
+    assert result.mode == "live"
+    assert result.summary.rolled_back and result.summary.outcome == "resolved"
+    after = [d.window.version for d in result.decisions if d.state_before.value == "verifying"]
+    assert "v1" in after

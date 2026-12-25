@@ -1,0 +1,153 @@
+import { useState } from "react";
+
+import { SeriesChart } from "@/components/charts/SeriesChart";
+import { StateStrip } from "@/components/charts/StateStrip";
+import { Timeline } from "@/components/domain/Timeline";
+import { Badge, OutcomeBadge, StateBadge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { EmptyState, ErrorState } from "@/components/ui/DataState";
+import { NumberField, SelectField } from "@/components/ui/Field";
+import { FilterTabs } from "@/components/ui/FilterTabs";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Panel } from "@/components/ui/Panel";
+import { SkeletonRows } from "@/components/ui/Skeleton";
+import { Stat, StatRow } from "@/components/ui/Stat";
+import { Table, TD, TH } from "@/components/ui/Table";
+import { formatMs } from "@/lib/format";
+import data from "@/lib/mock-data.json";
+import type { GuardState, Outcome, RunDetail } from "@/lib/types";
+
+/**
+ * Living style guide at /design (development only). Build or change a component here first, in every
+ * state, then use it on a screen. Point coding tools at this page and at DESIGN.md.
+ */
+const SAMPLE = (data.runs as unknown as Record<string, RunDetail>).hard_fault;
+
+const SWATCHES: { token: string; role: string }[] = [
+  { token: "paper", role: "Ground" },
+  { token: "paper-2", role: "Panels" },
+  { token: "paper-3", role: "Deepest step: tracks, hover" },
+  { token: "ink", role: "Text" },
+  { token: "ink-2", role: "Secondary text" },
+  { token: "muted", role: "Labels and captions" },
+  { token: "rule", role: "Hairlines" },
+  { token: "rule-2", role: "Timeline spine, strong hairline" },
+  { token: "accent", role: "A person is needed or acting: Suspect, primary action" },
+  { token: "accent-soft", role: "Selected background" },
+  { token: "cool", role: "What was measured: series, verifying" },
+  { token: "cool-soft", role: "Measured badge background" },
+  { token: "ok", role: "Healthy, resolved, passed" },
+  { token: "bad", role: "Breach, rollback, unresolved" },
+];
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return <Panel title={title}>{children}</Panel>;
+}
+
+export function DesignSystemPage() {
+  const [tab, setTab] = useState("all");
+  return (
+    <>
+      <PageHeader title="Design system" description="Every component in every state, with the tokens behind them. Sample data from a real simulated run." />
+      <div className="space-y-6">
+        <Section title="Colour tokens">
+          <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
+            {SWATCHES.map((s) => (
+              <li key={s.token} className="flex items-center gap-3">
+                <span aria-hidden="true" className="size-9 shrink-0 rounded-pill border border-rule-2" style={{ backgroundColor: `var(--color-${s.token})` }} />
+                <span className="min-w-0">
+                  <span className="num block font-outlier text-sm text-ink">--color-{s.token}</span>
+                  <span className="block text-sm text-muted">{s.role}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section title="Type">
+          <div className="space-y-3">
+            <h1>Page title in Host Grotesk</h1>
+            <h2>Panel title</h2>
+            <h3>Small heading</h3>
+            <p className="text-ink-2">Body text at 16 pixels, in a measure under 65 characters so lines stay easy to read.</p>
+            <p className="text-sm text-muted">Label or caption, one step smaller, sentence case, never capitals.</p>
+            <p className="num font-outlier text-2xl text-cool">15.0 s and 412 ms in the measured face</p>
+          </div>
+        </Section>
+
+        <Section title="Controls">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="primary">Primary</Button>
+            <Button>Secondary</Button>
+            <Button variant="quiet">Quiet</Button>
+            <Button disabled>Disabled</Button>
+            <Button busy>Working</Button>
+            <NumberField label="Seed" name="ds-seed" defaultValue={42} />
+            <SelectField label="Seeds" name="ds-seeds" options={[{ value: "20", label: "20" }, { value: "50", label: "50" }]} />
+          </div>
+          <div className="mt-4">
+            <FilterTabs label="Example filter" value={tab} onChange={setTab} options={[{ value: "all", label: "All", count: 6 }, { value: "resolved", label: "Resolved", count: 2 }, { value: "unresolved", label: "Unresolved", count: 1 }]} />
+          </div>
+        </Section>
+
+        <Section title="Badges">
+          <div className="flex flex-wrap gap-2">
+            {(["none", "dismissed", "resolved", "unresolved", "open"] as Outcome[]).map((o) => <OutcomeBadge key={o} outcome={o} />)}
+            {(["healthy", "suspect", "rollback", "verifying", "resolved", "unresolved"] as GuardState[]).map((s) => <StateBadge key={s} state={s} />)}
+            <Badge>Neutral</Badge>
+          </div>
+        </Section>
+
+        <Section title="Stats">
+          <StatRow>
+            <Stat label="Detection delay" value="15 s" tone="cool" note="Fault start to confirmed breach" />
+            <Stat label="Time to recovery" value="15 s" tone="cool" />
+            <Stat label="False rollbacks" value="0" tone="ok" />
+            <Stat label="Unresolved" value="1" tone="bad" />
+          </StatRow>
+        </Section>
+
+        <Section title="State strip">
+          <StateStrip windows={SAMPLE.windows} upTo={SAMPLE.windows.length - 1} />
+        </Section>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Panel title="Series chart">
+            <SeriesChart
+              title="Sample p95 latency"
+              yLabel="p95 latency"
+              values={SAMPLE.windows.map((w) => w.p95_ms)}
+              breaches={SAMPLE.windows.filter((w) => w.verdict === "breach").map((w) => w.idx)}
+              limit={{ value: 400, label: "limit 400 ms" }}
+              markers={[{ x: SAMPLE.deploy_window, label: "v2 deployed", tone: "cool" }, { x: SAMPLE.fault_start_window ?? 0, label: "Fault starts", tone: "bad" }]}
+              format={formatMs}
+            />
+          </Panel>
+          <Panel title="Timeline">
+            <Timeline events={SAMPLE.events} />
+          </Panel>
+        </div>
+
+        <Section title="Table">
+          <Table caption="Sample table">
+            <thead><tr><TH>Scenario</TH><TH className="text-right">Detection delay</TH><TH>Outcome</TH></tr></thead>
+            <tbody>
+              <tr><TD>Hard fault</TD><TD className="num text-right font-outlier">15.0 s</TD><TD><OutcomeBadge outcome="resolved" /></TD></tr>
+              <tr><TD>Fault in both versions</TD><TD className="num text-right font-outlier">15.0 s</TD><TD><OutcomeBadge outcome="unresolved" /></TD></tr>
+            </tbody>
+          </Table>
+        </Section>
+
+        <Section title="The four data states">
+          <p className="mb-4 text-sm text-muted">Every region that loads data draws all four. Wrap fetches in DataState.</p>
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+            <div><h3 className="mb-2">Loading</h3><SkeletonRows rows={4} /></div>
+            <div><h3 className="mb-2">Empty</h3><EmptyState title="No incidents yet" body="Run the hard fault scenario to create one." action={<Button variant="primary">Run scenario</Button>} /></div>
+            <div><h3 className="mb-2">Error</h3><ErrorState error={new Error("Cannot reach the backend. Start it with uvicorn.")} onRetry={() => undefined} /></div>
+            <div><h3 className="mb-2">Full</h3><p className="text-ink-2">The real content, as on the Incidents page.</p></div>
+          </div>
+        </Section>
+      </div>
+    </>
+  );
+}

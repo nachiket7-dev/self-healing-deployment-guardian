@@ -1,0 +1,41 @@
+import { cn } from "@/lib/cn";
+import { STATE_LABEL } from "@/lib/format";
+import type { GuardState, WindowRow } from "@/lib/types";
+
+const CELL: Record<GuardState, string> = {
+  healthy: "bg-ok-soft",
+  suspect: "bg-accent",
+  rollback: "bg-bad",
+  verifying: "bg-cool",
+  resolved: "bg-ok",
+  unresolved: "border-2 border-bad bg-bad-soft",
+};
+const ORDER: GuardState[] = ["healthy", "suspect", "rollback", "verifying", "resolved", "unresolved"];
+
+/** One cell per window: which version served it, and what state the guardian was in afterwards. */
+export function StateStrip({ windows, upTo }: { windows: WindowRow[]; upTo: number }) {
+  return (
+    <div>
+      <ol className="m-0 flex list-none gap-0.5 p-0" aria-label="State after each window">
+        {windows.map((w) => {
+          const shown = w.idx <= upTo;
+          return (
+            <li key={w.idx} className="min-w-0 flex-1" title={shown ? `Window ${w.idx}: ${w.version}, ${STATE_LABEL[w.state_after]}` : `Window ${w.idx}: not reached yet`}>
+              <div className="num text-center font-outlier text-xs text-muted">{shown ? w.version : ""}</div>
+              <div className={cn("mt-0.5 h-6 rounded-[3px]", shown ? CELL[w.state_after] : "bg-paper-3")} />
+              <span className="visually-hidden">{shown ? `Window ${w.idx}, ${w.version}, ${STATE_LABEL[w.state_after]}` : "Not reached yet"}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <ul className="m-0 mt-3 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm text-ink-2">
+        {ORDER.map((s) => (
+          <li key={s} className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className={cn("inline-block size-3 rounded-[3px]", CELL[s])} />
+            {STATE_LABEL[s]}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

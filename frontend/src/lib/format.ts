@@ -1,0 +1,40 @@
+import type { Agg, GuardState, Outcome } from "./types";
+
+const dateTime = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" });
+
+/** The API sends naive UTC datetimes. Treat them as UTC so everyone sees the same time. */
+export function formatDateTime(iso: string): string {
+  const hasZone = /[zZ]|[+-]\d\d:\d\d$/.test(iso);
+  return dateTime.format(new Date(hasZone ? iso : `${iso}Z`));
+}
+
+export const formatPercent = (p: number | null | undefined, digits = 0) => (p === null || p === undefined ? "n/a" : `${(p * 100).toFixed(digits)}%`);
+export const formatMs = (ms: number) => `${Math.round(ms)} ms`;
+export const formatSeconds = (s: number | null | undefined) => (s === null || s === undefined ? "n/a" : `${Number.isInteger(s) ? s : s.toFixed(1)} s`);
+
+/** "15.0 ± 0.0 s", or "n/a" when no run produced a value. */
+export function formatAgg(a: Agg): string {
+  return a.mean === null || a.sd === null ? "n/a" : `${a.mean.toFixed(1)} ± ${a.sd.toFixed(1)} s`;
+}
+
+export const OUTCOME_LABEL: Record<Outcome, string> = {
+  none: "No incident",
+  dismissed: "Dismissed, no rollback",
+  resolved: "Resolved",
+  unresolved: "Unresolved, needs a person",
+  open: "Still open",
+};
+
+export const STATE_LABEL: Record<GuardState, string> = {
+  healthy: "Healthy",
+  suspect: "Suspect",
+  rollback: "Rolling back",
+  verifying: "Verifying recovery",
+  resolved: "Resolved",
+  unresolved: "Unresolved",
+};
+
+export const DISAGREEMENT_LABEL = {
+  anomaly_high_thresholds_ok: "Anomaly score is high but thresholds are healthy. No action is taken.",
+  thresholds_breach_anomaly_low: "Thresholds breached but the anomaly score is low.",
+} as const;

@@ -1,0 +1,59 @@
+import { Link } from "react-router-dom";
+
+import { OutcomeBadge } from "@/components/ui/Badge";
+import { DataState, EmptyState } from "@/components/ui/DataState";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Panel } from "@/components/ui/Panel";
+import { SkeletonRows } from "@/components/ui/Skeleton";
+import { Table, TD, TH } from "@/components/ui/Table";
+import { formatSeconds } from "@/lib/format";
+import { useIncidents } from "@/lib/hooks";
+
+export function IncidentsPage() {
+  const incidents = useIncidents();
+  return (
+    <>
+      <PageHeader title="Incidents" description="Every time the guardian saw a breach, whether or not it ended in a rollback." />
+      <Panel>
+        <DataState
+          query={incidents}
+          skeleton={<SkeletonRows rows={5} label="Loading incidents" />}
+          isEmpty={(d) => d.length === 0}
+          empty={<EmptyState title="No incidents yet" body="Incidents appear when a scenario run causes a breach. Run the hard fault scenario to create one." action={<Link to="/">Go to scenarios</Link>} />}
+        >
+          {(list) => (
+            <Table caption="Incidents and how they ended">
+              <thead>
+                <tr>
+                  <TH>Incident</TH>
+                  <TH>Outcome</TH>
+                  <TH>Rolled back</TH>
+                  <TH className="text-right">Opened at</TH>
+                  <TH className="text-right">Lasted</TH>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((i) => (
+                  <tr key={`${i.run_id}-${i.number}`}>
+                    <TD>
+                      <Link to={`/runs/${i.run_id}`} className="text-ink">
+                        {i.title}, incident {i.number}
+                      </Link>{" "}
+                      <span className="num font-outlier text-muted">run {i.run_id}</span>
+                    </TD>
+                    <TD>
+                      <OutcomeBadge outcome={i.outcome} />
+                    </TD>
+                    <TD className="text-ink-2">{i.rolled_back ? "Yes" : "No"}</TD>
+                    <TD className="num text-right font-outlier">{formatSeconds(i.opened_t_s)}</TD>
+                    <TD className="num text-right font-outlier">{i.closed_t_s === null ? "open" : formatSeconds(i.closed_t_s - i.opened_t_s)}</TD>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </DataState>
+      </Panel>
+    </>
+  );
+}

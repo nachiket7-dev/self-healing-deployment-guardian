@@ -1,0 +1,108 @@
+from __future__ import annotations
+
+import pytest
+
+from app.domain.policy import PolicyConfig
+from app.runner import evaluate_scenario, run_virtual
+from app.sim.scenarios import SCENARIOS
+from app.sim.virtual import VirtualWorld
+
+
+def test_same_seed_gives_identical_windows():
+    sc = SCENARIOS["hard_fault"]
+    a = VirtualWorld(sc, 3, PolicyConfig())
+    b = VirtualWorld(sc, 3, PolicyConfig())
+    assert [a.window(i, "v2") for i in range(20)] == [b.window(i, "v2") for i in range(20)]
+
+
+def test_same_seed_gives_the_same_incident():
+    a, b = (
+        run_virtual(SCENARIOS["hard_fault"], 11, use_anomaly=False),
+        run_virtual(SCENARIOS["hard_fault"], 11, use_anomaly=False),
+    )
+    assert [(e.window_index, e.kind) for e in a.events] == [(e.window_index, e.kind) for e in b.events]
+    assert a.summary == b.summary
+
+
+def test_different_seeds_differ():
+    a = VirtualWorld(SCENARIOS["healthy"], 1, PolicyConfig()).window(2, "v1")
+    b = VirtualWorld(SCENARIOS["healthy"], 2, PolicyConfig()).window(2, "v1")
+    assert a != b
+
+
+def test_baseline_windows_are_not_judged():
+    r = run_virtual(SCENARIOS["healthy"], 1, use_anomaly=False)
+    cfg = PolicyConfig()
+    assert all("not judged" in d.reasons[0] for d in r.decisions[: cfg.baseline_windows])
+
+
+@pytest.mark.parametrize("name", list(SCENARIOS))
+def test_every_scenario_ends_as_expected_across_seeds(name):
+    row = evaluate_scenario(SCENARIOS[name], range(30), use_anomaly=False)
+    assert row["matches_expected"] == 30, row["outcomes"]
+
+
+def test_healthy_releases_never_roll_back():
+    assert evaluate_scenario(SCENARIOS["healthy"], range(100), use_anomaly=False)["rollbacks"] == 0
+
+
+def test_a_transient_spike_is_dismissed_without_a_rollback():
+    row = evaluate_scenario(SCENARIOS["transient_spike"], range(50), use_anomaly=False)
+    assert row["rollbacks"] == 0 and row["outcomes"] == {"dismissed": 50}
+
+
+def test_unusual_but_harmless_traffic_causes_no_rollback():
+    assert evaluate_scenario(SCENARIOS["traffic_shift"], range(50), use_anomaly=False)["false_rollbacks"] == 0
+
+
+def test_hard_fault_is_detected_after_exactly_the_sustained_limit():
+    cfg = PolicyConfig()
+    for seed in range(20):
+        s = run_virtual(SCENARIOS["hard_fault"], seed, use_anomaly=False).summary
+        assert s.detection_delay_s == cfg.breach_windows * cfg.window_seconds
+        assert s.time_to_recovery_s == cfg.verify_windows * cfg.window_seconds
+
+
+def test_a_slow_burn_takes_longer_to_detect_than_a_hard_fault():
+    hard = evaluate_scenario(SCENARIOS["hard_fault"], range(20), use_anomaly=False)["detection_delay_s"][
+        "mean"
+    ]
+    slow = evaluate_scenario(SCENARIOS["slow_burn"], range(20), use_anomaly=False)["detection_delay_s"][
+        "mean"
+    ]
+    assert slow > hard
+
+
+def test_a_fault_in_both_versions_is_never_reported_as_recovered():
+    for seed in range(20):
+        r = run_virtual(SCENARIOS["fault_in_both_versions"], seed, use_anomaly=False)
+        assert r.summary.rolled_back and r.summary.outcome == "unresolved"
+        assert r.summary.time_to_recovery_s is None
+        assert not any(e.kind == "resolved" for e in r.events)
+        assert str(r.decisions[-1].state_after) == "unresolved"
+
+
+def test_the_timeline_of_a_resolved_incident_is_complete_and_ordered():
+    r = run_virtual(SCENARIOS["hard_fault"], 42, use_anomaly=False)
+    assert [e.kind for e in r.events] == [
+        "deployed",
+        "fault_started",
+        "suspect",
+        "rollback_decided",
+        "rolled_back",
+        "resolved",
+    ]
+    assert all(e.reason for e in r.events)
+    assert [i.outcome for i in r.incidents] == ["resolved"] and r.incidents[0].rolled_back
+
+
+def test_rollback_switches_the_serving_version_back_to_v1():
+    r = run_virtual(SCENARIOS["hard_fault"], 42, use_anomaly=False)
+    rolled = next(d for d in r.decisions if d.action == "rollback")
+    after = [d.window.version for d in r.decisions if d.window.index > rolled.window.index]
+    assert after and set(after) == {"v1"}
+
+
+def test_the_anomaly_score_is_attached_when_enabled_and_outcomes_still_match():
+    row = evaluate_scenario(SCENARIOS["hard_fault"], range(5))
+    assert row["matches_expected"] == 5 and row["anomaly_first_alert_delay_s"]["n"] == 5

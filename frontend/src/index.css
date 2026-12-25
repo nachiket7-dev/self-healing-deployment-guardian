@@ -1,0 +1,7 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Console (by request)
+ * nav: top bar, three destinations · signature: the state strip (one cell per window: version served, guardian state) · states: loading, empty, error, full · console: graphite
+ * axes: dark/grotesk-sans/chromatic-amber · posture: restrained · contrast: pass · data: stored sample (mock mode) or simulated (API) · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H3 E4 S4 R4 V4 · weakest: H, run detail carries four panels at one weight, so the state strip and outcome stats lead */
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css" layer(base);

@@ -1,0 +1,63 @@
+# AGENTS.md
+
+Instructions for coding agents (Claude Code, Codex, Cursor, Antigravity, OpenCode and others) working in this repo. Humans: start with README.md.
+
+## What this is
+A guardian for a sandbox deployment. A demo service runs as a stable v1 and a faulty v2 behind a router. Seeded traffic produces windows of telemetry, a fixed-threshold health policy judges each window, a state machine decides, and on a sustained breach the router is switched back to v1 and recovery is verified before the incident is called resolved. An Isolation Forest anomaly score is shown beside the thresholds and is **advisory only**.
+
+The intended scope, success measures and build order are in `docs/PROJECT_PLAN.md`. Read it before starting a feature, and update its "Status" section when you finish one. `docs/ROADMAP.md` lists what to build next and in what order; tick items off there too. `docs/DIRECTIONS.md` is the wider menu of possible directions, with where each would go in the code. `docs/UI_POLISH.md` is the plan and prompts for UI polish; it is the only place that changes `DESIGN.md`'s motion rules, and only together with the topology view.
+
+## Layout
+- `backend/app/domain/` pure logic shared by every mode: `policy.py` (thresholds, `PolicyConfig`), `state_machine.py` (the transition table), `guardian.py` (window in, decision out), `router.py` (sandbox-only switch), `anomaly.py` (advisory score).
+- `backend/app/sim/` faults, scenarios and the virtual-time world. `backend/app/live/` the real HTTP services (demo service, router app, traffic, collector, harness).
+- `backend/app/runner.py` runs a scenario and summarises it. `backend/app/api/` routes. `backend/tests/`.
+- `frontend/` React 18, Vite, TypeScript, Tailwind v4. `src/components/ui` primitives, `src/components/charts`, `src/components/domain`, `src/pages`, `src/lib` (API client, hooks, formatters, mocks).
+- `DESIGN.md` the locked design system. `docs/UI_BRIEFS.md` ready-made prompts for UI work.
+
+## Commands
+```bash
+# backend (from backend/)
+pip install -r requirements.txt
+python -m pytest                      # about 120 tests, about 15 s
+python -m app.cli demo                # run every scenario in virtual time into the local DB
+python -m app.cli evaluate --seeds 20 # N-seed table: detection delay, recovery, false rollbacks
+python -m app.cli live --scenario hard_fault   # the same scenario over real HTTP (about 30 s)
+uvicorn app.main:app --reload         # API on :8000, docs at /docs
+ruff check app tests && ruff format app tests
+
+# frontend (from frontend/)
+npm install
+npm run dev                           # :5173, proxies /api to :8000
+npm run dev:mock                      # no backend needed; stored simulated runs
+npm run typecheck && npm test && npm run build
+npm run slop                          # Hallmark design lint (run `bash ../scripts/setup-hallmark.sh --local` once)
+# after changing API shapes, refresh the mock data (from backend/):
+PYTHONPATH=. python ../scripts/export_mock_data.py
+```
+
+## Backend rules that must not break
+1. **ML is advisory.** No transition, decision or action may read `anomaly_score`. `tests/test_safety.py` proves decisions are identical with the scorer on, off, broken or maximal. Never weaken it.
+2. **Thresholds decide.** The policy and state machine must work with no anomaly scorer present.
+3. **Sandbox only.** `domain/router.py` is the only code that changes the active version, and it refuses anything but `v1` and `v2`. Do not add a way around it.
+4. **Verify recovery.** An incident is resolved only after `verify_windows` healthy windows in a row from v1. If that does not happen in time it is `unresolved`, which is a real end state. Never report an unverified recovery as success.
+5. **Sustained breach.** One bad window may only make the state Suspect. Rollback needs `breach_windows` in a row. Hysteresis (`clear_windows`) stops flapping.
+6. **Every transition is in the table** (`state_machine.TRANSITIONS`). Add new states or events there and extend `tests/test_state_machine.py`, which checks every allowed and every disallowed pair.
+7. **One policy file.** Every threshold and count lives in `PolicyConfig`. Do not hard-code numbers elsewhere.
+8. **Shared code, two modes.** Virtual time (fast, for tests and N-seed evaluation) and live HTTP must call the same `Guardian`. Do not fork the logic.
+9. **Same seed, same run.** Keep randomness seeded by (seed, window index) or (seed, version, request id).
+10. **Wording.** Say "timeline" and "ground truth", never "root cause". A test enforces it.
+
+## UI work: read this first
+1. Read `DESIGN.md`. It is locked. Do not restyle, re-theme or add a second accent. Amber means a person is needed, cool blue means measured, green and red mean outcomes.
+2. Open `/design` (dev only) and reuse what is there. Add a new component to that page, in every state, before using it on a screen.
+3. Colour, type, radius and spacing come from tokens (`bg-paper-2`, `text-muted`, `rounded-card`). Never write a colour literal, a font-family or `transition: all`.
+4. Every region that loads data goes through `DataState` so loading, empty, error and full are all drawn.
+5. Numbers are tabular and in the measured face: `className="num font-outlier"`. Labels are sentence case, never capitals, no eyebrows, no middle-dot meta strings.
+6. An unresolved incident is red and says "needs a person". Never style or word it as success.
+7. Controls: 36px high, 44px on touch, one primary per screen, an explicit `type` on every button, a label on every field.
+8. Use `npm run dev:mock` to build UI without the backend. Mock data is real simulator output; refresh it after API changes.
+9. Finish with `npm run typecheck && npm test && npm run slop`. Fix every FAIL and REFLEX.
+
+## Definition of done
+Backend: tests and ruff pass, a test covers the behaviour, the rules above still hold.
+Frontend: typecheck, tests, build and `npm run slop` pass, the screen has all four data states, it works at 375px wide and with keyboard only, and a new component appears on `/design`.
