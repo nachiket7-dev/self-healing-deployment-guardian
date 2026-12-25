@@ -44,6 +44,20 @@ def test_a_run_that_ended_differently_is_named(repo, monkeypatch):
     assert "seed 72 (dismissed, no rollback)" in results.build().document
 
 
+def test_the_default_is_shown_as_a_trade_off_not_as_proven(repo):
+    text = results.build().document
+    section = text[
+        text.index("## Is the default too slow, or too eager?") : text.index("## The anomaly score")
+    ]
+    blips = [ln.split("|")[1:-1] for ln in section.splitlines() if " windows (" in ln or " window (" in ln]
+    rolled_back = {row[0].split()[0]: [c.strip() for c in row[1:]] for row in blips}
+    # Columns are 1, 2, 3 and 5 bad windows in a row. A setting rides out blips shorter than itself, and only those.
+    assert rolled_back["1"] == ["2 of 2", "0 of 2", "0 of 2", "0 of 2"]
+    assert rolled_back["2"] == ["2 of 2", "2 of 2", "0 of 2", "0 of 2"]
+    assert rolled_back["3"] == ["2 of 2", "2 of 2", "2 of 2", "0 of 2"]
+    assert "rides out a blip of up to 2 windows" in section and "a choice" in section
+
+
 def test_writing_fills_both_files_and_keeps_the_rest_of_the_readme(repo, monkeypatch):
     run(monkeypatch)
     readme = (repo / "README.md").read_text()

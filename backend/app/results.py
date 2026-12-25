@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SEEDS = 200
 SCORED_SEEDS = 20  # the anomaly score takes most of the time, so its table uses fewer runs
 BREACH_COUNTS = (1, 2, 3, 5)
+BLIP_WINDOWS = (1, 2, 3, 4)
 START, END = "<!-- results:start -->", "<!-- results:end -->"
 OUTCOME = {
     "none": "no incident",
@@ -93,15 +94,47 @@ def _sensitivity(cfg: PolicyConfig, seeds: int) -> str:
         f"rule, {cfg.flap_breaches} bad windows of the last {cfg.flap_span}, stays on in every row, so it caps how "
         "late a flapping fault is caught.\n\n"
     )
-    enough = min((c for c in false if false[c] == 0), default=None)
-    if enough is not None and enough < cfg.breach_windows:
-        return text + (
-            f"**These runs do not show that {cfg.breach_windows} is the best number.** Here {enough} also gives no "
-            f"false rollback, and catches the hard fault {delay[cfg.breach_windows] - delay[enough]:.0f} s sooner. "
-            f"The simulator's transient spike lasts a single window, so nothing here tests a longer blip. The "
-            f"default of {cfg.breach_windows} is a safety margin chosen by the author."
+    safe = min((c for c in false if false[c] == 0), default=None)
+    if safe is None or safe != cfg.breach_windows:
+        return f"{text}The smallest count here with no false rollback is {safe}, not the default.\n\n{_blips(cfg, seeds)}"
+    faster = max((c for c in false if c < safe), default=None)
+    if faster is not None:
+        text += (
+            f"The default of {safe} is the smallest count here with no false rollback. It costs "
+            f"{delay[safe] - delay[faster]:.0f} s on the hard fault compared with {faster}. That follows from how long "
+            "the simulated blips last, so the next table varies the length.\n\n"
         )
-    return text + f"The smallest count here with no false rollback is {enough}."
+    return text + _blips(cfg, seeds)
+
+
+def _blips(cfg: PolicyConfig, seeds: int) -> str:
+    """Harmless blips of several lengths against several settings: how much patience each one buys."""
+    spike = SCENARIOS["transient_spike"]
+    counts = sorted({*BREACH_COUNTS, cfg.breach_windows})
+    table, longest = [], 0
+    for length in BLIP_WINDOWS:
+        blip = replace(spike, fault=replace(spike.fault, duration_windows=length))
+        rolled_back = {
+            c: evaluate_scenario(blip, range(seeds), replace(cfg, breach_windows=c), use_anomaly=False)[
+                "rollbacks"
+            ]
+            for c in counts
+        }
+        if rolled_back[cfg.breach_windows] == 0:
+            longest = length
+        size = f"{length} window{'s' * (length > 1)} ({length * cfg.window_seconds:g} s)"
+        table.append([size, *(f"{rolled_back[c]} of {seeds}" for c in counts)])
+    names = [f"{c} (default)" if c == cfg.breach_windows else str(c) for c in counts]
+    return (
+        "### How long a harmless blip does each setting ride out?\n\n"
+        "The same spike as the transient spike scenario, made longer. Each cell counts the runs that were rolled "
+        "back, although v2 would have recovered by itself.\n\n"
+        + _table(["Blip lasts", *(f"{n} bad in a row" for n in names)], table)
+        + f"\n\nSo {cfg.breach_windows} is **a choice, not an optimum**: it rides out a blip of up to {longest} windows, "
+        f"and rolls back on anything longer. Whether {longest * cfg.window_seconds:g} s is enough depends on the "
+        "service, and this simulator cannot tell. Its blips also start exactly on a window boundary. A real one can "
+        "touch one window more, so the real margin may be smaller."
+    )
 
 
 def _anomaly(cfg: PolicyConfig, seeds: int) -> tuple[str, str]:

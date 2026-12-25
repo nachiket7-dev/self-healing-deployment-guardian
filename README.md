@@ -11,7 +11,7 @@ A release can start well and then go bad, and people often notice late. This pro
 ## Results
 
 <!-- results:start -->
-Over 200 simulated runs of each scenario: the hard fault was confirmed 15.0 ± 0.0 s after it began and recovery verified 15.0 ± 0.0 s after the rollback. There were 0 false rollbacks in 600 runs that should not roll back.
+Over 200 simulated runs of each scenario: the hard fault was confirmed 15.0 ± 0.0 s after it began and recovery verified 15.0 ± 0.0 s after the rollback. There were 0 false rollbacks in 800 runs that should not roll back.
 
 | Scenario | Should end | Ended that way | Rollbacks | Detection delay | Time to verified recovery |
 | --- | --- | --- | --- | --- | --- |
@@ -21,6 +21,7 @@ Over 200 simulated runs of each scenario: the hard fault was confirmed 15.0 ± 0
 | Slow burn | Resolved | 200 of 200 | 200 | 24.2 ± 2.0 s | 15.0 ± 0.0 s |
 | Flapping fault | Resolved | 200 of 200 | 200 | 35.0 ± 0.0 s | 15.0 ± 0.0 s |
 | Transient spike | Dismissed, no rollback | 200 of 200 | 0 | n/a | n/a |
+| Longer blip | Dismissed, no rollback | 200 of 200 | 0 | n/a | n/a |
 | Fault in both versions | Unresolved, needs a person | 200 of 200 | 200 | 15.0 ± 0.0 s | n/a |
 | Unusual traffic, healthy service | No incident | 199 of 200 | 0 | n/a | n/a |
 <!-- results:end -->
@@ -77,6 +78,7 @@ Try it: open **Scenarios**, run **Hard fault**, and use **Replay** to watch the 
 | Slow burn | v2 degrades gradually over eight windows | Rolled back later, recovery verified |
 | Flapping fault | v2 is bad for two windows, fine for one, and repeats | Rolled back later, recovery verified |
 | Transient spike | One bad window, then v2 recovers by itself | Dismissed, **no rollback** |
+| Longer blip | Two bad windows in a row, then v2 recovers by itself | Dismissed, **no rollback** |
 | Fault in both versions | Rolling back cannot help | Rolled back, **unresolved** |
 | Unusual traffic, healthy service | Request volume drops sharply | No action, even if the anomaly score rises |
 

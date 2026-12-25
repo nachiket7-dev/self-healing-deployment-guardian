@@ -54,6 +54,13 @@ def test_a_transient_spike_is_dismissed_without_a_rollback():
     assert row["rollbacks"] == 0 and row["outcomes"] == {"dismissed": 50}
 
 
+def test_a_two_window_blip_is_what_separates_the_default_from_a_quicker_setting():
+    blip = SCENARIOS["longer_blip"]
+    assert evaluate_scenario(blip, range(50), use_anomaly=False)["outcomes"] == {"dismissed": 50}
+    quicker = replace(PolicyConfig(), breach_windows=2)
+    assert evaluate_scenario(blip, range(50), quicker, use_anomaly=False)["false_rollbacks"] == 50
+
+
 def test_unusual_but_harmless_traffic_causes_no_rollback():
     assert evaluate_scenario(SCENARIOS["traffic_shift"], range(50), use_anomaly=False)["false_rollbacks"] == 0
 

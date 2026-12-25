@@ -81,6 +81,19 @@ SCENARIOS: dict[str, Scenario] = {
             "dismissed",
         ),
         Scenario(
+            "longer_blip",
+            "Longer blip",
+            "Two bad windows in a row, then v2 recovers by itself. It must NOT trigger a rollback either.",
+            FaultProfile(
+                "transient_spike",
+                start_window=_D + 2,
+                extra_latency_ms=1200,
+                error_rate=0.4,
+                duration_windows=2,
+            ),
+            "dismissed",
+        ),
+        Scenario(
             "fault_in_both_versions",
             "Fault in both versions",
             "Both versions degrade, so rolling back cannot help. Recovery must NOT be reported as verified.",
