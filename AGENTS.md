@@ -5,7 +5,7 @@ Instructions for coding agents (Claude Code, Codex, Cursor, Antigravity, OpenCod
 ## What this is
 A guardian for a sandbox deployment. A demo service runs as a stable v1 and a faulty v2 behind a router. Seeded traffic produces windows of telemetry, a fixed-threshold health policy judges each window, a state machine decides, and on a sustained breach the router is switched back to v1 and recovery is verified before the incident is called resolved. An Isolation Forest anomaly score is shown beside the thresholds and is **advisory only**.
 
-The intended scope, success measures and build order are in `docs/PROJECT_PLAN.md`. Read it before starting a feature, and update its "Status" section when you finish one. `docs/ROADMAP.md` lists what to build next and in what order; tick items off there too. `docs/DIRECTIONS.md` is the wider menu of possible directions, with where each would go in the code. `docs/UI_POLISH.md` is the plan and prompts for UI polish; it is the only place that changes `DESIGN.md`'s motion rules, and only together with the topology view.
+The intended scope, success measures and build order are in `docs/PROJECT_PLAN.md`. Read it before starting a feature, and update its "Status" section when you finish one. `docs/ROADMAP.md` lists what to build next and in what order; tick items off there too. `docs/DIRECTIONS.md` is the wider menu of possible directions, with where each would go in the code. `docs/UI_POLISH.md` is the plan and prompts for UI polish.
 
 ## Layout
 - `backend/app/domain/` pure logic shared by every mode: `policy.py` (thresholds, `PolicyConfig`), `state_machine.py` (the transition table), `guardian.py` (window in, decision out), `router.py` (sandbox-only switch), `anomaly.py` (advisory score).

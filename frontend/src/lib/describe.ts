@@ -1,5 +1,30 @@
-import { formatSeconds } from "./format";
-import type { RunDetail } from "./types";
+import { formatMs, formatPercent, formatSeconds } from "./format";
+import type { RunDetail, WindowRow } from "./types";
+
+/** What one window meant to the guardian. */
+function meaning(w: WindowRow): string {
+  if (!w.judged) return "The guardian was still learning what normal looks like.";
+  if (w.action === "rollback") return "The breach is sustained, so the router switches back to v1.";
+  if (w.state_after === "unresolved") return "Recovery is not verified, so this needs a person.";
+  if (w.verdict === "no_data") return "That is too few to judge.";
+  const breach = w.verdict === "breach";
+  if (w.state_after === "verifying") {
+    if (breach) return "It breached a limit, so it does not count towards recovery.";
+    if (w.version === "v2") return "These were already on their way to v2, so it does not count towards recovery.";
+    return "It counts towards verifying the recovery.";
+  }
+  if (breach) return "It breached a limit, and the guardian is watching.";
+  if (w.state_after === "resolved") return w.state_before === "resolved" ? "Within the limits, after recovery was verified." : "Now the recovery was verified.";
+  if (w.state_after === "suspect") return "Within the limits, but the guardian is still watching.";
+  return w.state_before === "suspect" ? "Back to healthy, and no rollback was needed." : "Within the limits.";
+}
+
+/** One window in words: where the traffic went, how that version did, and what it meant. The text for the traffic diagram. */
+export function describeWindow(w: WindowRow | undefined): string {
+  if (!w) return "Waiting for the first window.";
+  const measured = w.requests > 0 ? `${w.requests} requests went to ${w.version}, p95 ${formatMs(w.p95_ms).replace(" ", "\u00a0")}, error rate ${formatPercent(w.error_rate, 1)}` : `no requests were answered by ${w.version}`;
+  return `Window ${w.idx}: ${measured}. ${meaning(w)}`;
+}
 
 /** What the guardian is doing right now, for a run that is still going. */
 export function describeProgress(run: RunDetail): string {

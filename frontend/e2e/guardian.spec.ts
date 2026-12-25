@@ -46,6 +46,55 @@ test("the state strip shows the window that rolled back", async ({ page }) => {
   await expect(cells.filter({ hasText: "Rolling back" })).toHaveCount(1);
 });
 
+test("the traffic diagram switches from v2 to v1 at the rollback, and says so in words", async ({ page }) => {
+  await runScenario(page, "Hard fault");
+  const diagram = page.getByRole("figure").filter({ has: page.getByRole("img", { name: "Where the traffic goes" }) });
+  const slider = page.getByRole("slider");
+  for (const [window, version, tone, words] of [
+    [6, "v2", "cool", "Within the limits"],
+    [10, "v2", "bad", "the router switches back to v1"],
+    [11, "v1", "cool", "counts towards verifying"],
+    [29, "v1", "ok", "after recovery was verified"],
+  ] as const) {
+    await slider.fill(String(window));
+    await expect(diagram.locator('[data-edge][data-active="true"]')).toHaveAttribute("data-edge", version);
+    await expect(diagram.locator(`[data-node="${version}"]`)).toHaveAttribute("data-tone", tone);
+    await expect(diagram).toContainText(`Window ${window}:`);
+    await expect(diagram).toContainText(words);
+    await expect(slider).toHaveAttribute("aria-valuetext", new RegExp(words)); // what a screen reader hears
+    expect(await overlappingText(page), `window ${window}`).toEqual([]);
+    expect(await clippedChartText(page), `window ${window}`).toEqual([]);
+  }
+  // The line to a version must stay long enough to see which way it goes.
+  for (const v of ["v1", "v2"]) expect(await diagram.locator(`[data-edge="${v}"] path`).first().evaluate((p: SVGPathElement) => p.getTotalLength())).toBeGreaterThan(40);
+});
+
+test("the dots move during a replay and stand still after it", async ({ page }) => {
+  await runScenario(page, "Transient spike");
+  const dots = page.locator("[data-dots]").first();
+  const moved = async () => {
+    const at = () => dots.evaluate((e) => getComputedStyle(e).strokeDashoffset);
+    const before = await at();
+    await page.waitForTimeout(100);
+    return before !== (await at());
+  };
+  expect(await moved()).toBe(false);
+  await page.getByRole("slider").fill("26");
+  await page.getByRole("button", { name: "Replay" }).click();
+  await expect(page.getByRole("img", { name: "Where the traffic goes" })).toBeVisible();
+  expect(await moved()).toBe(true);
+  await page.getByRole("slider").fill("20"); // taking over the slider stops the replay
+  expect(await moved()).toBe(false);
+});
+
+test("with reduced motion there are no dots, and the line is thicker", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await runScenario(page, "Hard fault");
+  await expect(page.locator("[data-dots]").first()).toBeHidden();
+  const line = page.locator('[data-edge="v1"] g path').first();
+  expect(await line.evaluate((e) => getComputedStyle(e).strokeWidth)).toBe("4px");
+});
+
 test("every page fits: no sideways scrolling, no overlapping text, every destination in view", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Run all scenarios" }).click();

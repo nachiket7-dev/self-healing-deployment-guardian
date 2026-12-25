@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { SeriesChart, type Marker } from "@/components/charts/SeriesChart";
 import { StateStrip } from "@/components/charts/StateStrip";
+import { Topology } from "@/components/charts/Topology";
 import { Timeline } from "@/components/domain/Timeline";
 import { RunBadge, StateBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -13,7 +14,7 @@ import { SkeletonRows } from "@/components/ui/Skeleton";
 import { Stat, StatRow } from "@/components/ui/Stat";
 import { Table, TD, TH } from "@/components/ui/Table";
 import { DISAGREEMENT_LABEL, formatMs, formatPercent, formatSeconds, formatSpeed, windowState } from "@/lib/format";
-import { describeRun } from "@/lib/describe";
+import { describeRun, describeWindow } from "@/lib/describe";
 import { useRun } from "@/lib/hooks";
 import type { RunDetail, WindowRow } from "@/lib/types";
 
@@ -86,7 +87,7 @@ function RunView({ run }: { run: RunDetail }) {
                 max={last}
                 value={upTo}
                 onChange={(e) => { setPlaying(false); setPicked(Number(e.target.value)); }}
-                aria-valuetext={`Window ${upTo} of ${last}`}
+                aria-valuetext={describeWindow(run.windows[upTo])}
                 className="w-40 accent-accent pointer-coarse:h-11 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
               />
               <span className="num w-12 font-outlier text-ink-2">{upTo}/{last}</span>
@@ -115,7 +116,9 @@ function RunView({ run }: { run: RunDetail }) {
               <Stat label="Rolled back" value={run.summary.rolled_back ? "Yes" : "No"} />
             </StatRow>
           </Panel>
-          <Panel title="State after each window" description="Which version served the window, and what the guardian decided.">
+          <Panel title="Traffic and state" description="Dots are requests, closer together when there are more. Below, one cell per window shows which version served it and what the guardian decided.">
+            <Topology windows={run.windows} upTo={upTo} moving={running || playing} />
+            <h3 className="mt-5 mb-2">State after each window</h3>
             <StateStrip windows={run.windows} upTo={upTo} total={run.total_windows} />
           </Panel>
           <Panel title="Health signals" description="Dots mark windows that breached a threshold. The dashed line is the limit.">

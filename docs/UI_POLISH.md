@@ -19,18 +19,18 @@ Hallmark stops a UI from looking generic: no gradients on everything, no icon ti
 
 ## The UI today, honestly
 
-**Built:** four screens (Scenarios, Run viewer with Replay, Incidents, Evaluation), a living style guide at `/design`, a state strip, hand-written SVG charts with limit lines and event markers, a timeline with reasons, URL state, four data states everywhere, a dark graphite theme, mock mode, and a design linter in CI.
+**Built:** four screens (Scenarios, Run viewer with Replay, Incidents, Evaluation), a living style guide at `/design`, a traffic diagram, a state strip, hand-written SVG charts with limit lines and event markers, a timeline with reasons, URL state, four data states everywhere, a dark graphite theme, mock mode, and a design linter in CI.
 
 **Not yet seen:** nobody has looked at it rendered. Expect spacing, hierarchy and chart label problems.
 
-**Known gaps:** there is no light theme, the charts do not talk to each other, there is nothing that shows traffic moving between versions, and motion is minimal.
+**Known gaps:** there is no light theme, and the charts do not talk to each other.
 
 ## Order of work
 
 | Step | What | Why first |
 |---|---|---|
 | 0 | Look at every screen, fix what is wrong | Everything else sits on this |
-| 1 | Signature: the traffic topology | The memorable part |
+| 1 | Signature: the traffic topology (done) | The memorable part |
 | 2 | Linked interactions: hover and keyboard sync across charts, strip, timeline | Makes the run viewer feel like one instrument |
 | 3 | Craft pass: states, details, shortcuts | The "someone cared" layer |
 | 4 | Light theme | Shows token discipline |
@@ -53,7 +53,9 @@ Do steps 0 to 2 before anything else. They carry most of the effect.
 - Reduced motion: no travelling dots. The active edge is simply drawn thicker and the switch is instant.
 - Accessibility: a text equivalent that updates ("Window 10: router is sending traffic to v2, p95 955 ms, error rate 23%"), announced through a polite live region only when the user moves the replay.
 
-**Amend `DESIGN.md` deliberately.** The Motion section currently says "still". Replace it with: "Character: purposeful. Motion shows system activity only: request flow along an edge, the router switching versions, the replay cursor. No decorative or entrance animation. Under reduced motion everything is static." Do this in the same change as the diagram, so the rules and the code never disagree.
+**As built.** On a phone the versions sit side by side under the router, so the lines to them stay long enough to see the switch. The dots stand still when nothing is playing. The sentence under the diagram is the text equivalent. The replay slider announces it, not a live region, so a replay does not flood a screen reader.
+
+**`DESIGN.md` was amended deliberately.** The Motion section used to say "still". It now says: "Character: purposeful. Motion shows system activity only: request flow along an edge, the router switching versions, the replay cursor. No decorative or entrance animation. Under reduced motion everything is static." That was done in the same change as the diagram, so the rules and the code never disagree.
 
 ## The loop: how to actually make it look good
 

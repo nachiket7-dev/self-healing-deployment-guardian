@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { SeriesChart } from "@/components/charts/SeriesChart";
 import { StateStrip } from "@/components/charts/StateStrip";
+import { Topology } from "@/components/charts/Topology";
 import { TradeoffChart } from "@/components/charts/TradeoffChart";
 import { Timeline } from "@/components/domain/Timeline";
 import { Badge, OutcomeBadge, RunBadge, StateBadge } from "@/components/ui/Badge";
@@ -24,6 +25,18 @@ import type { Evaluation, GuardState, Outcome, RunDetail } from "@/lib/types";
  * state, then use it on a screen. Point coding tools at this page and at DESIGN.md.
  */
 const SAMPLE = (data.runs as unknown as Record<string, RunDetail>).hard_fault;
+
+const BOTH = (data.runs as unknown as Record<string, RunDetail>).fault_in_both_versions;
+const ROLLBACK = SAMPLE.windows.findIndex((w) => w.action === "rollback");
+const FLOW = [
+  { title: "Healthy", run: SAMPLE, upTo: SAMPLE.deploy_window, moving: false },
+  { title: "Breaching", run: SAMPLE, upTo: ROLLBACK, moving: false },
+  { title: "Rolled back, verifying", run: SAMPLE, upTo: ROLLBACK + 1, moving: false },
+  { title: "Recovery verified", run: SAMPLE, upTo: SAMPLE.windows.length - 1, moving: false },
+  { title: "Unresolved, v1 is failing too", run: BOTH, upTo: BOTH.windows.length - 1, moving: false },
+  { title: "Before the first window", run: { ...SAMPLE, windows: [] }, upTo: -1, moving: false },
+  { title: "During a replay or a live run", run: SAMPLE, upTo: SAMPLE.deploy_window, moving: true },
+];
 
 const SWEEP = Object.values(data.tuning as unknown as Record<string, Evaluation>);
 const TRADEOFF = tradeoff({ settings: {}, seeds: 20, sweep: SWEEP, base: SWEEP[2], yours: SWEEP[1] }, "hard_fault");
@@ -116,6 +129,18 @@ export function DesignSystemPage() {
             <Stat label="False rollbacks" value="0" tone="ok" />
             <Stat label="Unresolved" value="1" tone="bad" />
           </StatRow>
+        </Section>
+
+        <Section title="Traffic diagram">
+          <p className="mb-4 text-sm text-muted">The dots only move while a replay or a live run is going. With reduced motion there are no dots, and the line is thicker.</p>
+          <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
+            {FLOW.map((f) => (
+              <div key={f.title} className="min-w-0">
+                <h3 className="mb-2">{f.title}</h3>
+                <Topology windows={f.run.windows} upTo={f.upTo} moving={f.moving} />
+              </div>
+            ))}
+          </div>
         </Section>
 
         <Section title="State strip">

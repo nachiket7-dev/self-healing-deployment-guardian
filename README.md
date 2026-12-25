@@ -32,7 +32,7 @@ The full tables, the limits, and what the runs do **not** prove are in [docs/RES
 
 ## What to look at
 
-1. **The state strip.** One cell per window shows which version served it and what the guardian decided.
+1. **The traffic diagram and the state strip.** Press Replay on a run: requests flow to v2, it goes bad, and the router switches back to v1. The strip keeps one cell per window with what the guardian decided.
 2. **The unresolved case.** When both versions are faulty, rolling back cannot help. The run ends "Unresolved, needs a person", never "fixed".
 3. **A live run.** Press "Run live" on the Scenarios page and watch a fault being caught, rolled back and verified over real HTTP.
 4. **The evaluation page.** It compares the anomaly score with the thresholds fairly, false alerts included.

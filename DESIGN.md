@@ -7,7 +7,7 @@ The locked system. Every Hallmark run reads this first and screens share it. Cha
 - Shape of the first page: app screen (scenarios, then a run viewer)
 - Theme: Console, graphite colourway (from Hallmark, `references/themes/console.md`)
 - Axes: dark / grotesk-sans / chromatic-amber, posture restrained
-- Signature: the state strip, one cell per window showing which version served it and what state the guardian was in, with the health charts and the timeline under it
+- Signature: the traffic diagram and the state strip, read together. The diagram shows where requests go in one window and how that version is doing. The strip has one cell per window, showing which version served it and what state the guardian was in. The health charts and the timeline follow
 
 ## What colour means
 Colour carries meaning here. Do not use it for decoration.
@@ -51,10 +51,12 @@ Colourways: graphite (shipped). `paper` (light) is defined in Hallmark's Console
 - Tables before cards. Horizontal rules only, no outer border. Panels are one hairline surface and are never nested.
 - Every region that loads data draws four states through `DataState`: loading (a skeleton in the shape of the content), empty (what belongs here and the one action that fills it), error (what broke and what to do), full.
 - Filters and values that change a view live in the URL (`useUrlState`).
-- Charts are hand-written SVG: one series per chart, one y-axis, zero baseline, a dashed limit line with a label, vertical markers for events. Breaching windows get a red dot. The trade-off chart joins its dots in order and names the default and the chosen one. Colour is never the only signal: the strip cells and table rows carry text.
+- Charts are hand-written SVG: one series per chart, one y-axis, zero baseline, a dashed limit line with a label, vertical markers for events. Breaching windows get a red dot. The trade-off chart joins its dots in order and names the default and the chosen one. The traffic diagram outlines the serving version: cool while healthy, red while breaching or unresolved, green only after recovery is verified. Colour is never the only signal: the strip cells, the diagram and table rows carry text.
 
 ## Motion
-- Character: still. State changes only (`--dur-micro`, `--dur-short`). The replay control reveals windows one at a time; that is the only animation, and it is user-started. Under reduced motion everything ends at once.
+- Character: purposeful. Motion shows system activity only: request flow along an edge, the router switching versions, the replay cursor. No decorative or entrance animation. Under reduced motion everything is static.
+- The dots in the traffic diagram move only while a replay or a live run is going. At rest they stand still, and under reduced motion the line is drawn thicker instead.
+- State changes use `--dur-micro` and `--dur-short`.
 
 ## Writing
 - Name things by what people do: "Run all scenarios", not "Execute batch".

@@ -17,7 +17,7 @@ export async function openPage(page: Page, name: string) {
 export async function overlappingText(page: Page): Promise<string[]> {
   await page.evaluate(() => document.fonts.ready);
   return page.evaluate(() => {
-    const boxes: { node: Node; text: string; r: DOMRect }[] = [];
+    const boxes: { node: Node; line: Element | null; text: string; r: DOMRect }[] = [];
     // Text kept only for screen readers is clipped away, so it cannot cover anything.
     const clippedAway = (el: Element | null): boolean => !!el && (getComputedStyle(el).clipPath !== "none" || clippedAway(el.parentElement));
     const walker = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
@@ -29,12 +29,13 @@ export async function overlappingText(page: Page): Promise<string[]> {
       const range = document.createRange();
       range.selectNodeContents(node);
       const rects = parent instanceof SVGElement ? [parent.getBoundingClientRect()] : [...range.getClientRects()];
-      for (const r of rects) if (r.width > 1 && r.height > 1) boxes.push({ node, text, r });
+      for (const r of rects) if (r.width > 1 && r.height > 1) boxes.push({ node, line: parent.closest("svg text"), text, r });
     }
     const found: string[] = [];
     boxes.forEach((a, i) => {
       for (const b of boxes.slice(i + 1)) {
         if (a.node === b.node) continue; // two lines of one wrapped text
+        if (a.line && a.line === b.line) continue; // parts of one line in a drawing, which follow each other
         const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
         const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
         if (w > 1 && h > 4) found.push(`"${a.text}" over "${b.text}"`); // line boxes may touch by a few pixels

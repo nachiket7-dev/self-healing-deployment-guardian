@@ -1,6 +1,6 @@
 # Build plan: fixes first, then the remaining features
 
-**Status: phases 0 to 6 are done (25 December 2026). Phase 7 is next.**
+**Status: phases 0 to 6 are done (25 December 2026). Phase 7 is in progress.**
 
 This is the working order for finishing the project. It comes from a review that ran the app and tried the edge cases. `ROADMAP.md` still explains why each feature matters; where the order differs, follow this file. Tick a box only when its "Done when" is true.
 
@@ -111,7 +111,7 @@ What it still does not show: the service, the traffic and the mistakes are our o
 
 ## Phase 7. The memorable part
 
-- [ ] **7.1** The traffic diagram on the run page: requests flowing to v1 or v2, switching at the rollback (`UI_POLISH.md`, U1). Update the motion rules in `DESIGN.md` in the same commit.
+- [x] **7.1** The traffic diagram on the run page: requests flowing to v1 or v2, switching at the rollback (`UI_POLISH.md`, U1). Update the motion rules in `DESIGN.md` in the same commit.
 - [ ] **7.2** Hovering or using the keyboard on one chart highlights the same window everywhere (U2).
 - [ ] **7.3** Keyboard and screen reader pass.
 - [ ] **7.4** Retake the screenshots and record a short demo GIF. *Needs `ffmpeg`, which is not installed.*
