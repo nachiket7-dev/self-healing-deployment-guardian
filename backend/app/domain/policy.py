@@ -40,6 +40,7 @@ class PolicyConfig:
     error_rate_limit: float = 0.05
     latency_multiple: float = 2.0  # p95 must exceed this many times the baseline...
     latency_floor_ms: float = 400.0  # ...and this absolute floor, so tiny baselines don't flap
+    request_timeout_ms: float = 2000.0  # no answer after this long is an error, so a hang is never silence
     breach_windows: int = 3  # N consecutive breaching windows make a sustained breach
     clear_windows: int = 2  # K consecutive good windows bring Suspect back to Healthy (hysteresis)
     verify_windows: int = 3  # M consecutive good windows after rollback verify recovery
@@ -53,6 +54,7 @@ class PolicyConfig:
             self,
             window_seconds=self.window_seconds * time_scale,
             latency_floor_ms=self.latency_floor_ms * time_scale,
+            request_timeout_ms=self.request_timeout_ms * time_scale,
         )
 
 

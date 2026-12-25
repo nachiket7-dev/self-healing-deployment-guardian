@@ -7,6 +7,7 @@ import asyncio
 import httpx
 import pytest
 
+from app.domain.policy import PolicyConfig
 from app.domain.router import Router, SafetyViolation
 from app.live.collector import Collector
 from app.live.router_app import create_router_app
@@ -32,7 +33,7 @@ def test_router_switches_between_sandbox_versions():
 def test_live_router_admin_endpoint_refuses_non_sandbox_targets():
     async def go():
         clients = {v: httpx.AsyncClient(base_url="http://x") for v in ("v1", "v2")}
-        app, _ = create_router_app(clients, Collector())
+        app, _ = create_router_app(clients, Collector(), request_timeout_ms=PolicyConfig().request_timeout_ms)
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://r") as c:
             bad = await c.put("/admin/route", json={"version": "prod"})
             ok = await c.put("/admin/route", json={"version": "v2"})

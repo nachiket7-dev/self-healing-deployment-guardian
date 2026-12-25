@@ -7,7 +7,9 @@ import dataclasses
 
 import httpx
 
+from app.live.collector import Collector
 from app.live.harness import run_live
+from app.live.router_app import create_router_app
 from app.live.service import create_demo_service
 from app.sim.scenarios import SCENARIOS
 
@@ -35,3 +37,24 @@ def test_end_to_end_incident_over_real_http_rolls_back_and_recovers():
     assert result.summary.rolled_back and result.summary.outcome == "resolved"
     after = [d.window.version for d in result.decisions if d.state_before.value == "verifying"]
     assert "v1" in after
+
+
+def test_the_router_answers_504_when_a_version_stops_answering():
+    async def go():
+        app = create_demo_service("v1", 1, time_scale=1.0)
+        upstream = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://s")
+        await upstream.put("/admin/faults", json={"extra_latency_ms": 60_000, "error_rate": 0})
+        collector = Collector()
+        router, _ = create_router_app({"v1": upstream}, collector, request_timeout_ms=50)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=router), base_url="http://r") as c:
+            res = await c.get("/work")
+        await upstream.aclose()
+        return res.status_code, [s.status for s in collector.samples]
+
+    assert asyncio.run(go()) == (504, [504])
+
+
+def test_a_hung_release_is_rolled_back_over_real_http():
+    scenario = dataclasses.replace(SCENARIOS["hung_release"], total_windows=16)
+    result = asyncio.run(run_live(scenario, 42, time_scale=0.1, rps=100))
+    assert result.summary.rolled_back and result.summary.outcome == "resolved"

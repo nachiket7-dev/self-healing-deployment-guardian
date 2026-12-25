@@ -1,8 +1,12 @@
 """The router: forwards each request to the active version, records what happened, and exposes an
-admin switch that refuses anything outside the sandbox."""
+admin switch that refuses anything outside the sandbox.
+
+A version that does not answer in time gets a 504. Without that limit a hung version would produce no
+samples at all, and the guardian would see a quiet window instead of a broken one."""
 
 from __future__ import annotations
 
+import asyncio
 import time
 
 import httpx
@@ -19,7 +23,7 @@ class RouteBody(BaseModel):
 
 
 def create_router_app(
-    upstreams: dict[str, httpx.AsyncClient], collector: Collector
+    upstreams: dict[str, httpx.AsyncClient], collector: Collector, *, request_timeout_ms: float
 ) -> tuple[FastAPI, Router]:
     app = FastAPI(title="router")
     router = Router("v1", targets=tuple(upstreams))
@@ -33,8 +37,11 @@ def create_router_app(
         version = router.active
         started = time.perf_counter()
         try:
-            resp = await upstreams[version].get("/work", params={"rid": rid})
+            async with asyncio.timeout(request_timeout_ms / 1000.0):
+                resp = await upstreams[version].get("/work", params={"rid": rid})
             status = resp.status_code
+        except TimeoutError:
+            status = 504
         except httpx.HTTPError:
             status = 502
         now = time.perf_counter()

@@ -35,7 +35,12 @@ class VirtualWorld:
         w = self.world
         n = int(rng.poisson(w.requests_per_window * eff.request_multiplier))
         latencies = rng.lognormal(np.log(w.base_latency_ms), w.latency_sigma, n) + eff.extra_latency_ms
-        errors = int(rng.binomial(n, min(1.0, w.base_error_rate + eff.extra_error_rate)))
+        # The live router gives up after the same limit: a request with no answer is an error.
+        timed_out = int((latencies > self.cfg.request_timeout_ms).sum())
+        latencies = np.minimum(latencies, self.cfg.request_timeout_ms)
+        errors = timed_out + int(
+            rng.binomial(n - timed_out, min(1.0, w.base_error_rate + eff.extra_error_rate))
+        )
         p50, p95 = (float(x) for x in np.percentile(latencies, [50, 95])) if n else (0.0, 0.0)
         start = index * self.cfg.window_seconds
         return Window(index, version, start, start + self.cfg.window_seconds, n, errors, p50, p95)

@@ -14,7 +14,7 @@ class Effect:
 
 @dataclass(frozen=True)
 class FaultProfile:
-    kind: str  # none | hard | slow_burn | transient_spike | both_versions | traffic_shift
+    kind: str  # none | hard | hang | slow_burn | transient_spike | both_versions | traffic_shift
     start_window: int = 0
     extra_latency_ms: float = 800.0
     error_rate: float = 0.20
@@ -26,7 +26,7 @@ class FaultProfile:
     @property
     def harmful(self) -> bool:
         """True for faults that really hurt users. A traffic shift is unusual but harmless."""
-        return self.kind in ("hard", "slow_burn", "transient_spike", "both_versions")
+        return self.kind not in ("none", "traffic_shift")
 
     def is_active(self, window_index: int) -> bool:
         if self.kind == "none" or window_index < self.start_window:

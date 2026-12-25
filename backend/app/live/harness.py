@@ -41,7 +41,7 @@ async def run_live(
     services = {v: create_demo_service(v, seed, time_scale=time_scale) for v in ("v1", "v2")}
     clients = {v: _client(app) for v, app in services.items()}
     collector = Collector()
-    router_app, _ = create_router_app(clients, collector)
+    router_app, _ = create_router_app(clients, collector, request_timeout_ms=cfg.request_timeout_ms)
     traffic_client, admin = _client(router_app), _client(router_app)
 
     rate = {"rps": rps}

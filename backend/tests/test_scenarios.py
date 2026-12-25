@@ -63,6 +63,15 @@ def test_hard_fault_is_detected_after_exactly_the_sustained_limit():
         assert s.time_to_recovery_s == cfg.verify_windows * cfg.window_seconds
 
 
+def test_a_hung_release_is_seen_as_errors_not_as_silence():
+    cfg = PolicyConfig()
+    w = VirtualWorld(SCENARIOS["hung_release"], 1, cfg).window(10, "v2")
+    assert w.errors == w.requests > cfg.min_requests and w.p95_ms == cfg.request_timeout_ms
+    for seed in range(20):
+        s = run_virtual(SCENARIOS["hung_release"], seed, use_anomaly=False).summary
+        assert s.outcome == "resolved" and s.detection_delay_s == cfg.breach_windows * cfg.window_seconds
+
+
 def test_a_slow_burn_takes_longer_to_detect_than_a_hard_fault():
     hard = evaluate_scenario(SCENARIOS["hard_fault"], range(20), use_anomaly=False)["detection_delay_s"][
         "mean"

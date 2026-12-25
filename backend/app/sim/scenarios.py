@@ -45,6 +45,13 @@ SCENARIOS: dict[str, Scenario] = {
             "resolved",
         ),
         Scenario(
+            "hung_release",
+            "Hung release",
+            "v2 starts well, then stops answering. Requests time out, and each timeout counts as an error.",
+            FaultProfile("hang", start_window=_D + 2, extra_latency_ms=60_000, error_rate=0.0),
+            "resolved",
+        ),
+        Scenario(
             "slow_burn",
             "Slow burn",
             "v2 degrades gradually over eight windows. Detection takes longer, but rollback should still happen.",
