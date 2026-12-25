@@ -21,7 +21,7 @@ Hallmark stops a UI from looking generic: no gradients on everything, no icon ti
 
 **Built:** four screens (Scenarios, Run viewer with Replay, Incidents, Evaluation), a living style guide at `/design`, a traffic diagram, a state strip, hand-written SVG charts with limit lines and event markers, a timeline with reasons, one window marked on all of them together, URL state, four data states everywhere, a dark graphite theme, mock mode, and a design linter in CI.
 
-**Not yet seen:** nobody has looked at it rendered. Expect spacing, hierarchy and chart label problems.
+**Looked at:** every screen, rendered at 1280 and 375 pixels wide, in Chrome only. The run page also at widths in between.
 
 **Known gaps:** there is no light theme.
 
@@ -35,7 +35,7 @@ Hallmark stops a UI from looking generic: no gradients on everything, no icon ti
 | 3 | Craft pass: states, details, shortcuts | The "someone cared" layer |
 | 4 | Light theme | Shows token discipline |
 | 5 | Phone layout and accessibility (done, except a Lighthouse run) | Quality bar, and a Lighthouse claim you can back |
-| 6 | Proof assets | What people actually see |
+| 6 | Proof assets (done) | What people actually see |
 | 7 | Design review against the rubric | A last, honest pass |
 
 Do steps 0 to 2 before anything else. They carry most of the effect.
@@ -152,6 +152,8 @@ Show both themes side by side on /design and include both in the screenshot scri
 Use briefs 4 and 6 in `docs/UI_BRIEFS.md`, then run Lighthouse on `/` and on a run page, and record the scores in the README only if you ran them yourself.
 
 ### U6. Proof assets
+
+Done: `npm run screenshots` and `npm run demo` make everything the README shows, so run both again after a visible change. The GIF is 14 seconds, not 20 to 30, because nothing new happens after recovery is verified. The Incidents page is not in the README. The prompt is kept for another round.
 
 ```text
 Read docs/UI_POLISH.md. Produce the README hero material:

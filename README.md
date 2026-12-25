@@ -6,7 +6,9 @@ A release can start well and then go bad, and people often notice late. This pro
 
 > **Sandbox only.** The guardian routes between two versions of a demo service, on traffic this project makes itself. The results show that the control logic works, not that it is production-ready.
 
-![A resolved run: the outcome, the state of each window, and the timeline of decisions](docs/screenshots/run-resolved.png)
+![A replay of the hard fault. Requests go to v2 until it turns slow and starts failing. After three bad windows in a row the router sends them back to v1, and three healthy windows later the incident is resolved.](docs/demo.gif)
+
+*The hard fault, replayed: v2 goes bad, traffic goes back to v1, and the incident is resolved only after recovery is verified. The panel at the top left shows how the whole run ended, from the start of the replay.*
 
 ## Results
 
@@ -41,10 +43,14 @@ The full tables, the limits, and what the runs do **not** prove are in [docs/RES
 
 <p>
   <img src="docs/screenshots/run-unresolved.png" alt="A run with a fault in both versions, ending unresolved and needing a person" width="72%">
-  <img src="docs/screenshots/phone.png" alt="The same run on a phone" width="24%">
+  <img src="docs/screenshots/phone.png" alt="The traffic diagram and state strip of the same run on a phone" width="24%">
 </p>
 
+*Left: both versions are faulty, so the rollback does not help and the run ends "Unresolved, needs a person". Right: the same run on a phone.*
+
 ![The evaluation page: outcomes, false rollbacks and delays for every scenario](docs/screenshots/evaluation.png)
+
+*The evaluation page: every scenario over 20 seeds, with how often it ended as it should.*
 
 ## Quick start
 
@@ -136,6 +142,7 @@ Every number the policy uses is in one place: `PolicyConfig`.
 | Frontend checks | `cd frontend && npm run typecheck && npm test && npm run build` |
 | Browser tests, desktop and phone width | `cd frontend && npm run test:e2e` (about 30 s, uses your installed Chrome) |
 | Screenshots of every screen | `cd frontend && npm run screenshots` (saved in `docs/screenshots`, the README's pictures too) |
+| The GIF at the top of this page | `cd frontend && npm run demo` (about 20 s, writes `docs/demo.gif`, needs only Chrome) |
 | Design lint (Hallmark) | `bash scripts/setup-hallmark.sh --local && cd frontend && npm run slop` |
 | Refresh mock data after API changes | `cd backend && PYTHONPATH=. python ../scripts/export_mock_data.py` |
 

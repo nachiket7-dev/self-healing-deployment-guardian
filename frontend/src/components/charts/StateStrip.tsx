@@ -24,12 +24,12 @@ interface Props {
   onFocus?: OnFocus;
 }
 
-/** One cell per window: which version served it, and what the guardian did. On phones the version is named only where it changes. */
+/** One cell per window: which version served it, and what the guardian did. Where cells are narrow the version is named only where it changes. */
 export function StateStrip({ windows, upTo, total = windows.length, focus = null, onFocus }: Props) {
   const cells = Math.max(total, windows.length);
   const later = cells - Math.min(upTo + 1, windows.length);
   return (
-    <div>
+    <div className="@container">
       <ol
         className="m-0 flex touch-pan-y list-none gap-0.5 p-0"
         aria-label="State after each window"
@@ -45,7 +45,7 @@ export function StateStrip({ windows, upTo, total = windows.length, focus = null
           return (
             <li key={w.idx} data-part="cell" data-window={w.idx} data-focus={marked} className="min-w-0 flex-1">
               <div aria-hidden="true" title={`Window ${w.idx}: ${w.version}, ${STATE_LABEL[state]}`}>
-                <div className={cn("num h-4 font-outlier text-xs whitespace-nowrap sm:text-center", marked ? "text-ink" : "text-muted", sameVersion && "max-sm:invisible")}>{w.version}</div>
+                <div className={cn("num h-4 font-outlier text-xs whitespace-nowrap @xl:text-center", marked ? "text-ink" : "text-muted", sameVersion && "@max-xl:invisible")}>{w.version}</div>
                 <div className={cn("mt-0.5 h-6 rounded-[3px]", CELL[state], marked && "outline-2 outline-offset-1 outline-ink")} />
               </div>
               <span className="visually-hidden">{`Window ${w.idx}, ${w.version}, ${STATE_LABEL[state]}`}</span>

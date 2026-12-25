@@ -38,6 +38,7 @@ npm run dev:mock                      # no backend needed; stored simulated runs
 npm run typecheck && npm test && npm run build
 npm run test:e2e                      # browser tests at 1280 and 375 px, mock mode, about 30 s (uses your Chrome)
 npm run screenshots                   # save every screen in docs/screenshots/all, and the README's pictures in docs/screenshots
+npm run demo                          # record docs/demo.gif, the README's GIF (about 20 s, no other program needed)
 npm run slop                          # Hallmark design lint (run `bash ../scripts/setup-hallmark.sh --local` once)
 # after changing API shapes, refresh the mock data (from backend/, about a minute, or a few seconds with --keep-live):
 PYTHONPATH=. python ../scripts/export_mock_data.py

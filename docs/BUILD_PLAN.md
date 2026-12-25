@@ -1,6 +1,6 @@
 # Build plan: fixes first, then the remaining features
 
-**Status: phases 0 to 6 are done, and 7.1 to 7.3 (25 December 2026). Only 7.4, the screenshots and the GIF, is left.**
+**Status: every phase is done (25 December 2026). What could come next is under "Later, only if wanted".**
 
 This is the working order for finishing the project. It comes from a review that ran the app and tried the edge cases. `ROADMAP.md` still explains why each feature matters; where the order differs, follow this file. Tick a box only when its "Done when" is true.
 
@@ -114,9 +114,11 @@ What it still does not show: the service, the traffic and the mistakes are our o
 - [x] **7.1** The traffic diagram on the run page: requests flowing to v1 or v2, switching at the rollback (`UI_POLISH.md`, U1). Update the motion rules in `DESIGN.md` in the same commit.
 - [x] **7.2** Hovering or using the keyboard on one chart highlights the same window everywhere (U2).
 - [x] **7.3** Keyboard and screen reader pass.
-- [ ] **7.4** Retake the screenshots and record a short demo GIF. *Needs `ffmpeg`, which is not installed.*
+- [x] **7.4** Retake the screenshots and record a short demo GIF (`npm run demo`; it writes the GIF itself, so `ffmpeg` is not needed).
 
-**Result so far:** the run page shows the rollback as one picture, and one window can be followed through every chart, the strip, the timeline and the table, by mouse, touch or keyboard.
+**Result:** the run page shows the rollback as one picture, and one window can be followed through every chart, the strip, the timeline and the table, by mouse, touch or keyboard.
+
+The README opens with a 14 second GIF (0.9 MB) of the hard fault being replayed. Recording it showed that in windows from 1024 to 1279 pixels wide the version names above the state strip ran together. That is fixed, and the browser tests now cover those widths too.
 
 What the keyboard and screen reader pass found and fixed:
 

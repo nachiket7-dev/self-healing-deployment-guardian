@@ -50,6 +50,7 @@ const SWATCHES: { token: string; role: string }[] = [
   { token: "muted", role: "Labels and captions" },
   { token: "rule", role: "Hairlines" },
   { token: "rule-2", role: "Timeline spine, strong hairline" },
+  { token: "field", role: "The line round a field" },
   { token: "accent", role: "A person is needed or acting: Suspect, primary action" },
   { token: "accent-soft", role: "Selected background" },
   { token: "cool", role: "What was measured: series, verifying" },

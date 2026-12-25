@@ -34,6 +34,25 @@ for (const title of ["Hard fault", "Hung release", "Slow burn", "Flapping fault"
     expect(await sidewaysScroll(page)).toBe(0);
   });
 
+test("the run page is readable in a small window on a computer", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "a phone has its own layout");
+  for (const width of [1024, 1200, 1279]) {
+    await page.setViewportSize({ width, height: 800 });
+    await runScenario(page, "Hard fault");
+    expect(await overlappingText(page), `${width}`).toEqual([]);
+    expect(await clippedChartText(page), `${width}`).toEqual([]);
+    expect(await sidewaysScroll(page), `${width}`).toBe(0);
+    // Side by side is not on top of each other, but "v1v1v1" cannot be read either.
+    const gaps = await page.locator('[data-part="cell"]').evaluateAll((cells) => {
+      const names = cells.map((c) => c.querySelector(":scope > div > div")!).filter((n) => n.checkVisibility({ visibilityProperty: true }));
+      const boxes = names.map((n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect(); });
+      return boxes.slice(1).map((b, i) => b.left - boxes[i].right);
+    });
+    expect(gaps.length, `${width}`).toBeGreaterThan(0);
+    expect(Math.min(...gaps), `${width}`).toBeGreaterThan(3);
+  }
+});
+
 test("a harmless change in traffic is not called a fault", async ({ page }) => {
   await runScenario(page, "Unusual traffic, healthy service");
   await expect(page.getByText("Fault starts")).toHaveCount(0);
