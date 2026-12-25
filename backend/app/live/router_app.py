@@ -42,7 +42,7 @@ def create_router_app(
             status = resp.status_code
         except TimeoutError:
             status = 504
-        except httpx.HTTPError:
+        except Exception:  # whatever went wrong, the user got no answer, so it must be counted
             status = 502
         now = time.perf_counter()
         collector.record(Sample(now, version, status, (now - started) * 1000.0))

@@ -55,6 +55,27 @@ def test_the_router_answers_504_when_a_version_stops_answering():
     assert asyncio.run(go()) == (504, [504])
 
 
+def test_a_request_that_fails_in_an_unexpected_way_is_still_counted():
+    """An overloaded service can drop a connection so abruptly that the HTTP library itself trips over it.
+    The router used to let that through without recording it, so the guardian never saw the failure."""
+
+    class Trips(httpx.AsyncBaseTransport):
+        async def handle_async_request(self, request):
+            raise AttributeError("'NoneType' object has no attribute 'getpeername'")
+
+    async def go():
+        upstream = httpx.AsyncClient(transport=Trips(), base_url="http://s")
+        collector = Collector()
+        router, _ = create_router_app({"v1": upstream}, collector, request_timeout_ms=50)
+        transport = httpx.ASGITransport(app=router, raise_app_exceptions=False)
+        async with httpx.AsyncClient(transport=transport, base_url="http://r") as c:
+            res = await c.get("/work")
+        await upstream.aclose()
+        return res.status_code, [s.status for s in collector.samples]
+
+    assert asyncio.run(go()) == (502, [502])
+
+
 def test_a_hung_release_is_rolled_back_over_real_http():
     scenario = dataclasses.replace(SCENARIOS["hung_release"], total_windows=16)
     result = asyncio.run(run_live(scenario, 42, time_scale=0.1, rps=100))

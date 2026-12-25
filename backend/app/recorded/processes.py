@@ -32,6 +32,9 @@ from .service import create_service
 
 BACKEND = Path(__file__).resolve().parents[2]
 START_TIMEOUT_S = 60.0
+# A server must keep an idle connection longer than its clients do (httpx: 5 s). Otherwise it can close one just
+# as a request is sent on it, and that shows up as a failure the service never had.
+KEEP_ALIVE_S = 60
 
 
 def client(url: str) -> httpx.AsyncClient:
@@ -126,7 +129,8 @@ def main() -> None:
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     listener.bind(("127.0.0.1", 0))
     print(listener.getsockname()[1], flush=True)
-    uvicorn.Server(uvicorn.Config(app, log_level="error", access_log=False)).run(sockets=[listener])
+    config = uvicorn.Config(app, log_level="error", access_log=False, timeout_keep_alive=KEEP_ALIVE_S)
+    uvicorn.Server(config).run(sockets=[listener])
 
 
 if __name__ == "__main__":
