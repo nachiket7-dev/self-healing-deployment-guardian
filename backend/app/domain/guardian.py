@@ -13,6 +13,7 @@ from typing import Literal
 
 from .anomaly import AnomalyScorer
 from .policy import Baseline, PolicyConfig, Verdict, Window, judge_window
+from .router import STABLE_VERSION
 from .state_machine import Event, IllegalTransition, State, apply
 
 
@@ -103,7 +104,12 @@ class Guardian:
                     self._on_breach(d, before)
                 else:
                     self._on_good(d)
-                self._verify_tick(d, good=not breach)
+                if self.state == State.VERIFYING and w.version != STABLE_VERSION:
+                    # Requests already on their way when the router switched. They say nothing about v1.
+                    d.reasons.append(f"Served by {w.version}, so it does not count towards recovery.")
+                    self._verify_tick(d, good=None)
+                else:
+                    self._verify_tick(d, good=not breach)
 
         d.state_after = self.state
         return d

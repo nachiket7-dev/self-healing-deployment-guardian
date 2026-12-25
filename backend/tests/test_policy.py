@@ -55,13 +55,15 @@ def test_baseline_uses_the_median_so_one_odd_window_cannot_skew_it():
     assert compute_baseline(windows).p95_ms == 115.0
 
 
-def run_codes(codes: str, baseline, cfg):
+def run_codes(codes: str, baseline, cfg, version: str = "v2"):
+    """Feed windows to a guardian. As with the real router, v1 serves them after a rollback."""
     g = Guardian(cfg, baseline)
     decisions = []
     for i, c in enumerate(codes):
-        d = g.observe(make_window(i, c))
+        d = g.observe(make_window(i, c, version))
         if d.action == "rollback":
-            g.confirm_rollback(d, "v1")
+            version = "v1"
+            g.confirm_rollback(d, version)
         decisions.append(d)
     return g, decisions
 
@@ -111,6 +113,16 @@ def test_one_spike_never_triggers_a_rollback(baseline, cfg):
 def test_recovery_is_verified_or_the_incident_stays_unresolved(after_rollback, final_state, baseline, cfg):
     g, _ = run_codes("BBB" + after_rollback, baseline, cfg)
     assert g.state == final_state
+
+
+def test_windows_still_served_by_v2_never_verify_a_recovery(baseline, cfg):
+    g, _ = run_codes("BBB", baseline, cfg)
+    late = [g.observe(make_window(i, "G", "v2")) for i in range(3, 6)]
+    assert g.state == State.VERIFYING
+    assert all("v2" in d.reasons[-1] and "recovery" in d.reasons[-1] for d in late)
+    for i in range(6, 9):
+        g.observe(make_window(i, "G", "v1"))
+    assert g.state == State.RESOLVED
 
 
 def events(decisions, kind):
