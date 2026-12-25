@@ -4,6 +4,7 @@ from __future__ import annotations
 
 SANDBOX_TARGETS: tuple[str, ...] = ("v1", "v2")
 STABLE_VERSION = "v1"  # the last good version: what a rollback goes back to
+RELEASE_VERSION = "v2"  # the new version the guardian watches
 
 
 class SafetyViolation(Exception):

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import replace
 
 import httpx
@@ -18,6 +18,7 @@ import httpx
 from ..domain.anomaly import AnomalyScorer
 from ..domain.guardian import Decision, Guardian
 from ..domain.policy import PolicyConfig, Window, compute_baseline
+from ..domain.router import RELEASE_VERSION, STABLE_VERSION
 from ..runner import RunResult, baseline_decision, default_scorer, finalize, run_events
 from ..sim.scenarios import Scenario
 from ..sim.virtual import WorldConfig
@@ -45,6 +46,43 @@ class NormalSpeedScorer:
 
     def score(self, window: Window, prev: Window | None) -> float | None:
         return self.scorer.score(self._normal(window), self._normal(prev))
+
+
+async def watch(
+    cfg: PolicyConfig,
+    total_windows: int,
+    release_window: int,
+    *,
+    t0: float,
+    prepare: Callable[[int], Awaitable[None]],
+    read: Callable[[int], Awaitable[Window]],
+    switch: Callable[[str], Awaitable[None]],
+    scorer: AnomalyScorer | NormalSpeedScorer | None = None,
+    act: bool = True,
+) -> AsyncIterator[tuple[Guardian | None, Decision]]:
+    """The loop every real-time run shares: release v2, judge each window as it closes, and switch back.
+
+    `t0` is when window 0 began. With `act=False` the guardian is ignored, to see what happens without it.
+    """
+    learned: list[Window] = []
+    guardian: Guardian | None = None
+    for idx in range(total_windows):
+        if idx == release_window:
+            await switch(RELEASE_VERSION)
+        await prepare(idx)
+        await asyncio.sleep(max(0.0, t0 + (idx + 1) * cfg.window_seconds - time.perf_counter()))
+        w = await read(idx)
+        if guardian is None:
+            d = baseline_decision(w)
+            learned.append(w)
+            if len(learned) == cfg.baseline_windows:
+                guardian = Guardian(cfg, compute_baseline(learned), scorer)
+        else:
+            d = guardian.observe(w)
+            if d.action == "rollback" and act:
+                await switch(STABLE_VERSION)
+                guardian.confirm_rollback(d, STABLE_VERSION)
+        yield guardian, d
 
 
 async def run_live(
@@ -96,30 +134,30 @@ async def run_live(
         )
 
     t0 = time.perf_counter()
-    active = "v1"
+    active = STABLE_VERSION
+
+    async def switch(version: str) -> None:
+        nonlocal active
+        resp = await admin.put("/admin/route", json={"version": version})
+        resp.raise_for_status()  # a 403 here would mean something tried to leave the sandbox
+        active = version
+
+    async def read(idx: int) -> Window:
+        return collector.close_window(idx, t0, cfg.window_seconds, active)
+
     try:
-        for idx in range(scenario.total_windows):
-            if idx == scenario.deploy_window:
-                resp = await admin.put("/admin/route", json={"version": "v2"})
-                resp.raise_for_status()
-                active = "v2"
-            await apply_faults(idx)
-            await asyncio.sleep(max(0.0, t0 + (idx + 1) * cfg.window_seconds - time.perf_counter()))
-            w = collector.close_window(idx, t0, cfg.window_seconds, active)
-            if idx < cfg.baseline_windows:
-                decisions.append(baseline_decision(w))
-                if idx == cfg.baseline_windows - 1:
-                    baseline = compute_baseline([d.window for d in decisions])
-                    guardian = Guardian(cfg, baseline, scorer)
-            else:
-                assert guardian is not None
-                d = guardian.observe(w)
-                if d.action == "rollback":
-                    resp = await admin.put("/admin/route", json={"version": "v1"})
-                    resp.raise_for_status()  # a 403 here would mean something tried to leave the sandbox
-                    active = "v1"
-                    guardian.confirm_rollback(d, "v1")
-                decisions.append(d)
+        async for watcher, decision in watch(
+            cfg,
+            scenario.total_windows,
+            scenario.deploy_window,
+            t0=t0,
+            prepare=apply_faults,
+            read=read,
+            switch=switch,
+            scorer=scorer,
+        ):
+            guardian = watcher
+            decisions.append(decision)
             if on_window:
                 on_window(so_far())
     finally:

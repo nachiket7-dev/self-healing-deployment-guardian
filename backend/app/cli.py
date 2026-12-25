@@ -6,6 +6,8 @@ python -m app.cli evaluate --seeds 20        # N-seed table: detection delay, re
 python -m app.cli evaluate --check           # the same, and fail if any run ended wrong (used in CI)
 python -m app.cli results                    # write docs/RESULTS.md and the README table from real runs
 python -m app.cli live --scenario hard_fault # the same scenario over real HTTP, saved when it ends
+python -m app.cli record overload            # record a real service in its own processes (about 2 minutes)
+python -m app.cli replay recordings/overload.csv # feed a recording to the guardian, window by window
 """
 
 from __future__ import annotations
@@ -13,12 +15,16 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
+from pathlib import Path
 
 from . import results as results_doc
 from .config import Settings
 from .db import Database
+from .domain.guardian import Decision
 from .domain.policy import PolicyConfig
 from .live.harness import run_live
+from .recorded.record import PLANS, record
+from .recorded.replay import RECORDINGS, BadRecording, describe, load, replay, save
 from .runner import evaluate_scenario, run_virtual
 from .schemas import MAX_SEED
 from .services import reset, save_run
@@ -84,6 +90,36 @@ def live(args: argparse.Namespace) -> None:
     )
 
 
+def _print_window(d: Decision) -> None:
+    w = d.window
+    print(
+        f"{w.index:>4}  {w.version}  {w.requests:>5} requests  {w.errors:>4} failed  p95 {w.p95_ms:>6.0f} ms"
+        f"  {d.verdict.status:<8} {d.state_after.value}{'  <- rollback' if d.action == 'rollback' else ''}"
+    )
+
+
+def record_service(args: argparse.Namespace) -> None:
+    for name in PLANS if args.name == "all" else [args.name]:
+        plan = PLANS[name]
+        print(f"\n{plan.title}: {plan.about}")
+        recording, _ = asyncio.run(record(plan, on_window=_print_window))
+        path = args.out / f"{name}.csv"
+        save(recording, path)
+        print(f"Saved {path}")
+
+
+def replay_file(args: argparse.Namespace) -> None:
+    try:
+        result = replay(load(args.file))
+    except (OSError, UnicodeDecodeError, BadRecording) as err:
+        sys.exit(f"Cannot replay it. {err}")
+    r = result.recording
+    print(f"{r.title}: {r.about}\nRecorded {r.made}. {len(r.windows)} windows of {r.window_seconds:g} s.\n")
+    for d in result.run.decisions:
+        _print_window(d)
+    print("\n" + "\n".join(describe(result)))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="app.cli")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -104,6 +140,13 @@ def main() -> None:
     p.add_argument("--time-scale", type=float, default=0.2, help="0.2 makes a 5 s window last 1 s")
     p.add_argument("--rps", type=float, default=100.0)
     p.set_defaults(func=live)
+    p = sub.add_parser("record", help="record a release of the real service to a CSV file")
+    p.add_argument("name", choices=[*PLANS, "all"])
+    p.add_argument("--out", type=Path, default=RECORDINGS, help="folder for the file")
+    p.set_defaults(func=record_service)
+    p = sub.add_parser("replay", help="feed a recording to the guardian")
+    p.add_argument("file", type=Path)
+    p.set_defaults(func=replay_file)
     args = parser.parse_args()
     args.func(args)
 
