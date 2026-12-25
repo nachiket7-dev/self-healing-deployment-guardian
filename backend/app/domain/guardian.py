@@ -131,7 +131,13 @@ class Guardian:
             if before in (State.HEALTHY, State.RESOLVED):
                 self._event(d, "suspect", "Breach seen, watching", " ".join(d.verdict.reasons))
             reason = self._sustained()
-            if reason and self._step(Event.SUSTAINED_BREACH, d):
+            if reason and d.window.version == STABLE_VERSION:
+                if self._step(Event.NO_SAFE_TARGET, d):
+                    reason += f" {STABLE_VERSION} was already serving, so there is nothing to roll back to."
+                    d.reasons.append(reason)
+                    label = f"{STABLE_VERSION} is failing and nothing is safer, needs a person"
+                    self._event(d, "unresolved", label, reason)
+            elif reason and self._step(Event.SUSTAINED_BREACH, d):
                 d.action = "rollback"
                 d.reasons.append(reason)
                 self._event(d, "rollback_decided", "Sustained breach, rolling back", reason)

@@ -32,6 +32,11 @@ def test_the_only_way_into_verifying_is_a_completed_rollback():
     assert into == {(State.ROLLBACK, Event.ROLLED_BACK)}
 
 
+def test_the_only_ways_to_unresolved_are_a_failed_recovery_and_nowhere_safe_to_go():
+    into = {pair for pair, nxt in TRANSITIONS.items() if nxt == State.UNRESOLVED}
+    assert into == {(State.VERIFYING, Event.VERIFY_TIMEOUT), (State.SUSPECT, Event.NO_SAFE_TARGET)}
+
+
 def test_the_only_way_to_resolved_is_verification():
     into = {pair for pair, nxt in TRANSITIONS.items() if nxt == State.RESOLVED and pair[0] != State.RESOLVED}
     assert into == {(State.VERIFYING, Event.VERIFIED)}

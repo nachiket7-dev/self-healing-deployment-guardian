@@ -164,6 +164,21 @@ def test_breaches_from_a_closed_incident_do_not_count_towards_the_next_one(basel
     assert g.state == State.SUSPECT and decisions[-1].action == "none"  # one bad window is only a suspect
 
 
+@pytest.mark.parametrize("codes", ["BBB", "BBGBBGB"])
+def test_a_failing_v1_is_handed_to_a_person_not_rolled_back_to_itself(codes, baseline, cfg):
+    g, decisions = run_codes(codes, baseline, cfg, version="v1")
+    assert g.state == State.UNRESOLVED
+    assert all(d.action == "none" for d in decisions)
+    assert not events(decisions, "rollback_decided") and not events(decisions, "rolled_back")
+    [(_, event)] = events(decisions, "unresolved")
+    assert "needs a person" in event.label
+
+
+def test_v1_failing_after_a_resolved_incident_is_handed_to_a_person(baseline, cfg):
+    g, decisions = run_codes("BBB" + "GGG" + "BBB", baseline, cfg)
+    assert g.state == State.UNRESOLVED and sum(d.action == "rollback" for d in decisions) == 1
+
+
 def test_the_reason_says_which_rule_was_met(baseline, cfg):
     in_a_row = events(run_codes("BBB", baseline, cfg)[1], "rollback_decided")[0][1]
     on_and_off = events(run_codes("BBGBBGB", baseline, cfg)[1], "rollback_decided")[0][1]

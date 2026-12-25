@@ -1,8 +1,8 @@
 """The incident state machine, as an explicit transition table.
 
 Every (state, event) pair that is allowed is listed. Anything else is rejected, not guessed.
-`UNRESOLVED` is an addition to the original plan: it makes "recovery was not verified" a real,
-testable end state instead of an absence.
+`UNRESOLVED` is an addition to the original plan: it makes "recovery was not verified" and "there was
+nothing safe to roll back to" a real, testable end state instead of an absence.
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ class Event(StrEnum):
     BREACH = "breach"  # a window breached a threshold
     GOOD = "good"  # a window was healthy
     SUSTAINED_BREACH = "sustained_breach"  # N breaching windows in a row, or too many of the last few
+    NO_SAFE_TARGET = "no_safe_target"  # sustained breach, but the stable version is the one failing
     CLEARED = "cleared"  # K good windows in a row while suspect
     ROLLED_BACK = "rolled_back"  # the router was switched back to the stable version
     VERIFIED = "verified"  # M good windows in a row after rollback
@@ -35,6 +36,7 @@ TRANSITIONS: dict[tuple[State, Event], State] = {
     (State.SUSPECT, Event.BREACH): State.SUSPECT,
     (State.SUSPECT, Event.GOOD): State.SUSPECT,
     (State.SUSPECT, Event.SUSTAINED_BREACH): State.ROLLBACK,
+    (State.SUSPECT, Event.NO_SAFE_TARGET): State.UNRESOLVED,  # nothing to roll back to
     (State.SUSPECT, Event.CLEARED): State.HEALTHY,
     (State.ROLLBACK, Event.ROLLED_BACK): State.VERIFYING,
     (State.VERIFYING, Event.BREACH): State.VERIFYING,
