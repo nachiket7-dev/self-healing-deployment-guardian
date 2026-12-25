@@ -68,6 +68,26 @@ describe("an unresolved incident is never shown as success", () => {
     expect(text).toMatch(/not verified/i);
     expect(text).not.toMatch(/recovery was verified \d/i);
   });
+  it("a run that ended mid-recovery says so, and does not claim nothing happened", () => {
+    const run = runs.hard_fault;
+    const text = describeRun({ ...run, outcome: "open", summary: { ...run.summary, outcome: "open", rolled_back: true, time_to_recovery_s: null } });
+    expect(text).toMatch(/ended before recovery was verified/i);
+    expect(text).not.toMatch(/took no action|recovery was verified \d/i);
+  });
+  it("a run that ended while watching a breach has no result yet", () => {
+    const run = runs.transient_spike;
+    const text = describeRun({ ...run, outcome: "open", summary: { ...run.summary, outcome: "open", rolled_back: false } });
+    expect(text).toMatch(/still watching a breach/i);
+    expect(text).not.toMatch(/took no action/i);
+  });
+  it("when v1 itself fails, the summary does not claim a switch back to v1", () => {
+    const run = runs.fault_in_both_versions;
+    const incidents = [{ ...run.incidents[0], rolled_back: false }];
+    const text = describeRun({ ...run, incidents });
+    expect(text).toMatch(/v1 was already serving/i);
+    expect(text).toMatch(/needs a person/i);
+    expect(text).not.toMatch(/went back to v1/i);
+  });
   it("the summary of a resolved run states the measured times", () => {
     expect(describeRun(runs.hard_fault)).toMatch(/confirmed after 15 s/);
   });
