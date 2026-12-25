@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { SeriesChart, type Marker } from "@/components/charts/SeriesChart";
 import { StateStrip } from "@/components/charts/StateStrip";
 import { Timeline } from "@/components/domain/Timeline";
-import { OutcomeBadge, StateBadge } from "@/components/ui/Badge";
+import { RunBadge, StateBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DataState } from "@/components/ui/DataState";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -12,23 +12,25 @@ import { Panel } from "@/components/ui/Panel";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { Stat, StatRow } from "@/components/ui/Stat";
 import { Table, TD, TH } from "@/components/ui/Table";
-import { DISAGREEMENT_LABEL, formatMs, formatPercent, formatSeconds, windowState } from "@/lib/format";
+import { DISAGREEMENT_LABEL, formatMs, formatPercent, formatSeconds, formatSpeed, windowState } from "@/lib/format";
 import { describeRun } from "@/lib/describe";
 import { useRun } from "@/lib/hooks";
-import type { RunDetail } from "@/lib/types";
+import type { RunDetail, WindowRow } from "@/lib/types";
 
 function RunView({ run }: { run: RunDetail }) {
+  const running = run.status === "running";
   const last = run.windows.length - 1;
-  const [upTo, setUpTo] = useState(last);
+  const [picked, setPicked] = useState<number | null>(null); // null follows the run to its latest window
+  const upTo = running || picked === null ? last : picked;
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     if (!playing) return;
     const timer = setInterval(() => {
-      setUpTo((u) => {
-        if (u >= last) {
+      setPicked((u) => {
+        if (u === null || u >= last) {
           setPlaying(false);
-          return u;
+          return null;
         }
         return u + 1;
       });
@@ -51,7 +53,11 @@ function RunView({ run }: { run: RunDetail }) {
   const scored = run.windows.some((w) => w.anomaly_score !== null);
   const highAnomaly = run.windows.filter((w) => (w.anomaly_score ?? 0) >= cfg.anomaly_high).map((w) => w.idx);
   const disagreements = run.windows.filter((w) => w.idx <= upTo && w.disagreement);
-  const latencyLimit = Math.max(cfg.latency_multiple * run.baseline.p95_ms, cfg.latency_floor_ms);
+  const latencyLimit = run.baseline && Math.max(cfg.latency_multiple * run.baseline.p95_ms, cfg.latency_floor_ms);
+  /** One value per window of the whole run, so a live chart fills in from the left instead of stretching. */
+  const series = (value: (w: WindowRow) => number | null) => Array.from({ length: Math.max(run.total_windows, run.windows.length) }, (_, i) => (run.windows[i] ? value(run.windows[i]) : null));
+  const spedUp = run.time_scale !== 1;
+  const normalSpeed = (seconds: number | null) => (spedUp && seconds !== null ? `. ${formatSeconds(seconds / run.time_scale)} at normal speed` : "");
 
   return (
     <>
@@ -64,8 +70,12 @@ function RunView({ run }: { run: RunDetail }) {
         title={run.title}
         description={run.description}
         actions={
-          <>
-            <Button onClick={() => { setUpTo(0); setPlaying(true); }} busy={playing}>
+          running ? (
+            <p className="text-sm text-muted">
+              Window <span className="num font-outlier text-ink-2">{run.windows.length}</span> of <span className="num font-outlier text-ink-2">{run.total_windows}</span>
+            </p>
+          ) : last > 0 && <>
+            <Button onClick={() => { setPicked(0); setPlaying(true); }} busy={playing}>
               Replay
             </Button>
             <label className="flex items-center gap-2 text-sm whitespace-nowrap text-muted max-sm:w-full">
@@ -75,7 +85,7 @@ function RunView({ run }: { run: RunDetail }) {
                 min={0}
                 max={last}
                 value={upTo}
-                onChange={(e) => { setPlaying(false); setUpTo(Number(e.target.value)); }}
+                onChange={(e) => { setPlaying(false); setPicked(Number(e.target.value)); }}
                 aria-valuetext={`Window ${upTo} of ${last}`}
                 className="w-40 accent-accent pointer-coarse:h-11 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
               />
@@ -84,33 +94,38 @@ function RunView({ run }: { run: RunDetail }) {
           </>
         }
       />
+      {spedUp && (
+        <p className="mb-5 max-w-[80ch] text-sm text-ink-2">
+          A live run at {formatSpeed(run.time_scale)} speed, over real HTTP. A {formatSeconds(cfg.window_seconds / run.time_scale)} window lasts {formatSeconds(cfg.window_seconds)} here, and every latency and limit is shrunk the same way.
+        </p>
+      )}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 space-y-6">
           <Panel>
             <div role="group" aria-label="Outcome" className="mb-5">
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="text-sm text-muted">Outcome</span>
-                <OutcomeBadge outcome={run.outcome} />
+                <RunBadge status={run.status} outcome={run.outcome} />
               </p>
-              <p className="mt-2 max-w-[70ch] text-ink-2">{describeRun(run)}</p>
+              <p role="status" className="mt-2 max-w-[70ch] text-ink-2">{describeRun(run)}</p>
             </div>
             <StatRow>
-              <Stat label="Detection delay" value={formatSeconds(run.summary.detection_delay_s)} tone="cool" note="Fault start to confirmed breach" />
-              <Stat label="Time to recovery" value={formatSeconds(run.summary.time_to_recovery_s)} tone="cool" note="Rollback to verified recovery" />
+              <Stat label="Detection delay" value={formatSeconds(run.summary.detection_delay_s)} tone="cool" note={`Fault start to confirmed breach${normalSpeed(run.summary.detection_delay_s)}`} />
+              <Stat label="Time to recovery" value={formatSeconds(run.summary.time_to_recovery_s)} tone="cool" note={`Rollback to verified recovery${normalSpeed(run.summary.time_to_recovery_s)}`} />
               <Stat label="Rolled back" value={run.summary.rolled_back ? "Yes" : "No"} />
             </StatRow>
           </Panel>
           <Panel title="State after each window" description="Which version served the window, and what the guardian decided.">
-            <StateStrip windows={run.windows} upTo={upTo} />
+            <StateStrip windows={run.windows} upTo={upTo} total={run.total_windows} />
           </Panel>
           <Panel title="Health signals" description="Dots mark windows that breached a threshold. The dashed line is the limit.">
-            <div className="space-y-4">
+            {run.windows.length === 0 ? <SkeletonRows rows={5} label="Waiting for the first window" /> : <div className="space-y-4">
               <SeriesChart
                 title="p95 latency by window"
                 yLabel="p95 latency"
-                values={run.windows.map((w) => (w.requests > 0 ? w.p95_ms : null))}
+                values={series((w) => (w.requests > 0 ? w.p95_ms : null))}
                 breaches={breaches}
-                limit={{ value: latencyLimit, label: `limit ${formatMs(latencyLimit)}` }}
+                limit={latencyLimit ? { value: latencyLimit, label: `limit ${formatMs(latencyLimit)}` } : undefined}
                 markers={markers}
                 format={formatMs}
                 upTo={upTo}
@@ -118,20 +133,20 @@ function RunView({ run }: { run: RunDetail }) {
               <SeriesChart
                 title="Error rate by window"
                 yLabel="Error rate"
-                values={run.windows.map((w) => (w.requests > 0 ? w.error_rate : null))}
+                values={series((w) => (w.requests > 0 ? w.error_rate : null))}
                 breaches={breaches}
                 limit={{ value: cfg.error_rate_limit, label: `limit ${formatPercent(cfg.error_rate_limit)}` }}
                 format={(v) => formatPercent(v)}
                 upTo={upTo}
               />
-            </div>
+            </div>}
           </Panel>
           <Panel title="Anomaly score (advisory)" description="An Isolation Forest trained on healthy windows. It is shown for comparison and never triggers an action.">
             {scored ? (
               <SeriesChart
                 title="Anomaly score by window"
                 yLabel="Anomaly score"
-                values={run.windows.map((w) => w.anomaly_score)}
+                values={series((w) => w.anomaly_score)}
                 breaches={highAnomaly}
                 limit={{ value: cfg.anomaly_high, label: `high from ${cfg.anomaly_high}` }}
                 format={(v) => v.toFixed(2)}
@@ -139,7 +154,7 @@ function RunView({ run }: { run: RunDetail }) {
                 upTo={upTo}
               />
             ) : (
-              <p className="text-ink-2">The anomaly score was switched off for this run. The thresholds decided on their own, as they always do.</p>
+              <p className="text-ink-2">{running ? "Scores start once the guardian has learned what normal looks like." : <>The anomaly score was switched off for this run. The thresholds decided on their own, as they always do.</>}</p>
             )}
             {scored && (
               <div className="mt-4">
@@ -167,8 +182,8 @@ function RunView({ run }: { run: RunDetail }) {
             <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-6 gap-y-2 text-sm">
               {(
                 [
-                  ["Baseline p95 latency", formatMs(run.baseline.p95_ms)],
-                  ["Latency limit", formatMs(latencyLimit)],
+                  ["Baseline p95 latency", run.baseline ? formatMs(run.baseline.p95_ms) : "learning"],
+                  ["Latency limit", latencyLimit ? formatMs(latencyLimit) : "learning"],
                   ["Error rate limit", formatPercent(cfg.error_rate_limit)],
                   ["No answer counts as an error after", formatMs(cfg.request_timeout_ms)],
                   ["Breaching windows in a row to roll back", String(cfg.breach_windows)],

@@ -38,13 +38,31 @@ interface Props<T> {
   children: (data: T) => ReactNode;
 }
 
+/** Shown over content that is still there, when refreshing it failed. */
+export function StaleNote({ error, onRetry }: { error: Error; onRetry?: () => void }) {
+  return (
+    <div role="alert" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-bad">
+      <p>This is the last version that loaded. {error.message}</p>
+      {onRetry && (
+        <Button variant="quiet" onClick={onRetry}>
+          Try again
+        </Button>
+      )}
+    </div>
+  );
+}
+
 /**
  * Every region that loads data has four states: loading, empty, error, full.
- * Wrap each fetch in this so none of them gets forgotten.
+ * Wrap each fetch in this so none of them gets forgotten. When a refresh fails, what was there stays.
  */
 export function DataState<T>({ query, skeleton, isEmpty, empty, children }: Props<T>) {
   if (query.isPending) return <>{skeleton ?? <SkeletonRows />}</>;
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => query.refetch()} />;
-  if (isEmpty?.(query.data) && empty) return <>{empty}</>;
-  return <>{children(query.data)}</>;
+  if (query.data === undefined) return <ErrorState error={query.error!} onRetry={() => query.refetch()} />;
+  return (
+    <>
+      {query.isError && <StaleNote error={query.error} onRetry={() => query.refetch()} />}
+      {isEmpty?.(query.data) && empty ? empty : children(query.data)}
+    </>
+  );
 }

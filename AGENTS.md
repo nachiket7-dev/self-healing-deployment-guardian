@@ -10,6 +10,8 @@ The intended scope, success measures and build order are in `docs/PROJECT_PLAN.m
 ## Layout
 - `backend/app/domain/` pure logic shared by every mode: `policy.py` (thresholds, `PolicyConfig`), `state_machine.py` (the transition table), `guardian.py` (window in, decision out), `router.py` (sandbox-only switch), `anomaly.py` (advisory score).
 - `backend/app/sim/` faults, scenarios and the virtual-time world. `backend/app/live/` the real HTTP services (demo service, router app, traffic, collector, harness).
+- `backend/app/live/jobs.py` starts live runs for the API, one at a time. The run itself happens in its own process (`worker.py`), because work in the API process would distort the latencies it measures.
+- `backend/app/migrations/` Alembic migrations, applied when the app starts. After changing `orm.py`: `alembic revision --autogenerate --rev-id 000N -m "what changed"`.
 - `backend/app/runner.py` runs a scenario and summarises it. `backend/app/api/` routes. `backend/tests/`.
 - `frontend/` React 18, Vite, TypeScript, Tailwind v4. `src/components/ui` primitives, `src/components/charts`, `src/components/domain`, `src/pages`, `src/lib` (API client, hooks, formatters, mocks).
 - `DESIGN.md` the locked design system. `docs/UI_BRIEFS.md` ready-made prompts for UI work.
@@ -34,7 +36,7 @@ npm run typecheck && npm test && npm run build
 npm run test:e2e                      # browser tests at 1280 and 375 px, mock mode, about 25 s (uses your Chrome)
 npm run screenshots                   # save every screen in docs/screenshots/all, and the README's pictures in docs/screenshots
 npm run slop                          # Hallmark design lint (run `bash ../scripts/setup-hallmark.sh --local` once)
-# after changing API shapes, refresh the mock data (from backend/):
+# after changing API shapes, refresh the mock data (from backend/, about a minute, or a few seconds with --keep-live):
 PYTHONPATH=. python ../scripts/export_mock_data.py
 ```
 

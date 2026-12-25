@@ -29,7 +29,7 @@ Done when: npm run typecheck, npm test and npm run slop pass; it works at 375px 
 
 ## Briefs
 
-### 1. Start a live run from the UI
+### 1. Start a live run from the UI (done)
 ```text
 Today live mode runs from the CLI (`python -m app.cli live`). Add a way to start it from the Scenarios page.
 Backend: POST /api/runs with mode "live" returns a run id immediately and runs in a background task;

@@ -2,6 +2,8 @@
 
 export type Outcome = "none" | "dismissed" | "resolved" | "unresolved" | "open";
 export type Verdict = "healthy" | "breach" | "no_data";
+/** A live run is "running" until it has a result. "failed" and "interrupted" runs never got one. */
+export type RunStatus = "running" | "finished" | "failed" | "interrupted";
 export type GuardState = "healthy" | "suspect" | "rollback" | "verifying" | "resolved" | "unresolved";
 
 export interface Scenario {
@@ -76,7 +78,12 @@ export interface Run {
   created_at: string;
   outcome: Outcome;
   expected_outcome: Outcome;
-  matches_expected: boolean;
+  /** null until the run has finished */
+  matches_expected: boolean | null;
+  status: RunStatus;
+  /** 0.2 means the clock and every latency were shrunk to a fifth, so a live run does not take minutes. */
+  time_scale: number;
+  error: string | null;
   summary: RunSummaryStats;
 }
 
@@ -100,10 +107,12 @@ export interface PolicyConfig {
 
 export interface RunDetail extends Run {
   description: string;
-  baseline: { p95_ms: number; error_rate: number };
+  /** null until the first windows have been measured */
+  baseline: { p95_ms: number; error_rate: number } | null;
   config: PolicyConfig;
   fault_start_window: number | null;
   deploy_window: number;
+  total_windows: number;
   windows: WindowRow[];
   events: TimelineEvent[];
   incidents: Incident[];
@@ -119,6 +128,9 @@ export interface IncidentItem {
   opened_t_s: number;
   closed_t_s: number | null;
   seed: number;
+  mode: Run["mode"];
+  time_scale: number;
+  status: RunStatus;
 }
 
 export interface Agg {

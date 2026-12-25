@@ -4,9 +4,9 @@ import { SeriesChart } from "@/components/charts/SeriesChart";
 import { StateStrip } from "@/components/charts/StateStrip";
 import { TradeoffChart } from "@/components/charts/TradeoffChart";
 import { Timeline } from "@/components/domain/Timeline";
-import { Badge, OutcomeBadge, StateBadge } from "@/components/ui/Badge";
+import { Badge, OutcomeBadge, RunBadge, StateBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { EmptyState, ErrorState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, StaleNote } from "@/components/ui/DataState";
 import { NumberField, SelectField, SettingField } from "@/components/ui/Field";
 import { FilterTabs } from "@/components/ui/FilterTabs";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -104,6 +104,7 @@ export function DesignSystemPage() {
           <div className="flex flex-wrap gap-2">
             {(["none", "dismissed", "resolved", "unresolved", "open"] as Outcome[]).map((o) => <OutcomeBadge key={o} outcome={o} />)}
             {(["healthy", "suspect", "rollback", "verifying", "resolved", "unresolved"] as GuardState[]).map((s) => <StateBadge key={s} state={s} />)}
+            {(["running", "failed", "interrupted"] as const).map((s) => <RunBadge key={s} status={s} outcome="none" />)}
             <Badge>Neutral</Badge>
           </div>
         </Section>
@@ -119,6 +120,8 @@ export function DesignSystemPage() {
 
         <Section title="State strip">
           <StateStrip windows={SAMPLE.windows} upTo={SAMPLE.windows.length - 1} />
+          <h3 className="mt-6 mb-2">While a live run is going</h3>
+          <StateStrip windows={SAMPLE.windows.slice(0, 12)} upTo={11} total={SAMPLE.total_windows} />
         </Section>
 
         <div className="grid gap-6 lg:grid-cols-2">
@@ -160,6 +163,8 @@ export function DesignSystemPage() {
             <div><h3 className="mb-2">Error</h3><ErrorState error={new Error("Cannot reach the backend. Start it with uvicorn.")} onRetry={() => undefined} /></div>
             <div><h3 className="mb-2">Full</h3><p className="text-ink-2">The real content, as on the Incidents page.</p></div>
           </div>
+          <h3 className="mt-6 mb-2">Full, but refreshing it failed</h3>
+          <StaleNote error={new Error("Cannot reach the backend. Start it with uvicorn.")} onRetry={() => undefined} />
         </Section>
       </div>
     </>

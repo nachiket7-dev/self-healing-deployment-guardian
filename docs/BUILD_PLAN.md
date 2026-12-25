@@ -1,6 +1,6 @@
 # Build plan: fixes first, then the remaining features
 
-**Status: phases 0 to 4 are done (25 December 2026). Phase 5 is next.**
+**Status: phases 0 to 5 are done (25 December 2026). Phase 6 is next.**
 
 This is the working order for finishing the project. It comes from a review that ran the app and tried the edge cases. `ROADMAP.md` still explains why each feature matters; where the order differs, follow this file. Tick a box only when its "Done when" is true.
 
@@ -78,12 +78,14 @@ Write a failing test first for each one, then the fix. New numbers go in `Policy
 
 ## Phase 5. Live runs from the browser
 
-- [ ] **5.1** Add Alembic migrations, because this phase is the first to change the database tables.
-- [ ] **5.2** Start a live run in the background, save each window as it arrives, allow one at a time, and mark runs cut off by a restart as interrupted.
-- [ ] **5.3** A "Run live" button, with the strip and charts filling in as windows arrive.
-- [ ] **5.4** Show the advisory anomaly score in live mode, and label the sped-up clock (a live run reports 3 s where the simulator reports 15 s).
+- [x] **5.1** Add Alembic migrations, because this phase is the first to change the database tables.
+- [x] **5.2** Start a live run in the background, save each window as it arrives, allow one at a time, and mark runs cut off by a restart as interrupted.
+- [x] **5.3** A "Run live" button, with the strip and charts filling in as windows arrive.
+- [x] **5.4** Show the advisory anomaly score in live mode, and label the sped-up clock (a live run reports 3 s where the simulator reports 15 s).
 
 **Done when:** a hard fault can be watched from start to verified recovery without the terminal.
+
+**Result:** A live run starts from the Scenarios page and fills in once a second. It runs in its own process, because sharing one with the API made a healthy release look five times slower while an evaluation ran beside it. Stopping the backend halfway leaves the run marked as interrupted, with the windows it had measured. Live recovery takes a window longer than simulated (20 s against 15 s at normal speed): requests already on their way to v2 finish in the first window after the rollback, and that window does not count.
 
 ## Phase 6. Test it on data the simulator did not make
 

@@ -3,7 +3,7 @@ import { expect, type Page } from "@playwright/test";
 /** Run a scenario from the Scenarios page and wait for its run page. Mock runs live in memory, so never reload. */
 export async function runScenario(page: Page, title: string) {
   await page.goto("/");
-  await page.getByRole("row", { name: new RegExp(`^${title}`) }).getByRole("button", { name: "Run" }).click();
+  await page.getByRole("row", { name: new RegExp(`^${title}`) }).getByRole("button", { name: "Run", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 }
 

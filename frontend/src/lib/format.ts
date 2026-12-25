@@ -1,4 +1,4 @@
-import type { Agg, GuardState, Outcome, WindowRow } from "./types";
+import type { Agg, GuardState, Outcome, Run, RunStatus, WindowRow } from "./types";
 
 const dateTime = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" });
 
@@ -10,7 +10,7 @@ export function formatDateTime(iso: string): string {
 
 export const formatPercent = (p: number | null | undefined, digits = 0) => (p === null || p === undefined ? "n/a" : `${(p * 100).toFixed(digits)}%`);
 export const formatMs = (ms: number) => `${Math.round(ms)} ms`;
-export const formatSeconds = (s: number | null | undefined) => (s === null || s === undefined ? "n/a" : `${Number.isInteger(s) ? s : s.toFixed(1)} s`);
+export const formatSeconds = (s: number | null | undefined) => (s === null || s === undefined ? "n/a" : `${Number(s.toFixed(1))} s`);
 
 /** "15.0 ± 0.0 s", or "n/a" when no run produced a value. */
 export function formatAgg(a: Agg): string {
@@ -24,6 +24,17 @@ export const OUTCOME_LABEL: Record<Outcome, string> = {
   unresolved: "Unresolved, needs a person",
   open: "Still open",
 };
+
+export const STATUS_LABEL: Record<Exclude<RunStatus, "finished">, string> = {
+  running: "Running",
+  failed: "Failed, no result",
+  interrupted: "Interrupted, no result",
+};
+
+/** "5x" for a run whose clock was shrunk to a fifth. */
+export const formatSpeed = (timeScale: number) => `${Number((1 / timeScale).toFixed(1))}x`;
+/** How a run was made. The speed matters: 3 s in a live run at 5x is 15 s in a simulated one. */
+export const modeLabel = (r: Pick<Run, "mode" | "time_scale">) => (r.time_scale === 1 ? r.mode : `${r.mode} at ${formatSpeed(r.time_scale)} speed`);
 
 export const STATE_LABEL: Record<GuardState, string> = {
   healthy: "Healthy",

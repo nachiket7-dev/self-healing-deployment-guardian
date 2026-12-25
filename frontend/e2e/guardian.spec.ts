@@ -77,7 +77,7 @@ test("Run buttons and outcomes are in view without scrolling sideways", async ({
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(width);
   };
-  for (const button of await page.getByRole("button", { name: "Run", exact: true }).all()) await inside(button);
+  for (const button of await page.getByRole("button", { name: /^Run( live)?$/ }).all()) await inside(button);
   await inside(page.getByRole("row").filter({ has: page.getByRole("link", { name: "Healthy release" }) }).getByText("No incident"));
 });
 
@@ -95,6 +95,47 @@ test("each page has one primary button", async ({ page }) => {
     await page.goto(path);
     await expect(page.locator("main button.bg-accent")).toHaveCount(1);
   }
+});
+
+test("a live run is watched from start to verified recovery, without a reload", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("row", { name: /^Hard fault/ }).getByRole("button", { name: "Run live" }).click();
+  const outcome = page.getByRole("group", { name: "Outcome" });
+  await expect(outcome).toContainText("Running");
+  await expect(outcome).not.toContainText("Resolved");
+  await expect(page.getByRole("button", { name: "Replay" })).toHaveCount(0);
+  await expect(page.getByText("A live run at 5x speed")).toBeVisible();
+  const cells = page.getByRole("list", { name: "State after each window" }).getByRole("listitem");
+  await expect(cells).toHaveCount(30); // drawn from the start, and filled in as windows arrive
+  await expect(cells.filter({ hasText: "Not reached yet" })).not.toHaveCount(0);
+  expect(await sidewaysScroll(page)).toBe(0);
+
+  await openPage(page, "Scenarios"); // only one at a time, and a way back to it
+  await expect(page.getByRole("row", { name: /^Hard fault/ }).first().getByRole("button", { name: "Run live" })).toBeDisabled();
+  await page.getByRole("link", { name: "Watch it" }).click();
+
+  await expect(outcome).toContainText("Resolved", { timeout: 15_000 });
+  await expect(page.getByText("Recovery verified, incident resolved")).toBeVisible();
+  await expect(page.getByText("15 s at normal speed")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Replay" })).toBeEnabled();
+  await expect(cells.filter({ hasText: "Not reached yet" })).toHaveCount(0);
+  expect(await overlappingText(page)).toEqual([]);
+  expect(await clippedChartText(page)).toEqual([]);
+  await openPage(page, "Scenarios");
+  await expect(page.getByRole("row").filter({ has: page.getByRole("link", { name: "Hard fault" }) })).toContainText("live at 5x speed");
+});
+
+test("the page is readable all the way through a live run", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("row", { name: /^Fault in both versions/ }).getByRole("button", { name: "Run live" }).click();
+  const outcome = page.getByRole("group", { name: "Outcome" });
+  for (let i = 0; i < 20 && !(await outcome.innerText()).includes("Unresolved"); i++) {
+    expect(await overlappingText(page)).toEqual([]);
+    expect(await clippedChartText(page)).toEqual([]);
+    expect(await sidewaysScroll(page)).toBe(0);
+    await page.waitForTimeout(400);
+  }
+  await expect(outcome).toContainText("Unresolved, needs a person");
 });
 
 test("the seed box can be cleared and retyped, and refuses a bad seed", async ({ page }) => {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import { OutcomeBadge } from "@/components/ui/Badge";
+import { RunBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DataState, EmptyState } from "@/components/ui/DataState";
 import { NumberField } from "@/components/ui/Field";
@@ -9,9 +9,10 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { Table, TD, TH } from "@/components/ui/Table";
-import { OUTCOME_LABEL, formatDateTime, formatSeconds } from "@/lib/format";
+import { OUTCOME_LABEL, formatDateTime, formatSeconds, modeLabel } from "@/lib/format";
 import { useRunScenario, useRuns, useScenarios } from "@/lib/hooks";
 import { MAX_SEED, parseSeed } from "@/lib/seed";
+import type { Run } from "@/lib/types";
 import { useUrlState } from "@/lib/useUrlState";
 
 export function ScenariosPage() {
@@ -24,6 +25,12 @@ export function ScenariosPage() {
   const seedText = draft ?? urlSeed;
   const seed = parseSeed(seedText);
   const [runningAll, setRunningAll] = useState(false);
+  const live = runs.data?.find((r) => r.status === "running");
+
+  const starting = (scenario: string, mode: Run["mode"]) => run.isPending && !runningAll && run.variables?.scenario === scenario && (run.variables.mode ?? "virtual") === mode;
+  function start(scenario: string, mode: Run["mode"]) {
+    if (seed !== null) run.mutate({ scenario, seed, mode }, { onSuccess: (r) => navigate(`/runs/${r.id}`) });
+  }
 
   function changeSeed(text: string) {
     const valid = parseSeed(text) !== null;
@@ -65,8 +72,15 @@ export function ScenariosPage() {
           {run.error.message}
         </p>
       )}
+      <p role="status" className="mb-4 max-w-[80ch] text-sm text-muted empty:hidden">
+        {live && (
+          <>
+            {live.title} is running live now, and only one can run at a time. <Link to={`/runs/${live.id}`} className="text-ink underline underline-offset-4">Watch it</Link>
+          </>
+        )}
+      </p>
       <div className="space-y-6">
-        <Panel>
+        <Panel title="All scenarios" description="Run simulates the whole incident at once. Run live sends real HTTP requests for about half a minute, and you watch it happen.">
           <DataState query={scenarios} skeleton={<SkeletonRows rows={6} label="Loading scenarios" />}>
             {(list) => (
               <Table caption="Scenarios and the outcome the guardian should reach">
@@ -87,14 +101,15 @@ export function ScenariosPage() {
                         <span className="mt-0.5 block text-sm text-muted">{s.description}</span>
                       </TD>
                       <TD label="What should happen" className="text-ink-2">{OUTCOME_LABEL[s.expected_outcome]}</TD>
-                      <TD className="text-right">
-                        <Button
-                          busy={run.isPending && run.variables?.scenario === s.name}
-                          disabled={seed === null}
-                          onClick={() => seed !== null && run.mutate({ scenario: s.name, seed }, { onSuccess: (r) => navigate(`/runs/${r.id}`) })}
-                        >
-                          Run
-                        </Button>
+                      <TD>
+                        <span className="flex gap-2 sm:justify-end">
+                          <Button busy={starting(s.name, "virtual")} disabled={seed === null} onClick={() => start(s.name, "virtual")}>
+                            Run
+                          </Button>
+                          <Button busy={starting(s.name, "live")} disabled={seed === null || !!live} onClick={() => start(s.name, "live")}>
+                            Run live
+                          </Button>
+                        </span>
                       </TD>
                     </tr>
                   ))}
@@ -130,13 +145,13 @@ export function ScenariosPage() {
                           {r.title}
                         </Link>{" "}
                         <span className="num font-outlier text-muted">
-                          seed {r.seed}, {r.mode}
+                          seed {r.seed}, {modeLabel(r)}
                         </span>
                       </TD>
                       <TD label="Outcome">
-                        <OutcomeBadge outcome={r.outcome} />
+                        <RunBadge status={r.status} outcome={r.outcome} />
                       </TD>
-                      <TD label="As expected" className={r.matches_expected ? "text-ok" : "text-bad"}>{r.matches_expected ? "Yes" : "No"}</TD>
+                      <TD label="As expected" className={r.matches_expected === null ? "text-muted" : r.matches_expected ? "text-ok" : "text-bad"}>{r.status === "running" ? "Not yet" : r.matches_expected === null ? "No result" : r.matches_expected ? "Yes" : "No"}</TD>
                       <TD label="Detection delay" className="num text-right font-outlier">{formatSeconds(r.summary.detection_delay_s)}</TD>
                       <TD label="Time to recovery" className="num text-right font-outlier">{formatSeconds(r.summary.time_to_recovery_s)}</TD>
                       <TD label="Saved" className="num font-outlier text-ink-2">{formatDateTime(r.created_at)}</TD>

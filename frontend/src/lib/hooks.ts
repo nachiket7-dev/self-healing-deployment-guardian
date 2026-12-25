@@ -2,18 +2,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "./api";
 import { runTuning, type Settings } from "./tuning";
-import type { Tunable } from "./types";
+import type { Run, Tunable } from "./types";
 
 export const useScenarios = () => useQuery({ queryKey: ["scenarios"], queryFn: api.scenarios });
 export const useConfig = () => useQuery({ queryKey: ["config"], queryFn: api.config });
-export const useRuns = () => useQuery({ queryKey: ["runs"], queryFn: api.runs });
-export const useRun = (id: number) => useQuery({ queryKey: ["run", id], queryFn: () => api.run(id) });
+/** Both keep reading while a live run is going, and stop by themselves when it ends. */
+export const useRuns = () => useQuery({ queryKey: ["runs"], queryFn: api.runs, refetchInterval: (q) => (q.state.data?.some((r) => r.status === "running") ? 2000 : false) });
+export const useRun = (id: number) => useQuery({ queryKey: ["run", id], queryFn: () => api.run(id), refetchInterval: (q) => (q.state.data?.status === "running" ? 1000 : false) });
 export const useIncidents = () => useQuery({ queryKey: ["incidents"], queryFn: api.incidents });
 
 export function useRunScenario() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ scenario, seed }: { scenario: string; seed?: number }) => api.runScenario(scenario, seed),
+    mutationFn: ({ scenario, seed, mode }: { scenario: string; seed?: number; mode?: Run["mode"] }) => api.runScenario(scenario, seed, mode),
     onSuccess: () => qc.invalidateQueries(),
   });
 }

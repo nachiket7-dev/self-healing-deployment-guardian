@@ -20,6 +20,8 @@ export function errorDetail(detail: unknown): string {
   return detail.map((d: { loc: (string | number)[]; msg: string }) => `${d.loc.at(-1)}: ${d.msg}`).join(". ");
 }
 
+const UNREACHABLE = "Cannot reach the backend. Start it with `uvicorn app.main:app --reload` in backend/.";
+
 async function request<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
   if (USE_MOCKS) return mockRequest<T>(method, path, body);
   let res: Response;
@@ -30,8 +32,9 @@ async function request<T>(method: "GET" | "POST", path: string, body?: unknown):
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError(0, "Cannot reach the backend. Start it with `uvicorn app.main:app --reload` in backend/.");
+    throw new ApiError(0, UNREACHABLE);
   }
+  if (res.status === 502 || res.status === 504) throw new ApiError(res.status, UNREACHABLE); // the dev server answered for it
   if (!res.ok) {
     let detail = res.statusText;
     try {
@@ -51,7 +54,8 @@ export const api = {
   config: () => request<PolicyConfig>("GET", "/config"),
   runs: () => request<Run[]>("GET", "/runs"),
   run: (id: number) => request<RunDetail>("GET", `/runs/${id}`),
-  runScenario: (scenario: string, seed = 42) => request<RunDetail>("POST", "/runs", { scenario, seed }),
+  /** A simulated run comes back finished. A live run comes back at once, still running: read it again to follow it. */
+  runScenario: (scenario: string, seed = 42, mode: Run["mode"] = "virtual") => request<RunDetail>("POST", "/runs", { scenario, seed, mode }),
   incidents: () => request<IncidentItem[]>("GET", "/incidents"),
   tunable: () => request<Tunable[]>("GET", "/config/tunable"),
   /** With `config`, the same table for other policy settings. It leaves out the anomaly score, which no setting changes. */

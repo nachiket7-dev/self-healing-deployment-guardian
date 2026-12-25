@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { Table, TD, TH } from "@/components/ui/Table";
-import { formatSeconds } from "@/lib/format";
+import { formatSeconds, modeLabel } from "@/lib/format";
 import { useIncidents } from "@/lib/hooks";
 
 export function IncidentsPage() {
@@ -39,7 +39,7 @@ export function IncidentsPage() {
                       <Link to={`/runs/${i.run_id}`} className="text-ink">
                         {i.title}, incident {i.number}
                       </Link>{" "}
-                      <span className="num font-outlier text-muted">run {i.run_id}</span>
+                      <span className="num font-outlier text-muted">run {i.run_id}{i.mode === "live" && `, ${modeLabel(i)}`}</span>
                     </TD>
                     <TD label="Outcome">
                       <OutcomeBadge outcome={i.outcome} />

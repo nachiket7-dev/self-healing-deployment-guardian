@@ -1,8 +1,33 @@
 import { formatSeconds } from "./format";
 import type { RunDetail } from "./types";
 
+/** What the guardian is doing right now, for a run that is still going. */
+export function describeProgress(run: RunDetail): string {
+  const last = run.windows.at(-1);
+  if (!last) return "Starting v1, v2 and the router.";
+  if (!run.baseline) return "Learning what normal looks like from v1.";
+  const cfg = run.config;
+  switch (last.state_after) {
+    case "suspect":
+      return `A window breached. Watching: ${cfg.breach_windows} in a row, or ${cfg.flap_breaches} of the last ${cfg.flap_span}, roll it back.`;
+    case "rollback":
+    case "verifying":
+      return `Traffic is back on v1. Waiting for ${cfg.verify_windows} healthy windows in a row before calling it recovered.`;
+    case "resolved":
+      return "Recovery was verified. The run goes on to its last window.";
+    case "unresolved":
+      return "Recovery was not verified in time, so this needs a person. The run goes on to its last window.";
+    default:
+      return last.version === "v1" ? "v1 is serving and healthy. v2 is released next." : `${last.version} is serving and healthy.`;
+  }
+}
+
 /** One plain-language summary of how a run ended. Never claims a recovery that was not verified. */
 export function describeRun(run: RunDetail): string {
+  if (run.status === "running") return describeProgress(run);
+  const kept = run.windows.length === 0 ? "It stopped before the first window." : `The ${run.windows.length} windows before that are kept.`;
+  if (run.status === "interrupted") return `The backend stopped while this run was going, so there is no result. ${kept}`;
+  if (run.status === "failed") return `The live run broke down, so there is no result. ${kept} ${run.error ?? ""}`.trim();
   const s = run.summary;
   const fault = s.fault_start_s === null ? "" : `The fault began at ${formatSeconds(s.fault_start_s)} (ground truth, known only to the simulator). `;
   if (s.outcome === "resolved")

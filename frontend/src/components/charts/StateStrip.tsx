@@ -13,7 +13,8 @@ const CELL: Record<GuardState, string> = {
 const ORDER: GuardState[] = ["healthy", "suspect", "rollback", "verifying", "resolved", "unresolved"];
 
 /** One cell per window: which version served it, and what the guardian did. On phones the version is named only where it changes. */
-export function StateStrip({ windows, upTo }: { windows: WindowRow[]; upTo: number }) {
+export function StateStrip({ windows, upTo, total = windows.length }: { windows: WindowRow[]; upTo: number; /** Cells to draw, for a run with windows still to come. */ total?: number }) {
+  const toCome = Array.from({ length: Math.max(0, total - windows.length) }, (_, i) => windows.length + i);
   return (
     <div>
       <ol className="m-0 flex list-none gap-0.5 p-0" aria-label="State after each window">
@@ -29,6 +30,13 @@ export function StateStrip({ windows, upTo }: { windows: WindowRow[]; upTo: numb
             </li>
           );
         })}
+        {toCome.map((idx) => (
+          <li key={idx} className="min-w-0 flex-1" title={`Window ${idx}: not reached yet`}>
+            <div className="h-4" />
+            <div className="mt-0.5 h-6 rounded-[3px] bg-paper-3" />
+            <span className="visually-hidden">Not reached yet</span>
+          </li>
+        ))}
       </ol>
       <ul className="m-0 mt-3 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm text-ink-2">
         {ORDER.map((s) => (
