@@ -1,0 +1,39 @@
+# Stage 0 trials
+
+Two small experiments that decide whether the plan in [docs/VISION_PLAN.md](../docs/VISION_PLAN.md) can stand on free services. The code here is for finding out, not for keeping. Results are saved next to each script, good or bad.
+
+| Trial | Question | Passes when |
+|---|---|---|
+| `render/` | Is Render's free plan fast and steady enough for real releases? | Live within 3 minutes in at least 4 of 5 tries; no false alarm in 10 minutes with the same version twice; a broken version is caught and traffic goes back; a version that never starts leaves the old one serving |
+| `ai/` | Is a free AI worth having? | At least as many of ten made-up cases right as the simple rules, at most one innocent release blamed, every answer under 30 seconds |
+
+The cases, the rules, the question put to the AI and the pass marks were written before the AI answered anything. The rules get 8 of 10. For the AI the first answer to each case counts; two more only show whether it says the same again.
+
+## Rehearse on your own computer, no account needed
+
+```bash
+backend/.venv/bin/python trials/render/fake_render.py broken   # also: deploys, never, same
+backend/.venv/bin/python trials/ai/run.py rules
+```
+
+`fake_render.py` stands in for Render. It shows that the scripts work, and nothing about Render's speed.
+
+## Set up the real thing, about 15 minutes
+
+No step needs a payment card. If a page insists on one, stop there. Never put a key in the repository or a chat.
+
+1. **Key file.** Run `python3 trials/keys.py`. It makes `.env`, which git ignores, and tells you what is still missing.
+2. **Render key.** Make a free account at [render.com](https://render.com). Under Account settings, choose **Create API key**, press **Clear all**, then allow only two things: *Services: Read* and *Run deployments: Run*. Leave the page open, because the key is shown once.
+3. **Render services.** Open [this link](https://render.com/deploy?repo=https://github.com/nachiket7-dev/self-healing-deployment-guardian). It lists three free services from [render.yaml](../render.yaml) and asks for two values: `GUARDIAN_KEY`, copied from `.env`, and `RENDER_API_KEY`, the key from step 2.
+4. **Address.** Copy the address of `guardian-trial` into `.env` as `GUARDIAN_URL`.
+5. **Cloudflare.** Make a free account at [cloudflare.com](https://dash.cloudflare.com/sign-up/workers-and-pages). On the Workers AI page choose **Use REST API**, then **Create a Workers AI API Token**. Copy the token and the account ID into `.env`.
+
+## Run
+
+```bash
+backend/.venv/bin/python trials/ai/run.py ai
+backend/.venv/bin/python trials/render/run.py asleep           # after 20 quiet minutes
+backend/.venv/bin/python trials/render/run.py broken never deploys same
+```
+
+Afterwards, delete the API key and suspend the three services if stage 1 does not start soon.

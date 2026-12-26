@@ -1,0 +1,44 @@
+# Builds the images for the Render trial and keeps them in GitHub's container registry.
+name: trial images
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [trials/render/slot/**, trials/render/guardian/**, .github/workflows/trial-images.yml]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      REGISTRY: ghcr.io/${{ github.repository_owner }}
+      SOURCE: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: The tiny app, once for each version
+        run: |
+          for version in good-1 good-2 broken never-starts; do
+            docker build --label "$SOURCE" --build-arg VERSION=$version -t "$REGISTRY/guardian-trial-slot:$version" trials/render/slot
+          done
+      - name: The trial guardian
+        run: docker build --label "$SOURCE" -f trials/render/guardian/Dockerfile -t "$REGISTRY/guardian-trial:latest" .
+      - name: Check that each image does what it should
+        run: |
+          docker run -d --name good -p 8001:10000 "$REGISTRY/guardian-trial-slot:good-1"
+          docker run -d --name guardian -p 8002:10000 -e GUARDIAN_KEY=x -e RENDER_API_KEY=x "$REGISTRY/guardian-trial:latest"
+          sleep 5
+          curl -fsS localhost:8001/health
+          curl -fsS localhost:8002/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8002/status)" = 401
+          ! docker run --rm "$REGISTRY/guardian-trial-slot:never-starts"
+      - run: |
+          docker push --all-tags "$REGISTRY/guardian-trial-slot"
+          docker push "$REGISTRY/guardian-trial:latest"

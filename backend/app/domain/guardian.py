@@ -9,12 +9,14 @@ from __future__ import annotations
 
 from collections import deque
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
-from .anomaly import AnomalyScorer
 from .policy import Baseline, PolicyConfig, Verdict, Window, judge_window
 from .router import STABLE_VERSION
 from .state_machine import Event, IllegalTransition, State, apply
+
+if TYPE_CHECKING:  # the guardian must work, and start fast, where scikit-learn is not installed
+    from .anomaly import AnomalyScorer
 
 
 @dataclass(frozen=True)

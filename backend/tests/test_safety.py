@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import subprocess
+import sys
 
 import httpx
 import pytest
@@ -83,3 +85,10 @@ def test_no_text_claims_a_root_cause():
         r = run_virtual(scenario, 1)
         texts = [e.label + " " + e.reason for e in r.events] + [x for d in r.decisions for x in d.reasons]
         assert not any("root cause" in t.lower() for t in texts)
+
+
+def test_the_guardian_starts_without_the_anomaly_library():
+    """Rule 2: it must work with no scorer present. On a small server the library is not even installed."""
+    code = "import sys, app.domain.guardian, app.domain.router; print('sklearn' in sys.modules, 'numpy' in sys.modules)"
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
+    assert out.split() == ["False", "False"]

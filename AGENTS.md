@@ -5,7 +5,7 @@ Instructions for coding agents (Claude Code, Codex, Cursor, Antigravity, OpenCod
 ## What this is
 A guardian for a sandbox deployment. A demo service runs as a stable v1 and a faulty v2 behind a router. Seeded traffic produces windows of telemetry, a fixed-threshold health policy judges each window, a state machine decides, and on a sustained breach the router is switched back to v1 and recovery is verified before the incident is called resolved. An Isolation Forest anomaly score is shown beside the thresholds and is **advisory only**.
 
-The intended scope, success measures and build order are in `docs/PROJECT_PLAN.md`. Read it before starting a feature, and update its "Status" section when you finish one. `docs/ROADMAP.md` lists what to build next and in what order; tick items off there too. `docs/DIRECTIONS.md` is the wider menu of possible directions, with where each would go in the code. `docs/UI_POLISH.md` is the plan and prompts for UI polish.
+The intended scope, success measures and build order are in `docs/PROJECT_PLAN.md`. Read it before starting a feature, and update its "Status" section when you finish one. `docs/ROADMAP.md` lists what to build next and in what order; tick items off there too. `docs/DIRECTIONS.md` is the wider menu of possible directions, with where each would go in the code. `docs/UI_POLISH.md` is the plan and prompts for UI polish. `docs/VISION_PLAN.md` is the next big step, stage by stage: real releases on a public site, with an AI helper.
 
 ## Layout
 - `backend/app/domain/` pure logic shared by every mode: `policy.py` (thresholds, `PolicyConfig`), `state_machine.py` (the transition table), `guardian.py` (window in, decision out), `router.py` (sandbox-only switch), `anomaly.py` (advisory score).
@@ -13,7 +13,8 @@ The intended scope, success measures and build order are in `docs/PROJECT_PLAN.m
 - `backend/app/live/jobs.py` starts live runs for the API, one at a time. The run itself happens in its own process (`worker.py`), because work in the API process would distort the latencies it measures.
 - `backend/app/recorded/` a small service that does real work (`service.py`), run with the router in separate processes (`processes.py`), recorded to CSV (`record.py`), replayed to the guardian (`replay.py`) and reported (`report.py`). The files are in `backend/recordings/`. Do not edit a recording or change a plan in `record.py` to improve a result.
 - `backend/app/migrations/` Alembic migrations, applied when the app starts. After changing `orm.py`: `alembic revision --autogenerate --rev-id 000N -m "what changed"`.
-- `backend/app/runner.py` runs a scenario and summarises it. `backend/app/api/` routes. `backend/tests/`.
+- `backend/app/runner.py` runs a scenario and summarises it. `backend/app/api/` routes; `security.py` there refuses a change asked for by another website, on every route. `backend/tests/`.
+- `trials/` the Stage 0 experiments of `docs/VISION_PLAN.md`: is Render fast enough, is a free AI worth having. Not part of the app.
 - `frontend/` React 18, Vite, TypeScript, Tailwind v4. `src/components/ui` primitives, `src/components/charts`, `src/components/domain`, `src/pages`, `src/lib` (API client, hooks, formatters, mocks).
 - `DESIGN.md` the locked design system. `docs/UI_BRIEFS.md` ready-made prompts for UI work.
 

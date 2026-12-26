@@ -1,0 +1,35 @@
+# The three free services of the trial in docs/VISION_PLAN.md, stage 0. Render reads this file when you open
+# https://render.com/deploy?repo=https://github.com/nachiket7-dev/self-healing-deployment-guardian
+# The region cannot be changed after the services exist.
+services:
+  - type: web
+    name: guardian-trial
+    runtime: image
+    image:
+      url: ghcr.io/nachiket7-dev/guardian-trial:latest
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - key: GUARDIAN_KEY # the value from your .env file
+        sync: false
+      - key: RENDER_API_KEY # may read services, and start and cancel deploys; nothing else
+        sync: false
+
+  - type: web
+    name: guardian-slot-a
+    runtime: image
+    image:
+      url: ghcr.io/nachiket7-dev/guardian-trial-slot:good-1
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+
+  - type: web
+    name: guardian-slot-b
+    runtime: image
+    image:
+      url: ghcr.io/nachiket7-dev/guardian-trial-slot:good-1
+    plan: free
+    region: singapore
+    healthCheckPath: /health

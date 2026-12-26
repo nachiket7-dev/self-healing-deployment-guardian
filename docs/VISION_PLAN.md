@@ -1,0 +1,149 @@
+# Vision plan: from a simulated demo to a public release helper you talk to
+
+Status: **approved, Stage 0 in progress.** Written 26 December 2026. The safety fix is done. The two trials in `trials/` are written and rehearsed against stand-ins, and have not run on Render or Cloudflare yet. Limits and prices come from each provider's own pages on that date, unless marked as an estimate.
+
+## What it will be
+
+You open a public web page, choose a release of an app and press **New release**. The guardian really deploys it beside the version that is running, sends both the same test requests and compares them. If the new version goes bad, it sends traffic back to the old one and checks that the old one is well. An AI helper explains in plain words what probably went wrong, shows the evidence, answers your questions and suggests what to do next. You decide with a button.
+
+| Who | Does | May never |
+|---|---|---|
+| **Guardian** (fixed rules, exists today) | Judges, switches back, checks recovery | Call something resolved without checking |
+| **Helper** (AI, new) | Explains with evidence, answers questions, suggests one action | Act, or say "resolved" |
+| **You** | Start a release, keep it, answer suggestions | |
+
+### What is different about it
+Fixed rules decide. The AI must point to recorded evidence, and code checks the figures it quotes. The project publishes how often a free AI was right about faults whose true cause is known, next to simple rules with no AI.
+
+Do not write "first" or "only". Vercel, AWS and Datadog sell helpers that ask before acting, and at least two small projects combine similar parts. In one of them (ai-sre-agent) simple rules first beat the AI, 33 of 37 against 28; after fixes the AI averaged 35.3.
+
+## Where everything runs
+
+| Part | Runs on | Free limit |
+|---|---|---|
+| Web pages | GitHub Pages | Never sleeps. 100 GB of traffic a month |
+| Guardian: rules, router, API (Python, exists) | Render, free service 1 | 512 MB memory, a tenth of a processor |
+| The app, slot A | Render, free service 2 | Same |
+| The app, slot B | Render, free service 3 | Same |
+| Release images | Built by GitHub Actions, kept in GitHub's container registry | Free for a public repository |
+| AI | Cloudflare Workers AI | 10,000 units a day. Estimate: 17 to 28 questions |
+| Release history (from Stage 2) | Neon Postgres | 1 GB, does not expire |
+
+One slot holds the version that is serving, the other takes the new release. Visitors reach the app through the guardian's router, so switching back means changing one setting in the guardian, not waiting for another deploy.
+
+**Rule: no payment card is ever added anywhere.** Without a card these services stop at their limits instead of charging. If the AI has run out, simple rules give the explanation and the page says so.
+
+## Who can deploy what
+
+- **Visitors:** only releases prepared in this repository. One visitor runs a release at a time, and others watch it live.
+- **The owner:** own apps, after signing in (Stage 6).
+- **Strangers' own code:** no. It invites abuse, and Render's rules do not allow providing its service to third parties. Letting people connect their own Render account is a later idea, not part of this plan.
+
+## The screens
+
+1. **Your apps.** One sentence per app. Whatever needs you comes first. No number tiles.
+2. **One app.** What is serving, a New release button, past releases.
+3. **Release room.** At the top: the state in one sentence, the traffic picture, and the one open question. Below: a thread of Guardian, Helper and You. Evidence opens under the sentence it supports. The text box asks questions; it never acts.
+
+The page opens at once with a recorded real release, labelled as recorded. The guardian is woken only when someone presses **Try it live**.
+
+Today's pages stay as they are until Stage 3, then move to a **Lab** area as the test bench. The design system stays locked.
+
+## How a release goes
+
+1. **The plan.** The guardian writes what it will do, and the helper says what changed in the code. One yes covers deploying, switching, and switching back if it goes bad.
+2. **Deploy and first try.** Render starts the new version in the free slot. It must report healthy, say that it is the version we asked for, and answer each listed request once. If not, nobody was ever sent to it.
+3. **Watch.** Traffic moves to the new version. The old one keeps running, and both get the same test requests, about four a second each. Questions asked meanwhile are answered by code from what was recorded.
+4. **Bad:** after 3 bad checks in a row, or 5 of the last 10, it switches back without asking. Three good checks in a row from the old version mean recovered.
+5. **Both versions bad:** it still switches back, because that is harmless and shows what is going on. If the old version stays bad, it says "Unresolved, needs a person" and that the release is probably not to blame.
+6. **Good:** it asks whether to keep the new version. If nobody answers in time, it goes back to the old one and says so, because the next visitor needs the slot.
+7. **Afterwards** the helper explains, and may suggest one of: release again with one setting restored, release the same version again, keep the old version, or have a person look.
+
+Switching back needs no question because it is urgent, was agreed in step 1, and can be undone. It changes which version answers. **It does not bring back data**, so only apps that store nothing are supported.
+
+If Render restarts the guardian during a watch, it sends traffic to the old version, marks the release "interrupted", and never reports it as a success.
+
+A yes works once, and only while the facts it was given on are unchanged.
+
+## What free costs us
+
+- **Waiting.** Render services sleep after 15 minutes without visitors and take about a minute to wake. A deploy probably takes minutes. The recorded release fills that time.
+- **Hours.** 750 a month, shared by three services: about 250 hours with all awake. If a visit keeps them awake for 20 minutes, that is about 25 separate visits a day (estimate). No tricks to keep them awake.
+- **Traffic.** 5 GB a month on Render, and unusually heavy traffic can get a free service suspended. So test requests stay few and small.
+- **Less exact timing.** With a tenth of a processor, small slowdowns are hard to measure. Errors and crashes are easy. Both versions are measured by the same process at the same time, so noise hits both.
+- **Forgetting.** Files saved on Render are lost when a service sleeps. Until Stage 2 adds a database, past live releases are not kept.
+- **AI is often wrong.** On harder published tests, small models got roughly 20 to 45% right. So code gathers and ranks the evidence first and fills in the figures, and "not sure" is a normal answer.
+- **No crowd of users.** Test requests stand in for them and are labelled.
+- The guardian cannot see a wrong answer sent with a success code. Code can check the figures in an explanation, but not the word "because".
+- **Free plans change.** Everything about Render sits behind one small file, so another host can replace it. If all else ends, the guardian also runs inside the browser on a simulated app: tested, with the same decisions as normal Python in 180 of 180 runs.
+
+## Safety
+
+The guardian will be on the public internet, so this comes before opening it.
+
+- **Closed until Stage 3.** Every call that changes something needs a secret key until then.
+- **Little power.** The guardian's Render key may only start deploys and read status and logs. It cannot create or delete services. The guardian accepts only its two slots and only images from this repository.
+- **Secrets** live in Render's settings and in an ignored local file. Never in the repository, the web page or a chat.
+- **Limits for visitors:** one release at a time, a time limit for each, a limit per visitor and per day for releases and for questions.
+- **Requests from other websites are refused.** Reset and the old live-run calls are switched off on the public server.
+- **The AI** sees only this app's evidence, with passwords and keys removed first. Text in logs and code is data, never instructions. Tests try to trick the helper through them.
+- The two slots have public addresses of their own, so nothing private may ever run in them.
+
+## Known problems to fix on the way
+
+Reproduced on 26 December 2026:
+- ~~`POST /api/reset` obeys a request from any website.~~ Fixed in Stage 0: no call that changes something does.
+- A release that answers everything with 404 is judged healthy.
+- A fast app going from 20 ms to 300 ms is judged healthy, because of the fixed 400 ms floor.
+- An app that always had 6% errors is rolled back for having 6% errors.
+- The router forwards only `GET /work`, and one window mixes both versions.
+- The advisory score loads scikit-learn at start-up: 196 MB and about 1 s of processor time, against 105 MB and 0.3 s without it (measured on the Mac). On Render it should load only when needed.
+
+New limits are set per app, so today's published results stay the same.
+
+## Stages
+
+Every stage ends with all checks green and a stop for approval.
+
+### Stage 0. Safety fix and two trials (nothing new on screen)
+- [x] **Safety fix.** Close the reset hole.
+- [ ] **Render trial.** A tiny test app in two slots and a small script in place of the guardian. Measure the time to wake, the time from click to live, and the time to switch back. To pass:
+  - a new release is live within 3 minutes in at least 4 of 5 tries;
+  - the same version in both slots gives no false alarm in 10 minutes;
+  - a broken version is caught and traffic goes back;
+  - a version that never starts leaves the old one serving.
+- [ ] **AI trial.** Ten hand-made cases, six faults and four innocent releases: the Cloudflare model against 40 lines of rules. To pass: at least as many right as the rules, at most one innocent release blamed, under 30 s each. Also measure how many explanations a day really fit. Ten cases only show whether it is worth going on, not how good it is.
+
+If Render is too slow or noisy, the sample app moves to Cloudflare Workers, which splits traffic between versions itself, and the guardian stays on Render. If the AI does not match the rules, the rules name the suspect and the AI explains it and answers questions. The rest of the plan stays the same.
+
+### Stage 1. The first full story, online but locked
+A small bookshop app with one good and one broken release. You press New release, watch Render deploy it, see it go bad and switch back, read the AI's explanation and ask it questions, all in the release room at a real web address. Only someone with the key can start a release.
+
+### Stage 2. A watch you can trust
+Each version and each route measured separately, keep or not, a release that never starts, the guardian restarted in the middle of a watch, saved history, and the known problems above.
+
+### Stage 3. Open to everyone. *You could stop here and have something complete.*
+Visitor limits, one at a time with others watching, the recorded release on arrival, and several kinds of broken release to pick from. Afterwards the visitor sees the truth beside what the helper said. New README and a 60 to 90 second video.
+
+### Stage 4. Suggest, ask, act. *Second good stopping point.*
+Suggestions with buttons, single-use approvals, a record of who decided what, explanations dropped when their evidence does not hold, and tests with hidden instructions in logs.
+
+### Stage 5. Measure the helper (the largest stage)
+Cases with known causes, including innocent releases, recorded once and replayed for ever. The helper against the rules, against no evidence, and against the code change alone. Time three cases first, then choose 24 or 40; the daily AI limit means this runs over several days. With 24, never claim that it beats the rules. The pass mark is written down before measuring, and the result is published either way.
+
+### Stage 6. Your own apps
+Owner sign-in, one of your own projects that has a Dockerfile and stores nothing, one small open-source app of the same kind, and a few people who try it. Write down what broke.
+
+## Not included
+
+Databases, migrations and stored files inside the deployed app, apps without a Dockerfile, Docker Compose apps, private repositories, accounts and teams, strangers' code, Kubernetes, Terraform, moving people over in steps.
+
+Nothing needs to be installed on the Mac: GitHub builds the images and the AI runs online.
+
+## Changes to the rules in AGENTS.md
+
+These are made in Stage 1, when real deploys arrive, not before.
+
+- Rule 3 "Sandbox only" becomes **"Own slots only"**: the guardian deploys only to the two slots in its settings and only images from this repository. `domain/router.py` stays the only code that changes the active version.
+- New: the helper proposes and never acts. One approval, one action. No public call changes anything without passing the limits. Too little evidence is not "healthy". No payment card.
+- Unchanged: thresholds decide, recovery is verified, no "root cause" wording, one policy file.

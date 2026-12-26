@@ -158,6 +158,8 @@ Every number the policy uses is in one place: `PolicyConfig`.
 | `GET /api/config/tunable` | The settings `config` accepts, with their defaults and limits |
 | `POST /api/reset` | Clear saved runs |
 
+Calls that change something are refused when they come from another website.
+
 ## Building the UI further with other coding tools
 
 The UI follows [Hallmark](https://github.com/Nutlope/hallmark), a design skill for AI coding assistants, and shares its design system with the CI/CD Intelligence Platform.
@@ -171,6 +173,7 @@ The UI follows [Hallmark](https://github.com/Nutlope/hallmark), a design skill f
 - `docs/PROJECT_PLAN.md` is the plan from the planning workbook, with a status section.
 - `docs/ROADMAP.md` lists what is left to make this a finished project, in priority order.
 - `docs/UI_POLISH.md` is the plan and prompts for taking the interface from clean to memorable (topology view, linked charts, light theme, screenshots).
+- `docs/VISION_PLAN.md` is the next step, not built yet: real releases on a public site, with an AI helper that explains and never acts.
 - `docs/DIRECTIONS.md` is the wider menu of directions the project could take, with where each would go in the code.
 
 ## Layout
