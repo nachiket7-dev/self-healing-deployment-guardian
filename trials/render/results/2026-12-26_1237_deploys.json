@@ -1,0 +1,130 @@
+{
+ "trial": "deploys",
+ "at": "2026-12-26 12:37 UTC",
+ "tries": [
+  {
+   "version": "good-1",
+   "live_s": 22.4,
+   "steps": [
+    [
+     3.4,
+     "update_in_progress"
+    ],
+    [
+     22.7,
+     "live"
+    ]
+   ],
+   "answers": {
+    "good-2": 15,
+    "good-1": 5
+   }
+  },
+  {
+   "version": "good-2",
+   "live_s": 18.2,
+   "steps": [
+    [
+     3.2,
+     "update_in_progress"
+    ],
+    [
+     18.5,
+     "live"
+    ]
+   ],
+   "answers": {
+    "good-1": 12,
+    "good-2": 5
+   }
+  },
+  {
+   "version": "good-1",
+   "live_s": 16.9,
+   "steps": [
+    [
+     3.1,
+     "update_in_progress"
+    ],
+    [
+     18.4,
+     "live"
+    ]
+   ],
+   "answers": {
+    "good-2": 11,
+    "good-1": 5
+   }
+  },
+  {
+   "version": "good-2",
+   "live_s": 17.5,
+   "steps": [
+    [
+     3.2,
+     "update_in_progress"
+    ],
+    [
+     19.0,
+     "live"
+    ]
+   ],
+   "answers": {
+    "good-1": 11,
+    "good-2": 5
+   }
+  },
+  {
+   "version": "good-1",
+   "live_s": 19.9,
+   "steps": [
+    [
+     3.6,
+     "update_in_progress"
+    ],
+    [
+     21.4,
+     "live"
+    ]
+   ],
+   "answers": {
+    "good-2": 13,
+    "good-1": 5
+   }
+  }
+ ],
+ "within_3_minutes": 5,
+ "pass": true,
+ "status": "done",
+ "peak_memory_mb": 53,
+ "log": [
+  [
+   0.6,
+   "slot a answered after 0.1 s: good-1"
+  ],
+  [
+   0.6,
+   "slot b answered after 0.0 s: good-2"
+  ],
+  [
+   27.4,
+   "slot b: good-1 live after 22.4 s"
+  ],
+  [
+   50.0,
+   "slot b: good-2 live after 18.2 s"
+  ],
+  [
+   71.5,
+   "slot b: good-1 live after 16.9 s"
+  ],
+  [
+   93.6,
+   "slot b: good-2 live after 17.5 s"
+  ],
+  [
+   118.1,
+   "slot b: good-1 live after 19.9 s"
+  ]
+ ]
+}

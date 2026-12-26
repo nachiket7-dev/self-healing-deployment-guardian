@@ -7,6 +7,8 @@ Two small experiments that decide whether the plan in [docs/VISION_PLAN.md](../d
 | `render/` | Is Render's free plan fast and steady enough for real releases? | Live within 3 minutes in at least 4 of 5 tries; no false alarm in 10 minutes with the same version twice; a broken version is caught and traffic goes back; a version that never starts leaves the old one serving |
 | `ai/` | Is a free AI worth having? | At least as many of ten made-up cases right as the simple rules, at most one innocent release blamed, every answer under 30 seconds |
 
+**Results, 26 December 2026.** Render passed all four tests. The AI matched the rules, 8 of 10 each, but its slowest answer took 36 seconds, so it failed. What follows from that is under "Results of Stage 0" in the plan.
+
 The cases, the rules, the question put to the AI and the pass marks were written before the AI answered anything. The rules get 8 of 10. For the AI the first answer to each case counts; two more only show whether it says the same again.
 
 ## Rehearse on your own computer, no account needed
@@ -32,7 +34,7 @@ No step needs a payment card. If a page insists on one, stop there. Never put a 
 
 ```bash
 backend/.venv/bin/python trials/ai/run.py ai
-backend/.venv/bin/python trials/render/run.py asleep           # after 20 quiet minutes
+backend/.venv/bin/python trials/render/run.py asleep           # after 20 minutes without any visit
 backend/.venv/bin/python trials/render/run.py broken never deploys same
 ```
 

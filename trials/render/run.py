@@ -1,6 +1,6 @@
 """Run the Render trials from a computer, show how they go and save what was measured.
 
-    backend/.venv/bin/python trials/render/run.py asleep      # how long waking up takes; leave the site alone for 20 min first
+    backend/.venv/bin/python trials/render/run.py asleep      # how long waking up takes; leave the three services alone for 20 min first
     backend/.venv/bin/python trials/render/run.py deploys     # five deploys, how long until each is live
     backend/.venv/bin/python trials/render/run.py broken      # a bad version is caught and traffic goes back
     backend/.venv/bin/python trials/render/run.py never       # a version that never starts leaves the old one serving
@@ -14,6 +14,7 @@ import json
 import os
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -22,6 +23,9 @@ import httpx
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from keys import read_keys  # noqa: E402
 
+SLOTS = os.getenv(
+    "TRIAL_SLOTS", "https://guardian-slot-a.onrender.com https://guardian-slot-b.onrender.com"
+).split()
 RESULTS = Path(os.getenv("TRIAL_RESULTS", Path(__file__).parent / "results"))
 
 
@@ -34,16 +38,37 @@ def save(name: str, data: dict) -> None:
     print(f"saved {path.relative_to(Path.cwd()) if path.is_relative_to(Path.cwd()) else path}")
 
 
+def wake(address: str) -> dict:
+    """Ask until the service itself answers. While one wakes up, Render answers 502 for it."""
+    t, replies = time.monotonic(), []
+    while (took := time.monotonic() - t) < 300:
+        try:
+            res = httpx.get(f"{address}/health", timeout=60)
+            replies.append(res.status_code)
+            if res.status_code == 200:
+                took, up = time.monotonic() - t, res.json()["up_s"]
+                # It only counts as waking up if the service started after we asked.
+                return {
+                    "service": address,
+                    "first_answer_s": round(took, 1),
+                    "was_asleep": up < took,
+                    "replies": replies,
+                }
+        except (httpx.HTTPError, ValueError, KeyError) as err:
+            replies.append(type(err).__name__)
+        time.sleep(1)
+    raise SystemExit(f"{address} did not answer within 5 minutes: {replies[-3:]}")
+
+
 def asleep(web: httpx.Client) -> dict:
-    """Time the first answer. It only counts as waking up if the service started after we asked."""
-    t = time.monotonic()
-    up = web.get("/health", timeout=300).raise_for_status().json()["up_s"]
-    took = time.monotonic() - t
-    return {"first_answer_s": round(took, 1), "was_asleep": up < took, "up_s": up}
+    """Wake all three at once, as a visitor would."""
+    addresses = [str(web.base_url).rstrip("/"), *SLOTS]
+    with ThreadPoolExecutor(len(addresses)) as pool:
+        return {"services": list(pool.map(wake, addresses))}
 
 
 def trial(web: httpx.Client, name: str) -> dict:
-    web.get("/health", timeout=300).raise_for_status()
+    asleep(web)  # a sleeping slot would look like one with no version in it
     boot = web.post(f"/start/{name}").raise_for_status().json()["boot"]
     shown, visits, misses, next_look = 0, [], 0, 0.0
     while True:

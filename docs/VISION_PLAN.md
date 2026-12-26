@@ -1,6 +1,6 @@
 # Vision plan: from a simulated demo to a public release helper you talk to
 
-Status: **approved, Stage 0 in progress.** Written 26 December 2026. The safety fix is done. The two trials in `trials/` are written and rehearsed against stand-ins, and have not run on Render or Cloudflare yet. Limits and prices come from each provider's own pages on that date, unless marked as an estimate.
+Status: **Stage 0 is finished, waiting for approval to start Stage 1.** Written 26 December 2026. Render passed its trial. The free AI narrowly failed its own on speed, so simple rules come first and the AI explains (see "Results of Stage 0"). Limits and prices come from each provider's own pages on that date, unless marked as an estimate.
 
 ## What it will be
 
@@ -26,7 +26,7 @@ Do not write "first" or "only". Vercel, AWS and Datadog sell helpers that ask be
 | The app, slot A | Render, free service 2 | Same |
 | The app, slot B | Render, free service 3 | Same |
 | Release images | Built by GitHub Actions, kept in GitHub's container registry | Free for a public repository |
-| AI | Cloudflare Workers AI | 10,000 units a day. Estimate: 17 to 28 questions |
+| AI | Cloudflare Workers AI | 10,000 units a day. About 360 questions the size of the trial's, fewer for longer ones |
 | Release history (from Stage 2) | Neon Postgres | 1 GB, does not expire |
 
 One slot holds the version that is serving, the other takes the new release. Visitors reach the app through the guardian's router, so switching back means changing one setting in the guardian, not waiting for another deploy.
@@ -67,10 +67,10 @@ A yes works once, and only while the facts it was given on are unchanged.
 
 ## What free costs us
 
-- **Waiting.** Render services sleep after 15 minutes without visitors and take about a minute to wake. A deploy probably takes minutes. The recorded release fills that time.
+- **Waiting.** Render services sleep after 15 minutes without visitors. In the trial they took about 18 seconds to wake and a deploy about 20. While a service wakes, Render answers 502 instead of holding the request, so the page says "waking up" and keeps asking. The recorded release fills that time.
 - **Hours.** 750 a month, shared by three services: about 250 hours with all awake. If a visit keeps them awake for 20 minutes, that is about 25 separate visits a day (estimate). No tricks to keep them awake.
 - **Traffic.** 5 GB a month on Render, and unusually heavy traffic can get a free service suspended. So test requests stay few and small.
-- **Less exact timing.** With a tenth of a processor, small slowdowns are hard to measure. Errors and crashes are easy. Both versions are measured by the same process at the same time, so noise hits both.
+- **Less exact timing.** With a tenth of a processor, small slowdowns may be hard to measure, although the trial was steadier than expected. Errors and crashes are easy. Both versions are measured by the same process at the same time, so noise hits both.
 - **Forgetting.** Files saved on Render are lost when a service sleeps. Until Stage 2 adds a database, past live releases are not kept.
 - **AI is often wrong.** On harder published tests, small models got roughly 20 to 45% right. So code gathers and ranks the evidence first and fills in the figures, and "not sure" is a normal answer.
 - **No crowd of users.** Test requests stand in for them and are labelled.
@@ -107,17 +107,44 @@ Every stage ends with all checks green and a stop for approval.
 
 ### Stage 0. Safety fix and two trials (nothing new on screen)
 - [x] **Safety fix.** Close the reset hole.
-- [ ] **Render trial.** A tiny test app in two slots and a small script in place of the guardian. Measure the time to wake, the time from click to live, and the time to switch back. To pass:
+- [x] **Render trial.** A tiny test app in two slots and a small script in place of the guardian. Measure the time to wake, the time from click to live, and the time to switch back. To pass:
   - a new release is live within 3 minutes in at least 4 of 5 tries;
   - the same version in both slots gives no false alarm in 10 minutes;
   - a broken version is caught and traffic goes back;
   - a version that never starts leaves the old one serving.
-- [ ] **AI trial.** Ten hand-made cases, six faults and four innocent releases: the Cloudflare model against 40 lines of rules. To pass: at least as many right as the rules, at most one innocent release blamed, under 30 s each. Also measure how many explanations a day really fit. Ten cases only show whether it is worth going on, not how good it is.
+- [x] **AI trial.** Ten hand-made cases, six faults and four innocent releases: the Cloudflare model against 40 lines of rules. To pass: at least as many right as the rules, at most one innocent release blamed, under 30 s each. Also measure how many explanations a day really fit. Ten cases only show whether it is worth going on, not how good it is.
 
-If Render is too slow or noisy, the sample app moves to Cloudflare Workers, which splits traffic between versions itself, and the guardian stays on Render. If the AI does not match the rules, the rules name the suspect and the AI explains it and answers questions. The rest of the plan stays the same.
+If Render had been too slow or noisy, the sample app would have moved to Cloudflare Workers, which splits traffic between versions itself. If the AI does not pass, the rules name the suspect and the AI explains it and answers questions. The rest of the plan stays the same.
+
+#### Results of Stage 0
+Measured on 26 December 2026. Every answer and every window is saved in `trials/ai/results/` and `trials/render/results/`.
+
+**Render: passed.**
+
+| Test | Needed | Got |
+|---|---|---|
+| New release live | Within 3 minutes, 4 of 5 tries | 17 to 22 s, 5 of 5 |
+| Same version twice, 10 minutes | No false alarm | 0 bad windows of 120, 0 failed requests of 6,200 |
+| Broken version (3 requests in 10 fail) | Caught, traffic goes back | Caught after 3 windows in a row, recovery verified 3 windows later |
+| Version that never starts | Old one keeps serving | All 12 checks answered by the old one |
+| Waking up | Only measured | 17 to 18 s for each of the three |
+
+The guardian used about 3% of a processor and 53 MB. This was one evening, in one region, with a very small app. Not checked: whether a newly deployed version is still there after its service has slept.
+
+**AI: narrowly failed, on speed.**
+
+| | Needed | AI | Rules |
+|---|---|---|---|
+| Right, of 10 | At least as many as the rules | 8 | 8 |
+| Innocent releases blamed, of 4 | At most 1 | 1 | 0 |
+| Slowest answer | Under 30 s | 36 s | |
+
+Half of the 30 answers came within 15 s, and 4 took more than 30 s. One was empty, because the model used up its answer length while thinking. Every reply that could be read pointed to evidence that exists. The AI blamed a release for one slow moment, three times out of three, where the rules did not. It also named the slow book list, which the rules could not.
+
+**So the rules come first.** They decide whether the release is to blame at all, and name the suspect when they can. The AI explains and answers questions. Where the rules say "not sure", it may name a suspect, shown as a guess. If it has not answered after 30 s, the page shows the rules' explanation. On these ten cases that would have been right 9 times, but it was thought of after seeing them, so it proves nothing until Stage 5 tries it on new ones.
 
 ### Stage 1. The first full story, online but locked
-A small bookshop app with one good and one broken release. You press New release, watch Render deploy it, see it go bad and switch back, read the AI's explanation and ask it questions, all in the release room at a real web address. Only someone with the key can start a release.
+A small bookshop app with one good and one broken release. You press New release, watch Render deploy it, see it go bad and switch back, read the AI's explanation and ask it questions, all in the release room at a real web address. Only someone with the key can start a release. The rules judge first and the AI explains, as decided above. The page shows when the services are waking up. Check early that a deployed version survives a sleep.
 
 ### Stage 2. A watch you can trust
 Each version and each route measured separately, keep or not, a release that never starts, the guardian restarted in the middle of a watch, saved history, and the known problems above.

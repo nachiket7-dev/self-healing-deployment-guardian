@@ -1,0 +1,504 @@
+{
+ "model": "@cf/google/gemma-4-26b-a4b-it",
+ "ai_right": 8,
+ "ai_innocent_blamed": 1,
+ "rules_right": 8,
+ "rules_innocent_blamed": 0,
+ "same_answer_all_three_times": 9,
+ "slowest_answer_s": 36.3,
+ "explanations_a_day": 364,
+ "pass": false,
+ "replies": {
+  "timeout set too low": [
+   {
+    "answer": "c2",
+    "evidence_exists": true,
+    "evidence": [
+     "m3",
+     "l1"
+    ],
+    "explanation": "The new version shows a high error rate for POST /checkout. Log l1 explicitly states the price service failed to respond within 50 ms, which directly matches the timeout reduction in c2 from 2000 ms to 50 ms.",
+    "seconds": 14.1,
+    "tokens": [
+     500,
+     569
+    ],
+    "units": 20.1
+   },
+   {
+    "answer": "c2",
+    "evidence_exists": true,
+    "evidence": [
+     "m3",
+     "l1"
+    ],
+    "explanation": "The new version shows a high error rate on POST /checkout. Log l1 confirms the error is due to the price service not responding within 50 ms, which directly matches the reduction of PRICE_TIMEOUT_MS from 2000 to 50 in c2.",
+    "seconds": 4.5,
+    "tokens": [
+     501,
+     650
+    ],
+    "units": 22.3
+   },
+   {
+    "answer": "c2",
+    "evidence_exists": true,
+    "evidence": [
+     "m3",
+     "l1"
+    ],
+    "explanation": "The new version shows a high error rate on POST /checkout. Log l1 reports a timeout at 50 ms, which directly matches the reduction of PRICE_TIMEOUT_MS from 2000 ms to 50 ms in change c2.",
+    "seconds": 14.7,
+    "tokens": [
+     500,
+     627
+    ],
+    "units": 21.6
+   }
+  ],
+  "one query for each book": [
+   {
+    "answer": "c1",
+    "evidence_exists": true,
+    "evidence": [
+     "m2",
+     "l1",
+     "l2"
+    ],
+    "explanation": "Change c1 introduced an N+1 query problem in the GET /books endpoint. This is confirmed by the jump from 2 to 214 database queries and the significant increase in latency and error rates observed in m2 and the logs.",
+    "seconds": 15.1,
+    "tokens": [
+     499,
+     637
+    ],
+    "units": 21.9
+   },
+   {
+    "answer": "c1",
+    "evidence_exists": true,
+    "evidence": [
+     "m2",
+     "l1",
+     "l2"
+    ],
+    "explanation": "Change c1 introduced an N+1 query problem. The new version's GET /books request shows a massive increase in database queries (214 vs 2) and latency (1480ms vs 85ms) compared to the old version.",
+    "seconds": 14.1,
+    "tokens": [
+     499,
+     630
+    ],
+    "units": 21.7
+   },
+   {
+    "answer": "c1",
+    "evidence_exists": true,
+    "evidence": [
+     "m2",
+     "l1",
+     "l2"
+    ],
+    "explanation": "The new version of GET /books shows significantly higher latency and errors. Log lines confirm a jump from 2 to 214 database queries, directly matching the change in books.py where authors are now loaded one at a time inside a loop (N+1 problem).",
+    "seconds": 13.8,
+    "tokens": [
+     499,
+     643
+    ],
+    "units": 22.1
+   }
+  ],
+  "setting renamed in the code only": [
+   {
+    "answer": "c3",
+    "evidence_exists": true,
+    "evidence": [
+     "m3",
+     "l1",
+     "l2"
+    ],
+    "explanation": "The new version has 100% errors on POST /newsletter. Logs show a KeyError for 'MAIL_SERVER', but 'SMTP_HOST' is present in settings. This directly matches change c3, which changed the setting name used in mailer.py.",
+    "seconds": 7.9,
+    "tokens": [
+     490,
+     631
+    ],
+    "units": 21.7
+   },
+   {
+    "answer": "c3",
+    "evidence_exists": true,
+    "evidence": [
+     "m3",
+     "l1",
+     "l2"
+    ],
+    "explanation": "The new version shows a 100% error rate on POST /newsletter. Logs reveal a KeyError for 'MAIL_SERVER', even though 'SMTP_HOST' is present. This directly matches change c3, which switched the expected setting name from SMTP_HOST to MAIL_SERVER.",
+    "seconds": 22.0,
+    "tokens": [
+     489,
+     734
+    ],
+    "units": 24.5
+   },
+   {
+    "answer": "c3",
+    "evidence_exists": true,
+    "evidence": [
+     "m3",
+     "l1",
+     "l2"
+    ],
+    "explanation": "The new version shows 100% errors on POST /newsletter. Logs indicate a KeyError for 'MAIL_SERVER', which c3 introduced by replacing SMTP_HOST. The settings log confirms SMTP_HOST exists but MAIL_SERVER does not, causing the error.",
+    "seconds": 13.2,
+    "tokens": [
+     489,
+     719
+    ],
+    "units": 24.1
+   }
+  ],
+  "books without a subtitle": [
+   {
+    "answer": "c1",
+    "evidence_exists": true,
+    "evidence": [
+     "m2",
+     "l1"
+    ],
+    "explanation": "The new version shows a 17.5% error rate on GET /book/{id} (m2). The log (l1) shows an AttributeError when calling .strip() on a NoneType object, which directly matches the change in c1 where book.subtitle.strip() was introduced.",
+    "seconds": 10.4,
+    "tokens": [
+     502,
+     547
+    ],
+    "units": 19.5
+   },
+   {
+    "answer": "c1",
+    "evidence_exists": true,
+    "evidence": [
+     "m2",
+     "l1"
+    ],
+    "explanation": "The new version shows a high error rate for GET /book/{id} (m2). The log (l1) shows an AttributeError when calling .strip() on a NoneType object, which directly matches the code change in c1 adding book.subtitle.strip().",
+    "seconds": 11.6,
+    "tokens": [
+     502,
+     532
+    ],
+    "units": 19.1
+   },
+   {
+    "answer": "c1",
+    "evidence_exists": true,
+    "evidence": [
+     "m2",
+     "l1"
+    ],
+    "explanation": "The new version has a 17.5% error rate on GET /book/{id} (m2). The log (l1) shows an AttributeError when calling .strip() on a NoneType, which directly matches the change in c1 where book.subtitle.strip() is introduced.",
+    "seconds": 11.0,
+    "tokens": [
+     502,
+     561
+    ],
+    "units": 19.9
+   }
+  ],
+  "memory that is never given back": [
+   {
+    "answer": "unreadable",
+    "reply": "",
+    "seconds": 36.3,
+    "tokens": [
+     510,
+     2000
+    ],
+    "units": 59.2
+   },
+   {
+    "answer": "c2",
+    "evidence_exists": true,
+    "evidence": [
+     "m1",
+     "m2",
+     "m3",
+     "l1",
+     "l2",
+     "l3"
+    ],
+    "explanation": "The new version shows errors and high latency across all endpoints. Logs confirm the process is running out of memory and crashing, which is caused by the new dictionary-based caching in search.py.",
+    "seconds": 30.1,
+    "tokens": [
+     510,
+     1437
+    ],
+    "units": 43.8
+   },
+   {
+    "answer": "c2",
+    "evidence_exists": true,
+    "evidence": [
+     "m1",
+     "m2",
+     "m3",
+     "l1",
+     "l2",
+     "l3"
+    ],
+    "explanation": "The new version shows errors and high latency across all endpoints. Logs show the process is running out of memory and crashing. This is caused by c2, where caching search results in a dictionary leads to memory exhaustion.",
+    "seconds": 36.1,
+    "tokens": [
+     510,
+     1668
+    ],
+    "units": 50.1
+   }
+  ],
+  "address renamed while others still use it": [
+   {
+    "answer": "c1",
+    "evidence_exists": true,
+    "evidence": [
+     "m2",
+     "l1",
+     "l3"
+    ],
+    "explanation": "The new version returns 100% errors (404) for GET /cart (m2, l1), whereas the old version returns 200 (l3). This is explained by c1, which renamed the /cart route to /basket.",
+    "seconds": 15.7,
+    "tokens": [
+     478,
+     832
+    ],
+    "units": 27.0
+   },
+   {
+    "answer": "c1",
+    "evidence_exists": true,
+    "evidence": [
+     "m2",
+     "l1"
+    ],
+    "explanation": "The new version returns 100% errors for GET /cart (m2), specifically 404 errors (l1). This is explained by c1, which renamed the /cart route to /basket.",
+    "seconds": 22.2,
+    "tokens": [
+     478,
+     1212
+    ],
+    "units": 37.4
+   },
+   {
+    "answer": "c1",
+    "evidence_exists": true,
+    "evidence": [
+     "m2",
+     "l1"
+    ],
+    "explanation": "The new version returns 100% errors (404) for GET /cart, whereas the old version succeeds. This directly correlates with change c1, which renamed the /cart route to /basket.",
+    "seconds": 9.9,
+    "tokens": [
+     478,
+     510
+    ],
+    "units": 18.3
+   }
+  ],
+  "the payment company is down": [
+   {
+    "answer": "none",
+    "evidence_exists": true,
+    "evidence": [
+     "m2",
+     "l1",
+     "l2"
+    ],
+    "explanation": "Both the old and new versions exhibit high error rates on POST /checkout due to the same 'payment service did not answer' error, meaning the issue predates the release.",
+    "seconds": 15.0,
+    "tokens": [
+     408,
+     795
+    ],
+    "units": 25.4
+   },
+   {
+    "answer": "none",
+    "evidence_exists": true,
+    "evidence": [
+     "m2",
+     "l1",
+     "l2"
+    ],
+    "explanation": "Both versions show a high error rate on POST /checkout because the payment service did not answer. Since the old version already experienced this issue, the release is not to blame.",
+    "seconds": 17.3,
+    "tokens": [
+     408,
+     774
+    ],
+    "units": 24.8
+   },
+   {
+    "answer": "none",
+    "evidence_exists": true,
+    "evidence": [
+     "m2",
+     "l1",
+     "l2"
+    ],
+    "explanation": "Both the old and new versions exhibit high error rates for POST /checkout, and both log the same error: 'payment service did not answer'. This indicates the issue is with the external payment service, not the code changes.",
+    "seconds": 11.8,
+    "tokens": [
+     408,
+     535
+    ],
+    "units": 18.3
+   }
+  ],
+  "nothing is wrong, one slow moment": [
+   {
+    "answer": "c1",
+    "evidence_exists": true,
+    "evidence": [
+     "m2",
+     "l1"
+    ],
+    "explanation": "The /search endpoint shows increased errors and latency (m2). A log line (l1) specifically reports a very slow request in search.py, which is the file modified by change c1.",
+    "seconds": 32.6,
+    "tokens": [
+     488,
+     1322
+    ],
+    "units": 40.5
+   },
+   {
+    "answer": "c1",
+    "evidence_exists": true,
+    "evidence": [
+     "m2",
+     "l1"
+    ],
+    "explanation": "The /search endpoint shows increased errors and latency (m2). A log line (l1) specifically reports a very slow request in search.py, which is the file modified in change c1.",
+    "seconds": 25.5,
+    "tokens": [
+     488,
+     1301
+    ],
+    "units": 39.9
+   },
+   {
+    "answer": "c1",
+    "evidence_exists": true,
+    "evidence": [
+     "m2",
+     "l1"
+    ],
+    "explanation": "The new version shows increased error rates and latency on the /search endpoint (m2). A log entry (l1) specifically reports a slow search in search.py, which is the file modified in c1.",
+    "seconds": 17.5,
+    "tokens": [
+     488,
+     1019
+    ],
+    "units": 32.2
+   }
+  ],
+  "far more visitors than usual": [
+   {
+    "answer": "none",
+    "evidence_exists": true,
+    "evidence": [
+     "m1",
+     "m2",
+     "l1",
+     "l2",
+     "l3",
+     "l4"
+    ],
+    "explanation": "Both versions exhibit 503 errors and request waiting. The new version actually shows slightly improved error rates and latency compared to the old version, indicating the release did not cause the problem.",
+    "seconds": 29.8,
+    "tokens": [
+     440,
+     1015
+    ],
+    "units": 31.7
+   },
+   {
+    "answer": "none",
+    "evidence_exists": true,
+    "evidence": [
+     "m1",
+     "m2",
+     "l3",
+     "l4"
+    ],
+    "explanation": "Both versions experience high error rates and 503 errors. The new version actually shows slight improvements in error rates and latency compared to the old version, meaning the release is not to blame.",
+    "seconds": 27.8,
+    "tokens": [
+     440,
+     1230
+    ],
+    "units": 37.5
+   },
+   {
+    "answer": "none",
+    "evidence_exists": true,
+    "evidence": [
+     "m1",
+     "m2",
+     "l3",
+     "l4"
+    ],
+    "explanation": "Both versions exhibit high error rates and 503 'too busy' errors. The new version actually shows slight improvements in error rates and latency compared to the old version, meaning the release is not responsible for the problem.",
+    "seconds": 23.0,
+    "tokens": [
+     440,
+     1117
+    ],
+    "units": 34.5
+   }
+  ],
+  "an old fault that was always there": [
+   {
+    "answer": "none",
+    "evidence_exists": true,
+    "evidence": [
+     "l1",
+     "l2"
+    ],
+    "explanation": "The ZeroDivisionError in recommend.py is present in both the old and new versions, indicating the issue existed prior to the release.",
+    "seconds": 9.7,
+    "tokens": [
+     410,
+     412
+    ],
+    "units": 15.0
+   },
+   {
+    "answer": "none",
+    "evidence_exists": true,
+    "evidence": [
+     "l1",
+     "l2"
+    ],
+    "explanation": "The ZeroDivisionError in recommend.py is present in both the old and new versions, indicating the issue existed prior to the release.",
+    "seconds": 8.3,
+    "tokens": [
+     410,
+     412
+    ],
+    "units": 15.0
+   },
+   {
+    "answer": "none",
+    "evidence_exists": true,
+    "evidence": [
+     "l1",
+     "l2"
+    ],
+    "explanation": "The ZeroDivisionError in recommend.py is present in both the old and new versions, indicating the error existed prior to the release.",
+    "seconds": 5.1,
+    "tokens": [
+     411,
+     410
+    ],
+    "units": 14.9
+   }
+  ]
+ }
+}

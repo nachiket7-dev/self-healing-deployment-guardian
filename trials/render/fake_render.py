@@ -124,6 +124,7 @@ async def main() -> None:
         **os.environ,
         "TRIAL_SPEED": "10",
         "TRIAL_RESULTS": tempfile.gettempdir(),
+        "TRIAL_SLOTS": " ".join(f"http://127.0.0.1:{port}" for port in PORTS.values()),
         **fake,
         "GUARDIAN_URL": f"http://127.0.0.1:{FIRST + 3}",
     }

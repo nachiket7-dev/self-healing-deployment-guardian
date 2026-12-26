@@ -1,0 +1,64 @@
+{
+ "trial": "never",
+ "at": "2026-12-26 12:35 UTC",
+ "deploy": {
+  "version": "never-starts",
+  "live_s": null,
+  "steps": [
+   [
+    3.3,
+    "update_in_progress"
+   ],
+   [
+    17.4,
+    "update_failed"
+   ]
+  ],
+  "answers": {
+   "good-1": 12
+  }
+ },
+ "next_deploy": {
+  "version": "good-2",
+  "live_s": 17.1,
+  "steps": [
+   [
+    3.4,
+    "update_in_progress"
+   ],
+   [
+    18.7,
+    "live"
+   ]
+  ],
+  "answers": {
+   "good-1": 11,
+   "good-2": 5
+  }
+ },
+ "pass": true,
+ "status": "done",
+ "peak_memory_mb": 53,
+ "log": [
+  [
+   0.5,
+   "slot a answered after 0.0 s: good-1"
+  ],
+  [
+   0.5,
+   "slot b answered after 0.0 s: broken"
+  ],
+  [
+   23.2,
+   "slot b: good-1 live after 18.2 s"
+  ],
+  [
+   40.6,
+   "slot b: never-starts did not go live (update_failed)"
+  ],
+  [
+   62.3,
+   "slot b: good-2 live after 17.1 s"
+  ]
+ ]
+}

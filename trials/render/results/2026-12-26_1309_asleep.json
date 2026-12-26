@@ -1,0 +1,45 @@
+{
+ "trial": "asleep",
+ "at": "2026-12-26 13:08 UTC",
+ "quiet_before_s": 1200,
+ "services": [
+  {
+   "service": "guardian-trial",
+   "first_answer_s": 18.4,
+   "was_asleep": true,
+   "up_s": 3.2,
+   "replies": [
+    502,
+    502,
+    502,
+    502,
+    200
+   ]
+  },
+  {
+   "service": "guardian-slot-a",
+   "first_answer_s": 17.2,
+   "was_asleep": true,
+   "up_s": 3.1,
+   "replies": [
+    502,
+    502,
+    502,
+    200
+   ]
+  },
+  {
+   "service": "guardian-slot-b",
+   "first_answer_s": 18.1,
+   "was_asleep": true,
+   "up_s": 4.0,
+   "replies": [
+    502,
+    502,
+    502,
+    502,
+    200
+   ]
+  }
+ ]
+}
