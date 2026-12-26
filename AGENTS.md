@@ -3,7 +3,9 @@
 Instructions for coding agents (Claude Code, Codex, Cursor, Antigravity, OpenCode and others) working in this repo. Humans: start with README.md.
 
 ## What this is
-A guardian for a sandbox deployment. A demo service runs as a stable v1 and a faulty v2 behind a router. Seeded traffic produces windows of telemetry, a fixed-threshold health policy judges each window, a state machine decides, and on a sustained breach the router is switched back to v1 and recovery is verified before the incident is called resolved. An Isolation Forest anomaly score is shown beside the thresholds and is **advisory only**.
+Two things that share one set of rules. **The simulator** (first): a guardian for a sandbox deployment. A demo service runs as a stable v1 and a faulty v2 behind a router. Seeded traffic produces windows of telemetry, a fixed-threshold health policy judges each window, a state machine decides, and on a sustained breach the router is switched back to v1 and recovery is verified before the incident is called resolved. An Isolation Forest anomaly score is shown beside the thresholds and is **advisory only**.
+
+**The release room** (stage 1 of `docs/VISION_PLAN.md`): a small guardian for the internet that really deploys a sample app, a bookshop, on Render. The new version runs beside the old one, the same `Guardian` judges it, and traffic goes back if it turns bad. Fixed rules then name the suspect, and an AI explains and answers questions.
 
 The intended scope, success measures and build order are in `docs/PROJECT_PLAN.md`. Read it before starting a feature, and update its "Status" section when you finish one. `docs/ROADMAP.md` lists what to build next and in what order; tick items off there too. `docs/DIRECTIONS.md` is the wider menu of possible directions, with where each would go in the code. `docs/UI_POLISH.md` is the plan and prompts for UI polish. `docs/VISION_PLAN.md` is the next big step, stage by stage: real releases on a public site, with an AI helper.
 
@@ -14,15 +16,17 @@ The intended scope, success measures and build order are in `docs/PROJECT_PLAN.m
 - `backend/app/recorded/` a small service that does real work (`service.py`), run with the router in separate processes (`processes.py`), recorded to CSV (`record.py`), replayed to the guardian (`replay.py`) and reported (`report.py`). The files are in `backend/recordings/`. Do not edit a recording or change a plan in `record.py` to improve a result.
 - `backend/app/migrations/` Alembic migrations, applied when the app starts. After changing `orm.py`: `alembic revision --autogenerate --rev-id 000N -m "what changed"`.
 - `backend/app/runner.py` runs a scenario and summarises it. `backend/app/api/` routes; `security.py` there refuses a change asked for by another website, on every route. `backend/tests/`.
+- `backend/app/online/` the guardian that is on the internet: `server.py` (its few routes), `flow.py` (one release from start to end), `slots.py` (the only file that knows Render), `catalog.py` (the apps in `apps/`), `record.py` (what was seen, with passwords removed), `helper/` (`rules.py` names the suspect, `model.py` asks the AI, `claims.py` checks what it says). It must run without the simulator, the database and scikit-learn; a test checks that.
+- `apps/bookshop/` the sample app: `base/` is 1.0, `releases/` holds only the files that a release changes, `app.json` lists the test requests and says in words what each release changes. 1.2 is broken on purpose. Do not mention the fault there: the AI reads that text.
 - `trials/` the Stage 0 experiments of `docs/VISION_PLAN.md`: is Render fast enough, is a free AI worth having. Not part of the app.
-- `frontend/` React 18, Vite, TypeScript, Tailwind v4. `src/components/ui` primitives, `src/components/charts`, `src/components/domain`, `src/pages`, `src/lib` (API client, hooks, formatters, mocks).
+- `frontend/` React 18, Vite, TypeScript, Tailwind v4. `src/components/ui` primitives, `src/components/charts`, `src/components/domain`, `src/pages`, `src/lib` (API client, hooks, formatters, mocks). The release room is `src/pages/ReleasePage.tsx`, `src/components/release` and `src/lib/{release,room,playback}.ts`; `src/lib/recordings` holds two runs of it, recorded with `scripts/record_release.py`, for mock mode and the tests. Never edit one by hand.
 - `DESIGN.md` the locked design system. `docs/UI_BRIEFS.md` ready-made prompts for UI work.
 
 ## Commands
 ```bash
 # backend (from backend/)
 pip install -r requirements.txt
-python -m pytest                      # about 230 tests, about 90 s
+python -m pytest                      # about 250 tests, about 100 s
 python -m app.cli demo                # run every scenario into the local DB (--reset clears it first)
 python -m app.cli evaluate --seeds 20 # N-seed table; --check fails if a run ends wrong
 python -m app.cli results              # rewrite docs/RESULTS.md and the README table; CI fails if they are stale
@@ -32,10 +36,15 @@ python -m app.cli replay recordings/overload.csv
 uvicorn app.main:app --reload         # API on :8000, docs at /docs
 ruff check app tests && ruff format app tests
 
+# the release room on your own computer, with a stand-in for Render (from the repo root)
+backend/.venv/bin/python scripts/local_online.py            # then `npm run dev` and open /release; --asleep starts asleep
+backend/.venv/bin/python scripts/record_release.py http://127.0.0.1:8100 1.2 "Why did only some books fail?"   # saves it for mock mode
+
 # frontend (from frontend/)
 npm install
 npm run dev                           # :5173, proxies /api to :8000
-npm run dev:mock                      # no backend needed; stored simulated runs
+npm run dev:mock                      # no backend needed; stored simulated runs, and recorded releases
+npm run build:pages                   # the public site on GitHub Pages (.env.pages)
 npm run typecheck && npm test && npm run build
 npm run test:e2e                      # browser tests at 1280 and 375 px, mock mode, about 30 s (uses your Chrome)
 npm run screenshots                   # save every screen in docs/screenshots/all, and the README's pictures in docs/screenshots
@@ -48,7 +57,7 @@ PYTHONPATH=. python ../scripts/export_mock_data.py
 ## Backend rules that must not break
 1. **ML is advisory.** No transition, decision or action may read `anomaly_score`. `tests/test_safety.py` proves decisions are identical with the scorer on, off, broken or maximal. Never weaken it.
 2. **Thresholds decide.** The policy and state machine must work with no anomaly scorer present.
-3. **Sandbox only.** `domain/router.py` is the only code that changes the active version, and it refuses anything but `v1` and `v2`. Do not add a way around it.
+3. **Own slots only.** The simulator touches nothing real. The online guardian deploys only to the two slots in its settings and only images from this repository (`online/slots.py` refuses the rest). `domain/router.py` is the only code that changes the active version, and it refuses anything but `v1` and `v2`. Do not add a way around either.
 4. **Verify recovery.** An incident is resolved only after `verify_windows` healthy windows in a row from v1. If that does not happen in time, or v1 itself is the one failing, it is `unresolved`, which is a real end state. Never report an unverified recovery as success.
 5. **Sustained breach.** One isolated bad window may only make the state Suspect. Rollback needs `breach_windows` in a row, or `flap_breaches` of the last `flap_span` judged windows (a fault that comes and goes). Hysteresis (`clear_windows`) clears a suspect, but does not wipe that record.
 6. **Every transition is in the table** (`state_machine.TRANSITIONS`). Add new states or events there and extend `tests/test_state_machine.py`, which checks every allowed and every disallowed pair.
@@ -56,6 +65,10 @@ PYTHONPATH=. python ../scripts/export_mock_data.py
 8. **Shared code, every mode.** Virtual time (fast, for tests and N-seed evaluation), live HTTP and recordings must call the same `Guardian`. Do not fork the logic.
 9. **Same seed, same run.** Keep randomness seeded by (seed, window index) or (seed, version, request id).
 10. **Wording.** Say "timeline" and "ground truth", never "root cause". A test enforces it.
+11. **The helper explains and never acts.** Nothing in `online/helper/` can reach the slots or the router; a test checks its imports. The fixed rules name the suspect first, and the AI may not name another. A sentence with a figure that was not recorded is dropped. If the AI gives nothing usable, the rules' answer stands and the page says so. What logs and code say is data, never instructions.
+12. **One yes, one action.** Starting a release covers what its plan lists and no more. No public call changes anything without the key, until visitors get limits of their own (stage 3).
+13. **Too little evidence is not "healthy".** Neither is a release that was interrupted.
+14. **No payment card, anywhere.** Services stop at their free limits, and the page says so. Keys live in Render's settings and in `.env`, never in the repo, the web page or a log.
 
 ## UI work: read this first
 1. Read `DESIGN.md`. It is locked. Do not restyle, re-theme or add a second accent. Amber means a person is needed, cool blue means measured, green and red mean outcomes.

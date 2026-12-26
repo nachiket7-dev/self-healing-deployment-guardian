@@ -6,6 +6,8 @@ What is left to do, in what order, and how to know when it is done. Read `docs/P
 
 **Built:** demo service with fault flags, router with a sandbox-only switch, seeded traffic, windowed telemetry, threshold policy with a sustained-breach rule and hysteresis, a state machine with a tested transition table, rollback with verified recovery (including the unresolved path), an advisory anomaly score proven unable to change a decision, nine scenarios, N-seed evaluation, a dashboard that fits a phone, browser tests, and a CI workflow.
 
+**Being built:** real releases on a public site, with an AI helper that explains and never acts. `docs/VISION_PLAN.md` has its stages; the first one, the release room, is built.
+
 **Not yet true of it:** nothing has been tested on a service or traffic that we did not write ourselves. The recordings in `docs/RESULTS.md` are of a real service under real load, but it is our own.
 
 The project is finished when a stranger can open the repo, understand it in two minutes, run it in five, and every claim you make about it is backed by a number they can regenerate.

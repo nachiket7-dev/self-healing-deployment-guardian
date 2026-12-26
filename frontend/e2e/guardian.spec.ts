@@ -165,7 +165,8 @@ test("every page fits: no sideways scrolling, no overlapping text, every destina
   await page.goto("/");
   await page.getByRole("button", { name: "Run all scenarios" }).click();
   await expect(page.getByRole("link", { name: "Unusual traffic, healthy service" })).toBeVisible();
-  for (const name of ["Scenarios", "Incidents", "Evaluation", "Tuning"]) {
+  const all = ["Release room", "Scenarios", "Incidents", "Evaluation", "Tuning"];
+  for (const name of all) {
     await openPage(page, name);
     if (name === "Evaluation") {
       await page.getByRole("button", { name: "Run evaluation" }).first().click();
@@ -178,7 +179,7 @@ test("every page fits: no sideways scrolling, no overlapping text, every destina
     }
     expect(await sidewaysScroll(page), name).toBe(0);
     expect(await overlappingText(page), name).toEqual([]);
-    for (const link of ["Scenarios", "Incidents", "Evaluation", "Tuning"])
+    for (const link of all)
       await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: link })).toBeInViewport({ ratio: 1 });
   }
 });

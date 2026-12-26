@@ -1,4 +1,5 @@
-# The three free services of the trial in docs/VISION_PLAN.md, stage 0. Render reads this file when you open
+# The three free services behind the release room (docs/VISION_PLAN.md). The names still say "trial", because Render
+# keeps to the name that a service was made with. Render reads this file when you open
 # https://render.com/deploy?repo=https://github.com/nachiket7-dev/self-healing-deployment-guardian
 # The region cannot be changed after the services exist.
 services:
@@ -15,12 +16,17 @@ services:
         sync: false
       - key: RENDER_API_KEY # may read services, and start and cancel deploys; nothing else
         sync: false
+      # For the AI. Without these two the fixed rules still explain, and the page says that there is no AI.
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
 
   - type: web
     name: guardian-slot-a
     runtime: image
     image:
-      url: ghcr.io/nachiket7-dev/guardian-trial-slot:good-1
+      url: ghcr.io/nachiket7-dev/guardian-trial-slot:bookshop-1.0
     plan: free
     region: singapore
     healthCheckPath: /health
@@ -29,7 +35,7 @@ services:
     name: guardian-slot-b
     runtime: image
     image:
-      url: ghcr.io/nachiket7-dev/guardian-trial-slot:good-1
+      url: ghcr.io/nachiket7-dev/guardian-trial-slot:bookshop-1.0
     plan: free
     region: singapore
     healthCheckPath: /health

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 import { OUTCOME_LABEL, STATE_LABEL, STATUS_LABEL } from "@/lib/format";
+import { RELEASE_OUTCOME, type ReleaseOutcome } from "@/lib/release";
 import type { GuardState, Outcome, RunStatus } from "@/lib/types";
 
 type Tone = "neutral" | "ok" | "bad" | "cool" | "person";
@@ -28,3 +29,7 @@ export const RunBadge = ({ status, outcome }: { status: RunStatus; outcome: Outc
 
 const STATE_TONE: Record<GuardState, Tone> = { healthy: "ok", suspect: "person", rollback: "bad", verifying: "cool", resolved: "ok", unresolved: "bad" };
 export const StateBadge = ({ state }: { state: GuardState }) => <Badge tone={STATE_TONE[state]}>{STATE_LABEL[state]}</Badge>;
+
+const RELEASE_TONE: Record<ReleaseOutcome, Tone> = { taken_back: "ok", good: "ok", never_served: "neutral", stopped: "neutral", needs_person: "bad" };
+/** How a real release ended, or that it is still going. */
+export const ReleaseBadge = ({ outcome }: { outcome: ReleaseOutcome | null }) => (outcome ? <Badge tone={RELEASE_TONE[outcome]}>{RELEASE_OUTCOME[outcome]}</Badge> : <Badge tone="cool">Going on now</Badge>);

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { faintText, headingProblems, openPage, repeatedNames, runScenario, tabStops } from "./helpers";
+import { faintText, headingProblems, openPage, playRelease, repeatedNames, runScenario, tabStops } from "./helpers";
 
 /** What was said to a screen reader since the last call. */
 async function listen(page: Page) {
@@ -33,10 +33,15 @@ const PAGES: Record<string, (page: Page) => Promise<void>> = {
     await page.getByRole("button", { name: "Compare with the default" }).click();
     await expect(page.getByRole("table")).toBeVisible();
   },
+  "Release room": async (page) => {
+    await playRelease(page, "1.2");
+    await expect(page.getByText("Taken back, recovered")).toBeVisible({ timeout: 15_000 });
+    await page.getByText("Every check, with what").click();
+  },
 };
 
 test("on every page, each stop of the Tab key has a name and a whole, visible ring", async ({ page }) => {
-  test.setTimeout(30_000);
+  test.setTimeout(45_000);
   await runScenario(page, "Hard fault");
   await openPage(page, "Scenarios");
   await runScenario(page, "Hard fault", { stay: true }); // twice, so that two links could share a name
@@ -54,7 +59,7 @@ test("on every page, each stop of the Tab key has a name and a whole, visible ri
     titles.add(await page.title());
     if (name === "Run") await openPage(page, "Scenarios");
   }
-  expect(titles.size).toBe(5);
+  expect(titles.size).toBe(6);
   for (const title of titles) expect(title).toMatch(/.+, Deployment Guardian$/);
 });
 

@@ -1,11 +1,8 @@
-# Builds the images for the Render trial and keeps them in GitHub's container registry.
+# Builds the images for the Render trial of stage 0. Only by hand, because the trial is over. The trial's guardian has a
+# tag of its own, so it cannot replace the real one from images.yml.
 name: trial images
 
-on:
-  workflow_dispatch:
-  push:
-    branches: [main]
-    paths: [trials/render/slot/**, trials/render/guardian/**, .github/workflows/trial-images.yml]
+on: workflow_dispatch
 
 permissions:
   contents: read
@@ -29,11 +26,11 @@ jobs:
             docker build --label "$SOURCE" --build-arg VERSION=$version -t "$REGISTRY/guardian-trial-slot:$version" trials/render/slot
           done
       - name: The trial guardian
-        run: docker build --label "$SOURCE" -f trials/render/guardian/Dockerfile -t "$REGISTRY/guardian-trial:latest" .
+        run: docker build --label "$SOURCE" -f trials/render/guardian/Dockerfile -t "$REGISTRY/guardian-trial:trial" .
       - name: Check that each image does what it should
         run: |
           docker run -d --name good -p 8001:10000 "$REGISTRY/guardian-trial-slot:good-1"
-          docker run -d --name guardian -p 8002:10000 -e GUARDIAN_KEY=x -e RENDER_API_KEY=x "$REGISTRY/guardian-trial:latest"
+          docker run -d --name guardian -p 8002:10000 -e GUARDIAN_KEY=x -e RENDER_API_KEY=x "$REGISTRY/guardian-trial:trial"
           sleep 5
           curl -fsS localhost:8001/health
           curl -fsS localhost:8002/health
@@ -41,4 +38,4 @@ jobs:
           ! docker run --rm "$REGISTRY/guardian-trial-slot:never-starts"
       - run: |
           docker push --all-tags "$REGISTRY/guardian-trial-slot"
-          docker push "$REGISTRY/guardian-trial:latest"
+          docker push "$REGISTRY/guardian-trial:trial"

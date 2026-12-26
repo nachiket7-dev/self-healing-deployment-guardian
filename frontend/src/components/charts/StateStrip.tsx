@@ -14,8 +14,13 @@ const CELL: Record<GuardState, string> = {
 const GAP = 2; // pixels between cells, the same as gap-0.5
 const ORDER: GuardState[] = ["healthy", "suspect", "rollback", "verifying", "resolved", "unresolved"];
 
+/** What one cell needs to know. The version may have any name. */
+export type StripWindow = Pick<WindowRow, "idx" | "action" | "state_after"> & { version: string };
+
 interface Props {
-  windows: WindowRow[];
+  windows: StripWindow[];
+  /** What one cell stands for, in a word. */
+  noun?: string;
   upTo: number;
   /** Cells to draw, for a run with windows still to come. */
   total?: number;
@@ -25,14 +30,15 @@ interface Props {
 }
 
 /** One cell per window: which version served it, and what the guardian did. Where cells are narrow the version is named only where it changes. */
-export function StateStrip({ windows, upTo, total = windows.length, focus = null, onFocus }: Props) {
+export function StateStrip({ windows, upTo, total = windows.length, focus = null, onFocus, noun = "window" }: Props) {
   const cells = Math.max(total, windows.length);
+  const Noun = noun[0].toUpperCase() + noun.slice(1);
   const later = cells - Math.min(upTo + 1, windows.length);
   return (
     <div className="@container">
       <ol
         className="m-0 flex touch-pan-y list-none gap-0.5 p-0"
-        aria-label="State after each window"
+        aria-label={`State after each ${noun}`}
         {...focusAlong((x, width) => {
           const i = cellAt(x, width, cells);
           return i !== null && i <= upTo ? i : null;
@@ -44,11 +50,11 @@ export function StateStrip({ windows, upTo, total = windows.length, focus = null
           const sameVersion = i > 0 && windows[i - 1].version === w.version;
           return (
             <li key={w.idx} data-part="cell" data-window={w.idx} data-focus={marked} className="min-w-0 flex-1">
-              <div aria-hidden="true" title={`Window ${w.idx}: ${w.version}, ${STATE_LABEL[state]}`}>
+              <div aria-hidden="true" title={`${Noun} ${w.idx}: ${w.version}, ${STATE_LABEL[state]}`}>
                 <div className={cn("num h-4 font-outlier text-xs whitespace-nowrap @xl:text-center", marked ? "text-ink" : "text-muted", sameVersion && "@max-xl:invisible")}>{w.version}</div>
                 <div className={cn("mt-0.5 h-6 rounded-[3px]", CELL[state], marked && "outline-2 outline-offset-1 outline-ink")} />
               </div>
-              <span className="visually-hidden">{`Window ${w.idx}, ${w.version}, ${STATE_LABEL[state]}`}</span>
+              <span className="visually-hidden">{`${Noun} ${w.idx}, ${w.version}, ${STATE_LABEL[state]}`}</span>
             </li>
           );
         })}
@@ -56,9 +62,9 @@ export function StateStrip({ windows, upTo, total = windows.length, focus = null
           // One item for all of them, drawn as many cells, so a screen reader does not read the same line for each.
           <li data-part="later" className="flex min-w-0 gap-0.5" style={{ flex: `${later} 0 ${(later - 1) * GAP}px` }}>
             {Array.from({ length: later }, (_, i) => (
-              <div key={i} aria-hidden="true" title={`Window ${cells - later + i}: not reached yet`} className="mt-4.5 h-6 min-w-0 flex-1 rounded-[3px] bg-paper-3" />
+              <div key={i} aria-hidden="true" title={`${Noun} ${cells - later + i}: not reached yet`} className="mt-4.5 h-6 min-w-0 flex-1 rounded-[3px] bg-paper-3" />
             ))}
-            <span className="visually-hidden">{`${later} window${later === 1 ? "" : "s"} not reached yet`}</span>
+            <span className="visually-hidden">{`${later} ${noun}${later === 1 ? "" : "s"} not reached yet`}</span>
           </li>
         )}
       </ol>

@@ -1,6 +1,6 @@
 # Vision plan: from a simulated demo to a public release helper you talk to
 
-Status: **Stage 0 is finished, waiting for approval to start Stage 1.** Written 26 December 2026. Render passed its trial. The free AI narrowly failed its own on speed, so simple rules come first and the AI explains (see "Results of Stage 0"). Limits and prices come from each provider's own pages on that date, unless marked as an estimate.
+Status: **Stage 1 is built and rehearsed on the Mac. It still has to go online.** Written 26 December 2026. Render passed its trial. The free AI narrowly failed its own on speed, so simple rules come first and the AI explains (see "Results of Stage 0"). Limits and prices come from each provider's own pages on that date, unless marked as an estimate.
 
 ## What it will be
 
@@ -129,7 +129,7 @@ Measured on 26 December 2026. Every answer and every window is saved in `trials/
 | Version that never starts | Old one keeps serving | All 12 checks answered by the old one |
 | Waking up | Only measured | 17 to 18 s for each of the three |
 
-The guardian used about 3% of a processor and 53 MB. This was one evening, in one region, with a very small app. Not checked: whether a newly deployed version is still there after its service has slept.
+The guardian used about 3% of a processor and 53 MB. This was one evening, in one region, with a very small app. Checked later that day: a newly deployed version is still there after its service has slept. Slot B was made with `good-1`, got `good-2`, slept, and woke up with `good-2`.
 
 **AI: narrowly failed, on speed.**
 
@@ -145,6 +145,21 @@ Half of the 30 answers came within 15 s, and 4 took more than 30 s. One was empt
 
 ### Stage 1. The first full story, online but locked
 A small bookshop app with one good and one broken release. You press New release, watch Render deploy it, see it go bad and switch back, read the AI's explanation and ask it questions, all in the release room at a real web address. Only someone with the key can start a release. The rules judge first and the AI explains, as decided above. The page shows when the services are waking up. Check early that a deployed version survives a sleep.
+
+- [x] The bookshop, its good release (1.1) and its broken one (1.2)
+- [x] The guardian for the internet, with the rules and the AI
+- [x] The release room, with recorded real runs for mock mode
+- [x] The whole story rehearsed on the Mac: the public build, a stand-in for Render that starts asleep, and the real AI
+- [ ] Online: images built by GitHub, the two AI values in Render, GitHub Pages switched on
+- [ ] The story once more on the real services, with a wake-up
+
+What building it showed:
+- **The AI must not think first.** Left to think, it used up its answer length on the first real release and said nothing, after up to 39 s. Without that, 16 answers came in 2.3 s at the median and 8.8 s at worst, and it still pointed to real evidence. The trial in Stage 0 let it think, which is why it was slow there.
+- **The guardian can cause errors itself.** It checks every 5 seconds, and many servers close a connection that was idle for 5 seconds. Now and then a request was sent at that very moment and failed, and a healthy app got the blame: 2 of 1,400 requests in one watch on the Mac. It now drops idle connections after 2 seconds, and none of the 1,300 in the next watch failed.
+- **It should not know something and then ignore it.** At first it tested the new version while still learning what normal is, saw it fail, and sent visitors there anyway. Now it learns from the old version alone, and the new one is tried once with each kind of request first.
+- That first try is short, so a fault in only some books gets through to the watch. This is the case that the watch is for.
+
+Until Stage 2, 1.0 is always the version that serves. A good release is watched for 2 minutes and then 1.0 is put back.
 
 ### Stage 2. A watch you can trust
 Each version and each route measured separately, keep or not, a release that never starts, the guardian restarted in the middle of a watch, saved history, and the known problems above.

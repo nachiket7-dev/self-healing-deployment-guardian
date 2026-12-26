@@ -2,13 +2,37 @@
 
 [![ci](https://github.com/nachiket7-dev/self-healing-deployment-guardian/actions/workflows/ci.yml/badge.svg)](https://github.com/nachiket7-dev/self-healing-deployment-guardian/actions/workflows/ci.yml)
 
-A release can start well and then go bad, and people often notice late. This project watches a new release, rolls it back after a **sustained** breach of fixed health limits, and calls the incident resolved only once recovery is **verified**. If rolling back does not help, it says so and asks for a person. An Isolation Forest anomaly score is shown beside the limits, but it is advisory and can never trigger an action. Built with FastAPI, React, SQLite and scikit-learn.
+A release can start well and then go bad, and people often notice late. This project watches a new release, rolls it back after a **sustained** breach of fixed health limits, and calls the incident resolved only once recovery is **verified**. If rolling back does not help, it says so and asks for a person. In the **release room** it does this with real deploys of a small sample app, and an AI explains in plain words what went wrong. The AI explains and never acts.
 
-> **Sandbox only.** The guardian routes between two versions of a demo service, on traffic this project makes itself. The results show that the control logic works, not that it is production-ready.
+The rules were tested in a simulator first. There, an Isolation Forest anomaly score is shown beside the limits, but it is advisory and can never trigger an action. Built with FastAPI, React, SQLite and scikit-learn.
+
+> **Its own apps only.** The guardian deploys and switches only this project's own demo apps, on traffic this project makes itself. The results show that the control logic works, not that it is production-ready.
 
 ![A replay of the hard fault. Requests go to v2 until it turns slow and starts failing. After three bad windows in a row the router sends them back to v1, and three healthy windows later the incident is resolved.](docs/demo.gif)
 
 *The hard fault, replayed: v2 goes bad, traffic goes back to v1, and the incident is resolved only after recovery is verified. The panel at the top left shows how the whole run ended, from the start of the replay.*
+
+## The release room
+
+![The release room after a broken release: 1.2 was taken back, 1.0 is serving again, and the helper explains that some books have no subtitle](docs/screenshots/release-room.png)
+
+*Release 1.2 of a small bookshop fails for every third book. After three bad checks in a row, visitors are back on 1.0. Rules name the change that is to blame, and the AI explains it. This run was recorded on one computer, with a stand-in for Render and the real AI.*
+
+1. You choose a release and press start. The page first says what will happen, and that covers going back too.
+2. The new version is deployed beside the old one. It must say that it is the version you asked for, and answer each kind of request once, before any visitor gets it.
+3. Both versions then get the same test requests, 25 every 5 seconds. The same fixed limits as in the simulator judge the version that visitors get.
+4. If it goes bad, visitors go back to the old version without asking you, because that is urgent and was agreed. It counts as recovered only after three good checks and a look at what a visitor gets.
+5. Fixed rules name the suspect from recorded errors and the changed code. The AI may only explain that, and code removes every sentence with a figure that was not recorded. If the AI does not answer, the rules' answer stands.
+
+It runs on free services, with no payment card: GitHub Pages, three small Render services and Cloudflare Workers AI. Only the owner can start a release until visitors get limits of their own. [docs/VISION_PLAN.md](docs/VISION_PLAN.md) has the plan, the trials of these free services, and what went wrong on the way.
+
+To try it on your own computer, with a stand-in for Render and no accounts:
+
+```bash
+python3 trials/keys.py                                # makes your key, once, in .env
+backend/.venv/bin/python scripts/local_online.py      # the guardian and the bookshop
+cd frontend && npm run dev                            # then open http://localhost:5173/release
+```
 
 ## Results
 
@@ -122,6 +146,7 @@ The thick arrow is the only path that can change which version serves traffic, a
 | Guardian | Window in, decision out. Rolls back after 3 breaching windows in a row, or 5 of the last 10 for a fault that comes and goes. Needs 2 healthy to clear a suspect, and 3 healthy in a row from v1 to verify recovery, within 10 windows. If v1 itself is failing, it asks for a person. | `backend/app/domain/guardian.py` |
 | Router | The only code that changes the active version. Refuses anything but `v1` and `v2`. | `backend/app/domain/router.py` |
 | Virtual-time mode | The same logic on a simulated clock, so a whole incident takes milliseconds. Used for tests and N-seed evaluation. | `backend/app/sim/` |
+| Release room | One real release from start to end: deploy, first try, watch, go back, check, explain. Only `slots.py` knows Render, and the helper cannot reach it. | `backend/app/online/`, `apps/bookshop/` |
 | Live mode | Real HTTP between a seeded traffic generator, a router and two demo services (in one process, over ASGI). | `backend/app/live/` |
 | Recordings | A small service that does real work, with v1, v2 and the router each in their own process. A release of it is recorded to a CSV file, and replayed to the same guardian. | `backend/app/recorded/` |
 | Anomaly score | Isolation Forest on healthy windows. Recorded, shown, never acted on. | `backend/app/domain/anomaly.py` |
@@ -132,7 +157,7 @@ Every number the policy uses is in one place: `PolicyConfig`.
 
 | Task | Command |
 |---|---|
-| Backend tests (about 230) | `cd backend && python -m pytest` |
+| Backend tests (about 250) | `cd backend && python -m pytest` |
 | N-seed table | `python -m app.cli evaluate --seeds 20` (add `--check` to fail on a wrong result) |
 | Results document and README table | `python -m app.cli results` (about 30 s) |
 | A real-HTTP incident | `python -m app.cli live --scenario hard_fault` (about 30 s, then open the run in the UI) |
@@ -173,7 +198,7 @@ The UI follows [Hallmark](https://github.com/Nutlope/hallmark), a design skill f
 - `docs/PROJECT_PLAN.md` is the plan from the planning workbook, with a status section.
 - `docs/ROADMAP.md` lists what is left to make this a finished project, in priority order.
 - `docs/UI_POLISH.md` is the plan and prompts for taking the interface from clean to memorable (topology view, linked charts, light theme, screenshots).
-- `docs/VISION_PLAN.md` is the next step, not built yet: real releases on a public site, with an AI helper that explains and never acts.
+- `docs/VISION_PLAN.md` is the plan for the release room, stage by stage. The first stage is built.
 - `docs/DIRECTIONS.md` is the wider menu of directions the project could take, with where each would go in the code.
 
 ## Layout
@@ -181,6 +206,7 @@ The UI follows [Hallmark](https://github.com/Nutlope/hallmark), a design skill f
 ```text
 backend/    FastAPI, SQLAlchemy, scikit-learn. Tests in backend/tests.
 frontend/   React 18, Vite, TypeScript, Tailwind v4.
+apps/       The bookshop, the sample app of the release room, with its releases.
 docs/       Results, project plan and UI briefs.
 scripts/    Hallmark setup, the design-lint runner and the mock-data exporter.
 DESIGN.md   Locked design system.      AGENTS.md   Rules for coding agents.
@@ -191,6 +217,8 @@ DESIGN.md   Locked design system.      AGENTS.md   Rules for coding agents.
 - Apart from the five recordings, all latencies, error rates and traffic volumes are simulator assumptions. The default policy numbers are starting values.
 - The recordings come from our own small service on one computer, once each. None is from someone else's production.
 - Live mode runs v1, v2 and the router in one process over ASGI, with its clock sped up 5 times.
+- The release room was tried with one small app and two releases. It cannot see a wrong answer that is sent with a success code, and going back does not bring back data, so the app must store nothing.
+- The AI can be wrong. It has not been measured on new cases yet.
 - Not built yet: canary percentages, Prometheus and Grafana, Docker Compose. See the status section of `docs/PROJECT_PLAN.md`.
 - A release that is slow for three windows while it warms up is rolled back, although it would have recovered. One of the recordings shows it.
 - At low request counts one window can breach by chance. That is why a single bad window only makes the state Suspect.

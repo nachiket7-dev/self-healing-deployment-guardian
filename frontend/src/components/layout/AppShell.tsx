@@ -1,11 +1,13 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 
 import { Announcer } from "@/lib/announce";
 import { cn } from "@/lib/cn";
 import { SandboxBanner } from "../domain/SandboxBanner";
 
-const NAV = [
+/** On a phone all five must fit in one row, so the first one is shortened there. Its name stays whole. */
+const NAV: { to: string; label: ReactNode; end?: boolean }[] = [
+  { to: "/release", label: <span>Release<span className="max-sm:sr-only"> room</span></span> },
   { to: "/", label: "Scenarios", end: true },
   { to: "/incidents", label: "Incidents" },
   { to: "/evaluation", label: "Evaluation" },
@@ -45,7 +47,7 @@ export function AppShell() {
           <nav
             aria-label="Main"
             onFocus={(e) => e.target.scrollIntoView({ block: "nearest", inline: "nearest" })} // a browser leaves a link that is half in view as it is
-            className="-mx-2 flex min-w-0 flex-1 gap-1 overflow-x-auto max-sm:basis-full"
+            className="-mx-2 flex min-w-0 flex-1 gap-1 overflow-x-auto max-sm:basis-full max-sm:gap-0"
           >
             {nav.map((item) => (
               <NavLink
@@ -54,7 +56,7 @@ export function AppShell() {
                 end={item.end}
                 className={({ isActive }) =>
                   cn(
-                    "inline-flex h-9 items-center rounded-pill px-3 text-sm font-medium whitespace-nowrap no-underline transition-colors duration-(--dur-micro) focus-visible:-outline-offset-2 pointer-coarse:h-11",
+                    "inline-flex h-9 items-center rounded-pill px-3 text-sm max-sm:px-1.5 font-medium whitespace-nowrap no-underline transition-colors duration-(--dur-micro) focus-visible:-outline-offset-2 pointer-coarse:h-11",
                     isActive ? "bg-paper-3 text-ink" : "text-ink-2 hover:bg-paper-3 hover:text-ink",
                   )
                 }

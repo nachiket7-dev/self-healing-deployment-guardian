@@ -1,0 +1,30 @@
+{
+  "name": "Bookshop",
+  "about": "A small shop with twelve books. It stores nothing, so any version can be replaced at any time.",
+  "serving": "1.0",
+  "requests": [
+    { "route": "GET /", "count": 5 },
+    { "route": "GET /books", "count": 5 },
+    { "route": "GET /books/{id}", "count": 10, "ids": 12 },
+    { "route": "POST /checkout", "count": 5 }
+  ],
+  "releases": [
+    {
+      "version": "1.1",
+      "title": "Cheapest books first",
+      "changes": {
+        "books.py": "The list of books is sorted by price instead of title",
+        "app.py": "The home page says that the cheapest books come first"
+      }
+    },
+    {
+      "version": "1.2",
+      "title": "Subtitles on the book page",
+      "changes": {
+        "book_page.py": "The page of a book shows its subtitle",
+        "checkout.py": "A friendlier thank-you text",
+        "settings.json": "Pages are cached for 120 seconds instead of 60"
+      }
+    }
+  ]
+}

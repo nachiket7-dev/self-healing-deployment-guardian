@@ -5,7 +5,10 @@ import { StateStrip } from "@/components/charts/StateStrip";
 import { Topology } from "@/components/charts/Topology";
 import { TradeoffChart } from "@/components/charts/TradeoffChart";
 import { Timeline } from "@/components/domain/Timeline";
-import { Badge, OutcomeBadge, RunBadge, StateBadge } from "@/components/ui/Badge";
+import { AskBox, StartRelease } from "@/components/release/ReleaseForms";
+import { ReleasePicture } from "@/components/release/ReleasePicture";
+import { Thread } from "@/components/release/Thread";
+import { Badge, OutcomeBadge, ReleaseBadge, RunBadge, StateBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, ErrorState, StaleNote } from "@/components/ui/DataState";
 import { NumberField, SelectField, SettingField } from "@/components/ui/Field";
@@ -17,6 +20,8 @@ import { Stat, StatRow } from "@/components/ui/Stat";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
 import { formatMs, verdictLabel } from "@/lib/format";
 import data from "@/lib/mock-data.json";
+import recording from "@/lib/recordings/1.2.json";
+import type { Offer, Phase, Release, ReleaseOutcome } from "@/lib/release";
 import { tradeoff } from "@/lib/tuning";
 import type { Evaluation, GuardState, Outcome, RunDetail } from "@/lib/types";
 
@@ -36,6 +41,21 @@ const FLOW = [
   { title: "Unresolved, v1 is failing too", run: BOTH, upTo: BOTH.windows.length - 1, moving: false },
   { title: "Before the first window", run: { ...SAMPLE, windows: [] }, upTo: -1, moving: false },
   { title: "During a replay or a live run", run: SAMPLE, upTo: SAMPLE.deploy_window, moving: true },
+];
+
+/** The recorded broken release as it was at the last moment of a phase. */
+function moment(phase: Phase, more: Partial<Release> = {}): Release {
+  const { at_s: _, windows, facts: __, ...frame } = recording.frames.filter((f) => f.phase === phase).at(-1)!;
+  return { ...recording.release, ...frame, id: 1, windows: recording.release.windows.slice(0, windows), ...more } as unknown as Release;
+}
+const ENDED = moment("ended");
+const RELEASES = [
+  { title: "Starting", r: moment("deploying") },
+  { title: "Learning what is normal", r: moment("learning") },
+  { title: "Failing, visitors still on it", r: moment("watching") },
+  { title: "Taken back, being checked", r: moment("recovering") },
+  { title: "Taken back and checked", r: ENDED },
+  { title: "The old version is not well either", r: moment("ended", { outcome: "needs_person" }) },
 ];
 
 const SWEEP = Object.values(data.tuning as unknown as Record<string, Evaluation>);
@@ -142,6 +162,7 @@ export function DesignSystemPage() {
             {(["none", "dismissed", "resolved", "unresolved", "open"] as Outcome[]).map((o) => <OutcomeBadge key={o} outcome={o} />)}
             {(["healthy", "suspect", "rollback", "verifying", "resolved", "unresolved"] as GuardState[]).map((s) => <StateBadge key={s} state={s} />)}
             {(["running", "failed", "interrupted"] as const).map((s) => <RunBadge key={s} status={s} outcome="none" />)}
+            {([null, "taken_back", "good", "never_served", "stopped", "needs_person"] as (ReleaseOutcome | null)[]).map((o) => <ReleaseBadge key={o ?? "going"} outcome={o} />)}
             <Badge>Neutral</Badge>
           </div>
         </Section>
@@ -165,6 +186,27 @@ export function DesignSystemPage() {
               </div>
             ))}
           </div>
+        </Section>
+
+        <Section title="Release picture">
+          <p className="mb-4 text-sm text-muted">Both versions get the same test requests. Colour is only for the version that visitors get.</p>
+          <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
+            {RELEASES.map((x) => (
+              <div key={x.title} className="min-w-0">
+                <h3 className="mb-2">{x.title}</h3>
+                <ReleasePicture release={x.r} />
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Thread">
+          <p className="mb-4 text-sm text-muted">The guardian writes from fixed rules. The AI has its own name and a dashed line, and says how sure it is. One entry is still under way.</p>
+          <Thread entries={[...ENDED.thread, { ...ENDED.thread.at(-1)!, seq: 99, text: "Looking in the record.", pending: true, facts: [], basis: null }]} facts={ENDED.facts} />
+        </Section>
+
+        <Section title="Release forms">
+          <StartRelease offers={recording.room.releases as Offer[]} busy={false} keyField={{ value: "", onChange: () => undefined }} error={{ text: "Release 1.1 is still going. Wait for it to end.", key: false }} onStart={() => undefined} />
         </Section>
 
         <Section title="State strip">
@@ -197,6 +239,10 @@ export function DesignSystemPage() {
 
         <Section title="Trade-off chart">
           <TradeoffChart title="Sample trade-off: time to confirm a hard fault against good releases rolled back" points={TRADEOFF} />
+        </Section>
+
+        <Section title="Asking the helper">
+          <AskBox going={false} busy={false} suggested={["What else did this release change?"]} onAsk={() => undefined} />
         </Section>
 
         <Section title="Table">

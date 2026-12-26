@@ -46,7 +46,7 @@ export const STATE_LABEL: Record<GuardState, string> = {
 };
 
 /** The state to show for a window. A rollback starts and finishes inside one window, so that window shows the rollback. */
-export const windowState = (w: WindowRow): GuardState => (w.action === "rollback" ? "rollback" : w.state_after);
+export const windowState = (w: Pick<WindowRow, "action" | "state_after">): GuardState => (w.action === "rollback" ? "rollback" : w.state_after);
 
 /** The policy's word on one window. The first windows teach the baseline, so they are not judged. */
 export const verdictLabel = (w: WindowRow) => (w.judged ? { healthy: "Healthy", breach: "Breach", no_data: "No data" }[w.verdict] : "Baseline");

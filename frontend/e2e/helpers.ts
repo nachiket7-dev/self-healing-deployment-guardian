@@ -13,6 +13,20 @@ export async function openPage(page: Page, name: string) {
   await expect(page.getByRole("heading", { level: 1, name: new RegExp(name, "i") })).toBeVisible();
 }
 
+/** Open the release room and play the recording of a release. It ends by itself after a few seconds. */
+export async function playRelease(page: Page, version: string) {
+  await openPage(page, "Release room");
+  const choose = page.getByRole("radio", { name: new RegExp(version.replace(".", "\\.")) });
+  const next = page.getByRole("button", { name: "New release" });
+  await page.getByRole("button", { name: "Try it live" }).click(); // the link in the top bar always starts here
+  await expect(choose.or(next).first()).toBeVisible();
+  if (await next.isVisible()) await next.click();
+  await choose.check();
+  await page.getByLabel("Your key").fill("any");
+  await page.getByRole("button", { name: `Start release ${version}` }).click();
+  await expect(page.getByText("Going on now")).toBeVisible();
+}
+
 /** Pairs of texts in the page content that are drawn on top of each other. */
 export async function overlappingText(page: Page): Promise<string[]> {
   await page.evaluate(() => document.fonts.ready);

@@ -61,6 +61,19 @@ class PolicyConfig:
         )
 
 
+@dataclass(frozen=True)
+class ReleaseConfig:
+    """What a real release needs besides the policy: how long each step may last."""
+
+    watch_windows: int = 24  # a new version that is still good after this many windows is called good
+    wake_timeout_s: float = 180.0  # a sleeping service that has not answered by then is given up
+    deploy_timeout_s: float = 300.0  # so is a version that is not up by then
+    live_answers: int = 3  # answers in a row from the new version before it counts as up
+    helper_timeout_s: float = 30.0  # after this the rules' explanation stands on its own
+    questions: int = 20  # for each release, because the free AI has a daily limit
+    question_length: int = 300
+
+
 # The rules a person may try other values for on the tuning page, and the range that makes sense for each.
 # Everything else in PolicyConfig describes the measurement (window length, timeout) and stays fixed.
 TUNABLE: dict[str, tuple[float, float]] = {

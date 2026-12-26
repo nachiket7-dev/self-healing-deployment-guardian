@@ -38,7 +38,7 @@ Colourways: graphite (shipped). `paper` (light) is defined in Hallmark's Console
 
 ## Type
 - Host Grotesk for everything a person reads. Weight 500 for headings, never 700. Sentence case everywhere.
-- Atkinson Hyperlegible Mono (`font-outlier`) only for what was measured: seconds, milliseconds, percentages, counts, window numbers. Always with `num` (tabular numerals). Never for labels, heads or buttons.
+- Atkinson Hyperlegible Mono (`font-outlier`) only for what was measured: seconds, milliseconds, percentages, counts, window numbers. Always with `num` (tabular numerals). Also for lines of code and logs that are shown as evidence. Never for labels, heads or buttons.
 - Labels, captions and table heads: the body face, one step smaller, `text-muted`, not capitals, not tracked.
 
 ## Controls
@@ -47,11 +47,18 @@ Colourways: graphite (shipped). `paper` (light) is defined in Hallmark's Console
 - Every control has hover, focus-visible, active, disabled and busy states.
 
 ## Layout and data
-- Shell: a top bar with four destinations (Scenarios, Incidents, Evaluation, Tuning). Add a sidebar only past about seven.
+- Shell: a top bar with five destinations (Release room, Scenarios, Incidents, Evaluation, Tuning). Add a sidebar only past about seven.
 - Tables before cards. Horizontal rules only, no outer border. Panels are one hairline surface and are never nested.
 - Every region that loads data draws four states through `DataState`: loading (a skeleton in the shape of the content), empty (what belongs here and the one action that fills it), error (what broke and what to do), full.
 - Filters and values that change a view live in the URL (`useUrlState`).
 - Charts are hand-written SVG: one series per chart, one y-axis, zero baseline, a dashed limit line with a label, vertical markers for events. Breaching windows get a red dot. The trade-off chart joins its dots in order and names the default and the chosen one. The traffic diagram outlines the serving version: cool while healthy, red while breaching or unresolved, green only after recovery is verified. One window can be marked on the whole run page: a line on every chart with its value above the plot, an ink outline on the strip, a darker ground (`paper-3`) under the timeline entries and the table row. The mark is ink, never amber, because amber is for focus and for people. The slider moves the same mark, so nothing needs a pointer. Colour is never the only signal: the strip cells, the diagram and table rows carry text.
+
+## The release room
+- At the top, or on the left when there is room: one sentence that says how it stands, the traffic picture, the strip with one cell per check. Beside it the thread of Guardian, Helper and You, and the box for questions.
+- The picture is the traffic diagram with real versions. Both get test requests, so both lines can be in use, but colour is only for the version that visitors get. A version that was not asked shows no figures, never "0 failed".
+- The guardian's entries have a solid line. The helper's have a dashed one, the name "Helper, an AI", and a badge that says how sure it is: direct evidence, indirect evidence, not sure, its reading of the record, a guess.
+- What a sentence rests on opens under it. A changed line is red or green with its minus or plus sign.
+- Waiting is a normal state. The page says what is waking up and counts the seconds. If the guardian cannot be reached, the page says that what it shows is old. A release that was cut short is "interrupted" and has no result.
 
 ## Keyboard and screen readers
 `frontend/e2e/keyboard.spec.ts` walks every page with the Tab key and checks most of this.

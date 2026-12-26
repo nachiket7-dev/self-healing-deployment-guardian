@@ -1,0 +1,48 @@
+# Builds the guardian and every version of the bookshop, tries each one, and keeps them in GitHub's container registry.
+# The names still say "trial" because the three services on Render were made with them, and Render keeps to a name.
+name: images
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [apps/**, backend/app/domain/**, backend/app/online/**, backend/app/api/security.py, backend/Dockerfile.online, .github/workflows/images.yml]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      REGISTRY: ghcr.io/${{ github.repository_owner }}
+      SOURCE: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: The bookshop, once for each release
+        run: |
+          for release in 1.0 1.1 1.2; do
+            docker build --label "$SOURCE" --build-arg RELEASE=$release -t "$REGISTRY/guardian-trial-slot:bookshop-$release" apps/bookshop
+          done
+      - name: The guardian
+        run: docker build --label "$SOURCE" -f backend/Dockerfile.online -t "$REGISTRY/guardian-trial:latest" .
+      - name: Check that each image does what it should
+        run: |
+          shop() { docker run -d --name "$1" -p "$2":10000 "$REGISTRY/guardian-trial-slot:bookshop-$1"; }
+          shop 1.0 8010; shop 1.1 8011; shop 1.2 8012
+          docker run -d --name guardian -p 8000:10000 -e GUARDIAN_KEY=x -e RENDER_API_KEY=x "$REGISTRY/guardian-trial:latest"
+          sleep 6
+          code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          for n in 0 1 2; do curl -fsS "localhost:801$n/health" | grep "\"1.$n\""; done
+          test "$(code localhost:8010/books/3) $(code localhost:8011/books/3) $(code localhost:8012/books/3)" = "200 200 500"
+          curl -fsS localhost:8000/api/room | grep '"release":null'
+          test "$(code -X POST -H 'content-type: application/json' -d '{"version":"1.1"}' localhost:8000/api/releases)" = 401
+      - name: Keep them
+        run: |
+          for release in 1.0 1.1 1.2; do docker push "$REGISTRY/guardian-trial-slot:bookshop-$release"; done
+          docker push "$REGISTRY/guardian-trial:latest"

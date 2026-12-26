@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { openPage, runScenario } from "./helpers";
+import { openPage, playRelease, runScenario } from "./helpers";
 
 /**
  * `npm run screenshots` saves every screen at both widths in docs/screenshots/all (not in Git), and the
@@ -9,6 +9,7 @@ import { openPage, runScenario } from "./helpers";
 const DIR = process.env.SCREENSHOT_DIR ?? "../docs/screenshots";
 
 test("save every screen @screenshots", async ({ page }, info) => {
+  test.setTimeout(60_000);
   const save = async (name: string) => {
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => window.scrollTo(0, 0)); // or the sticky top bar is drawn partway down
@@ -35,6 +36,9 @@ test("save every screen @screenshots", async ({ page }, info) => {
   await page.getByRole("button", { name: "Compare with the default" }).click();
   await expect(page.getByRole("table")).toBeVisible();
   await save("tuning");
+  await playRelease(page, "1.2");
+  await expect(page.getByText("Taken back, recovered")).toBeVisible({ timeout: 15_000 });
+  await save("release-room");
   await page.goto("/design");
   await save("design-system");
 });
@@ -66,5 +70,8 @@ test.describe("README pictures", () => {
     await page.getByRole("button", { name: "Run evaluation" }).first().click();
     await expect(page.getByRole("table")).toHaveCount(2);
     await save("evaluation", "Results per scenario");
+    await playRelease(page, "1.2");
+    await expect(page.getByText("Taken back, recovered")).toBeVisible({ timeout: 15_000 });
+    await save("release-room", "What happened");
   });
 });
