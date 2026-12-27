@@ -1,6 +1,6 @@
 # Vision plan: from a simulated demo to a public release helper you talk to
 
-Status: **Stage 1 is online, locked with the owner's key. Stage 2 is built and rehearsed on the Mac, and goes online next.** Written 26 December 2026. Render passed its trial. The free AI narrowly failed its own on speed, so simple rules come first and the AI explains (see "Results of Stage 0"). Limits and prices come from each provider's own pages on that date, unless marked as an estimate.
+Status: **Stages 1 and 2 are online, locked with the owner's key. Stage 3, open to everyone, is next.** Written 26 December 2026. Render passed its trial. The free AI narrowly failed its own on speed, so simple rules come first and the AI explains (see "Results of Stage 0"). Limits and prices come from each provider's own pages on that date, unless marked as an estimate.
 
 ## What it will be
 
@@ -187,7 +187,7 @@ Each version and each route measured separately, keep or not, a release that nev
 - [x] Two more broken releases of the bookshop: 1.3 never starts, 1.4 fails for one book in twelve
 - [x] The known problems above
 - [x] All of it rehearsed on the Mac, with a stand-in for Render, a real Postgres and the real AI
-- [ ] Online: a free database at Neon, and the releases once more on the real services. Until then the recordings for mock mode are from the rehearsal on the Mac, because the two from Render do not know the new steps
+- [x] Online: a free database at Neon, and the releases once more on the real services. The recordings for mock mode are from these runs
 
 What building it showed:
 - **An average hides a fault.** 1.4 fails for one book in twelve. That is at most one of the 25 requests in a check, 4%, and the limit is 5%, so the watch of Stage 1 would have called it good. Judged by itself, the page of a book had 3 failures in its last 30 requests, and visitors were back on 1.0 after 40 seconds.
@@ -198,6 +198,20 @@ What building it showed:
 - **Nobody could type the key.** After a reload the field for it vanished with the first letter. Pasting a key worked, so the first real releases did not show it. A test now types it letter by letter.
 - **The page forgot what was typed.** If the guardian had fallen asleep under an open page, the chosen release and the key were gone once it was awake, and so was the sentence "Press start again". The room now stays as it was while the guardian comes and goes.
 - **The page is online before the guardian.** GitHub publishes the page by itself, and the guardian is updated by hand. In between, the new page would have been blank, because the old guardian does not send the past releases. Now it says that the guardian is older.
+
+What the real services showed (27 December 2026, one run each, recorded with `scripts/record_release.py`; mock mode plays these runs):
+
+| | 1.2, some books fail | 1.3, never starts | 1.4, one book in twelve fails | 1.1, good | 1.2 again, after 1.1 was kept |
+|---|---|---|---|---|---|
+| New version up after | 26 s | never, known after 15 s | 21 s | 20 s | 21 s |
+| Visitors got it for | 15 s, 3 bad checks | not at all | 40 s, 5 bad checks | 2 min, 24 good checks, then kept | 15 s, 3 bad checks, then 1.1 again |
+| From start to the explanation | 80 s | 18 s | 99 s | none needed | 74 s |
+| Test requests that failed on a healthy version | 0 of 250 | none sent | 0 of 375 | 0 of 1,350 | 0 of 250 |
+
+- **The stand-in had copied our mistake.** Render's manual says that the newest log line comes first, but in truth the oldest does. The guardian believed the manual, and so did the stand-in for Render, so the rehearsal went well. On the real Render the guardian sent nobody to 1.3, but it read the error report backwards and said that it could not tell why. Now it goes by the time of each line, and the stand-in behaves like the real one. The run in the table is the one after this repair. It named the error: `ImportError: cannot import name 'DISCOUNT_CODE' from 'books'`.
+- **Some answers never come.** Render usually shows a log within a second. In both runs of 1.3 before the repair, one answer had not come after 20 seconds, and the guardian gave up. Now it waits 5 seconds, asks again, and has 20 seconds in all. No answer was lost in the run after that, so only the tests show that this helps.
+- **It remembers.** An update restarted the guardian after six releases. All six were still listed, and visitors still got 1.1, which had been kept. Going back to 1.0 later was a release like any other, watched and then kept.
+- The helper answered all 12 questions in about 3 seconds or less. Asked to roll back, it said that it only explains.
 
 ### Stage 3. Open to everyone. *You could stop here and have something complete.*
 Visitor limits, one at a time with others watching, the recorded release on arrival, and several kinds of broken release to pick from. Afterwards the visitor sees the truth beside what the helper said. New README and a 60 to 90 second video.

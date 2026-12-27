@@ -37,7 +37,7 @@ test("save every screen @screenshots", async ({ page }, info) => {
   await expect(page.getByRole("table")).toBeVisible();
   await save("tuning");
   await playRelease(page, "1.2");
-  await expect(page.getByText("Taken back, recovered")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("group", { name: "How it stands" }).getByText("Taken back, recovered")).toBeVisible({ timeout: 15_000 });
   await save("release-room");
   await page.goto("/design");
   await save("design-system");
@@ -71,7 +71,7 @@ test.describe("README pictures", () => {
     await expect(page.getByRole("table")).toHaveCount(2);
     await save("evaluation", "Results per scenario");
     await playRelease(page, "1.2");
-    await expect(page.getByText("Taken back, recovered")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("group", { name: "How it stands" }).getByText("Taken back, recovered")).toBeVisible({ timeout: 15_000 });
     await save("release-room", "What happened");
   });
 });

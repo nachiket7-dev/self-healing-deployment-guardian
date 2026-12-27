@@ -163,7 +163,7 @@ Every number the policy uses is in one place: `PolicyConfig`.
 
 | Task | Command |
 |---|---|
-| Backend tests (about 390) | `cd backend && python -m pytest` |
+| Backend tests (about 400) | `cd backend && python -m pytest` |
 | N-seed table | `python -m app.cli evaluate --seeds 20` (add `--check` to fail on a wrong result) |
 | Results document and README table | `python -m app.cli results` (about 30 s) |
 | A real-HTTP incident | `python -m app.cli live --scenario hard_fault` (about 30 s, then open the run in the UI) |
