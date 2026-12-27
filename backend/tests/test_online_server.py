@@ -16,6 +16,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from app.domain.policy import ReleaseConfig
 from app.online.catalog import APPS, App, load
 from app.online.server import OnlineSettings, asker, create_app, slots_for
 from app.online.slots import IMAGE, HostError, Slots
@@ -242,7 +243,10 @@ def test_the_server_starts_without_the_simulator_and_its_heavy_libraries():
 # -- Render ------------------------------------------------------------------------------------------------------------
 def render(handler):
     slots = slots_for(SHOP, SETTINGS)
-    slots._api = httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="https://render.test")
+    patience = slots._api.timeout
+    slots._api = httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), base_url="https://render.test", timeout=patience
+    )
     return slots
 
 
@@ -291,7 +295,8 @@ def test_trouble_at_render_is_told_without_the_key(answer, why):
     assert "render-key" not in str(err.value)
 
 
-def test_what_a_version_printed_is_read_in_order_and_without_the_lines_of_render():
+@pytest.mark.parametrize("newest_first", [False, True], ids=["as Render does it", "as its manual says"])
+def test_what_a_version_printed_is_read_in_order_and_without_the_lines_of_render(newest_first):
     asked = []
 
     def handler(request):
@@ -299,12 +304,13 @@ def test_what_a_version_printed_is_read_in_order_and_without_the_lines_of_render
             return services(request)
         asked.append(dict(request.url.params))
         lines = [
-            "\x1b[1m==> Exited with status 1\x1b[0m",
-            "ImportError: no",
-            "\x1b[31mTraceback\x1b[0m",
-            "==> Deploying",
+            ("04:06.25", "==> Deploying"),
+            ("04:07.325059968", "\x1b[31mTraceback\x1b[0m"),
+            ("04:07.32505998", "ImportError: no"),
+            ("04:08", "\x1b[1m==> Exited with status 1\x1b[0m"),
         ]
-        return httpx.Response(200, json={"logs": [{"message": m} for m in lines]})  # the newest comes first
+        logs = [{"timestamp": f"2026-01-02T03:{at}Z", "message": m} for at, m in lines]
+        return httpx.Response(200, json={"logs": logs[::-1] if newest_first else logs})
 
     async def go():
         slots = render(handler)
@@ -314,6 +320,26 @@ def test_what_a_version_printed_is_read_in_order_and_without_the_lines_of_render
     assert asyncio.run(go()) == ["Traceback", "ImportError: no"]
     assert asked[0]["resource"] == "guardian-slot-b" and asked[0]["ownerId"] == "me"
     assert asked[0]["direction"] == "backward" and asked[0]["startTime"] == "2026-01-02T03:04:05Z"
+
+
+def test_a_look_is_given_up_sooner_than_an_order():
+    """One that never comes back must not use up the time in which another could."""
+    patience = {}
+
+    def handler(request):
+        patience[request.url.path.rsplit("/", 1)[1]] = request.extensions["timeout"]["read"]
+        if request.url.path == "/services":
+            return services(request)
+        return httpx.Response(200, json={"id": "d1", "status": "live", "logs": []})
+
+    async def go():
+        slots = render(handler)
+        await slots.find()
+        await slots.status("b", await slots.deploy("b", "1.2"))
+        await slots.printed("b", datetime.now(UTC))
+
+    asyncio.run(go())
+    assert patience["d1"] == patience["logs"] <= ReleaseConfig().log_timeout_s / 3 < patience["deploys"]
 
 
 def test_a_missing_service_is_named():

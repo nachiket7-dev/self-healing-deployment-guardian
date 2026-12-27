@@ -115,8 +115,10 @@ def services(name: str) -> list[dict]:
 
 @api.get("/logs")
 def logs(resource: str, startTime: datetime, limit: int) -> dict:  # noqa: N803
-    found = [{"message": line} for when, line in reversed(printed[resource]) if when >= startTime]
-    return {"hasMore": len(found) > limit, "logs": found[:limit]}
+    """The newest lines, and of those the oldest first. The manual of Render says the opposite."""
+    kept = [(when, line) for when, line in printed[resource] if when >= startTime]
+    found = [{"timestamp": when.isoformat(), "message": line} for when, line in kept[-limit:]]
+    return {"hasMore": len(kept) > limit, "logs": found}
 
 
 @api.post("/services/{name}/deploys")

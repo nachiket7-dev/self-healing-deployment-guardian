@@ -76,7 +76,7 @@ class ReleaseConfig:
     wake_timeout_s: float = 180.0  # a sleeping service that has not answered by then is given up
     deploy_timeout_s: float = 300.0  # so is a version that is not up by then
     live_answers: int = 3  # answers in a row from the new version before it counts as up
-    log_timeout_s: float = 10.0  # Render needs a moment to show what a version printed before it stopped
+    log_timeout_s: float = 20.0  # Render needs about 3 s to show what a version printed before it stopped
     helper_timeout_s: float = 30.0  # after this the rules' explanation stands on its own
     questions: int = 20  # for each release, because the free AI has a daily limit
     question_length: int = 300

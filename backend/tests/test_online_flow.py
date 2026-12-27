@@ -203,6 +203,21 @@ def test_a_version_that_never_starts_is_never_served_and_explained():
     assert r.thread[-1].who == "helper"
 
 
+def test_a_lost_answer_about_what_it_printed_does_not_end_the_search():
+    slots, asked = FakeSlots(never=("1.3",)), []
+
+    async def lost_at_first(slot, since):
+        asked.append(slot)
+        if len(asked) == 1:
+            raise HostError("Render could not be reached (ReadTimeout).")
+        return CRASH
+
+    slots.printed = lost_at_first
+    _, r = run("1.3", slots)
+    assert asked == ["b", "b"]
+    assert next(e for e in r.thread if e.kind == "finding").basis == "direct"
+
+
 def test_a_version_that_stops_without_a_word_is_not_explained_by_a_guess():
     _, r = run("1.3", FakeSlots(never=("1.3",)))
     finding = next(e for e in r.thread if e.kind == "finding")

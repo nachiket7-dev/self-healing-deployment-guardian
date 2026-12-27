@@ -341,10 +341,8 @@ class Releases:
         note = r.say("guardian", f"Reading what {r.version} printed before it stopped.", pending=True)
         slot, files, t, why = self.places.slot[RELEASE_VERSION], self.app.files(r.version), now(), None
         while why is None and now() - t < self.steps.log_timeout_s:
-            try:
+            with suppress(HostError):  # an answer that got lost ends nothing here either
                 why = last_words(await self.places.slots.printed(slot, since), files)
-            except HostError:  # not worth failing for: that it did not start is known
-                break
             if why is None:
                 await self._pause()
         if why is None:

@@ -13,6 +13,7 @@ import httpx
 SLOTS = {"a": "guardian-slot-a", "b": "guardian-slot-b"}
 IMAGE = "ghcr.io/nachiket7-dev/guardian-trial-slot"  # the image both services were made with; Render insists on it
 COLOURS = re.compile(r"\x1b\[[\d;]*m")
+LOOK_S = 5  # Render answers a look in half a second, or now and then never. Then it is better to ask again
 FINISHED = {"live", "deactivated", "build_failed", "update_failed", "canceled", "pre_deploy_failed"}
 
 
@@ -60,7 +61,8 @@ class Slots:
         return answer["id"]
 
     async def status(self, slot: str, deploy_id: str) -> str:
-        return (await self._call("GET", f"/services/{self._ids[slot]}/deploys/{deploy_id}"))["status"]
+        path = f"/services/{self._ids[slot]}/deploys/{deploy_id}"
+        return (await self._call("GET", path, timeout=LOOK_S))["status"]
 
     async def cancel(self, slot: str, deploy_id: str) -> None:
         await self._call("POST", f"/services/{self._ids[slot]}/deploys/{deploy_id}/cancel")
@@ -70,6 +72,13 @@ class Slots:
         times = {"startTime": since, "endTime": datetime.now(UTC)}
         asked = {"ownerId": self._owner, "resource": self._ids[slot], "direction": "backward", "limit": 100}
         asked |= {k: t.strftime("%Y-%m-%dT%H:%M:%SZ") for k, t in times.items()}
-        found = (await self._call("GET", "/logs", params=asked)).get("logs") or []
-        lines = [COLOURS.sub("", entry["message"]) for entry in reversed(found)]
+        found = (await self._call("GET", "/logs", params=asked, timeout=LOOK_S)).get("logs") or []
+        # These are the newest lines. Render's manual says that the newest comes first, but in truth the oldest does.
+        if found and _when(found[0]) > _when(found[-1]):
+            found.reverse()
+        lines = [COLOURS.sub("", entry["message"]) for entry in found]
         return [line for line in lines if not line.startswith("==>")]
+
+
+def _when(entry: dict) -> datetime:
+    return datetime.fromisoformat(entry["timestamp"])
