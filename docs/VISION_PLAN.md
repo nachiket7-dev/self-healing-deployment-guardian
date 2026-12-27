@@ -67,7 +67,7 @@ A yes works once, and only while the facts it was given on are unchanged.
 
 ## What free costs us
 
-- **Waiting.** Render services sleep after 15 minutes without visitors. In the trial they took about 18 seconds to wake and a deploy about 20. While a service wakes, Render answers 502 instead of holding the request, so the page says "waking up" and keeps asking. The recorded release fills that time.
+- **Waiting.** Render services sleep after 15 minutes without visitors. In the trial they took about 18 seconds to wake and a deploy about 20. While a service wakes, Render usually answers 502 instead of holding the request, so the page says "waking up" and keeps asking. Once it took 20 minutes, see the end of Stage 1. From Stage 3 on, a recorded release fills that time.
 - **Hours.** 750 a month, shared by three services: about 250 hours with all awake. If a visit keeps them awake for 20 minutes, that is about 25 separate visits a day (estimate). No tricks to keep them awake: an open release room looks every 15 seconds for a new release, and stops 10 minutes after the last event.
 - **Traffic.** 5 GB a month on Render, and unusually heavy traffic can get a free service suspended. So test requests stay few and small.
 - **Less exact timing.** With a tenth of a processor, small slowdowns may be hard to measure, although the trial was steadier than expected. Errors and crashes are easy. Both versions are measured by the same process at the same time, so noise hits both.
@@ -173,6 +173,8 @@ What the real services showed (26 December 2026, one run each, started with `scr
 - In the last run, a separate script asked for a book that 1.2 breaks, about once a second. It got errors for 15 seconds, and then 1.0 again.
 - **An open page did not notice a release that someone else started.** It had stopped asking, to let the guardian sleep. It now looks every 15 seconds for a while.
 - **Release 1.1 had a second change that nobody had described**, left from an earlier repair of the error text. The AI mentioned it, and that is how it was found. A test now refuses a described change that covers two places in a file.
+- **Both repairs hold online.** On 27 December, 1.1 was released once more, with the bookshop asleep. A page that was already open showed it after 5 seconds, all 24 checks were good, none of the 1,300 test requests failed, and the AI named the two described changes and no other. That run is the recording of 1.1.
+- **Waking up can go wrong.** That same morning, Render took 2 minutes to start the bookshop and 20 to start the guardian. Most requests got no answer at all, not even the 502, and its status page showed no problem. The release room gave up after 2 minutes, said that the guardian did not answer, and offered to try again. Half an hour later the guardian was awake in 28 seconds and the bookshop in 15. A visitor who comes at such a time has nothing to look at, so the recorded release on arrival (Stage 3) matters more than we thought.
 
 Until Stage 2, 1.0 is always the version that serves. A good release is watched for 2 minutes and then 1.0 is put back.
 

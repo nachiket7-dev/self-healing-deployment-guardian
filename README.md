@@ -4,7 +4,7 @@
 
 A release can start well and then go bad, and people often notice late. This project watches a new release, rolls it back after a **sustained** breach of fixed health limits, and calls the incident resolved only once recovery is **verified**. If rolling back does not help, it says so and asks for a person. In the **release room** it does this with real deploys of a small sample app, and an AI explains in plain words what went wrong. The AI explains and never acts.
 
-**[Open it online](https://nachiket7-dev.github.io/self-healing-deployment-guardian/release)**. The release room there is the real one, and it takes up to half a minute to wake up. The other pages show stored simulated runs.
+**[Open it online](https://nachiket7-dev.github.io/self-healing-deployment-guardian/release)**. The release room there is the real one, and it usually takes half a minute to wake up. The other pages show stored simulated runs.
 
 The rules were tested in a simulator first. There, an Isolation Forest anomaly score is shown beside the limits, but it is advisory and can never trigger an action. Built with FastAPI, React, SQLite and scikit-learn.
 
