@@ -7,7 +7,7 @@
     "dev": "vite",
     "dev:mock": "vite --mode mock",
     "build": "tsc --noEmit && vite build",
-    "build:pages": "vite build --mode pages && cp dist/index.html dist/404.html",
+    "build:pages": "vite build --mode pages && for page in 404 release incidents evaluation tuning; do cp dist/index.html dist/$page.html; done",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

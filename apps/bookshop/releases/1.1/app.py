@@ -38,7 +38,7 @@ async def failed(_: Request, err: Exception) -> PlainTextResponse:
     """Say what went wrong and where, so the guardian can record it."""
     last = traceback.extract_tb(err.__traceback__)[-1]
     where = f"{Path(last.filename).name}, line {last.lineno}"
-    return PlainTextResponse(f"{type(err).__name__}: {err} ({where})", 500, {"x-version": VERSION})
+    return PlainTextResponse(f"{type(err).__name__}: {str(err)[:90]} ({where})", 500, {"x-version": VERSION})
 
 
 @app.get("/health")

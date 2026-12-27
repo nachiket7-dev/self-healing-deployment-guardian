@@ -8,7 +8,7 @@ import { Thread } from "@/components/release/Thread";
 import bad from "@/lib/recordings/1.2.json";
 import good from "@/lib/recordings/1.1.json";
 import { clock, describeCheck, describeRelease, isGoing, type Release, type Room } from "@/lib/release";
-import { WAKE_LIMIT_MS } from "@/lib/room";
+import { QUIET_LIMIT_MS, WAKE_LIMIT_MS } from "@/lib/room";
 import { ReleasePage } from "@/pages/ReleasePage";
 
 /** Every moment of the recorded releases, as the page got them. */
@@ -194,12 +194,23 @@ describe("the page and the guardian", () => {
     expect(screen.queryByText(/recovered|stayed good/i)).toBeNull();
   });
 
-  it("stops asking once a release is over, so that the guardian can sleep", async () => {
+  it("shows a release that someone else starts while the page is open", async () => {
+    answers.mockImplementation(() => json(room(null)));
+    show();
+    await pass(60_000);
+    expect(screen.getByText("Choose a release")).toBeInTheDocument();
+    answers.mockImplementation(() => json(room(BAD[at("watching")])));
+    await pass(16_000);
+    expect(screen.getByText("Going on now")).toBeInTheDocument();
+  });
+
+  it("stops asking some time after a release is over, so that the guardian can sleep", async () => {
     answers.mockImplementation(() => json(room(last)));
     show();
-    await pass(300);
+    await pass(QUIET_LIMIT_MS + 20_000);
     const calls = answers.mock.calls.length;
-    await pass(60_000);
+    expect(calls).toBeLessThan(50);
+    await pass(QUIET_LIMIT_MS);
     expect(answers.mock.calls.length).toBe(calls);
   });
 

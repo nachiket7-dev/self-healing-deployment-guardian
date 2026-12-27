@@ -26,7 +26,7 @@ The intended scope, success measures and build order are in `docs/PROJECT_PLAN.m
 ```bash
 # backend (from backend/)
 pip install -r requirements.txt
-python -m pytest                      # about 250 tests, about 100 s
+python -m pytest                      # about 320 tests, about 100 s
 python -m app.cli demo                # run every scenario into the local DB (--reset clears it first)
 python -m app.cli evaluate --seeds 20 # N-seed table; --check fails if a run ends wrong
 python -m app.cli results              # rewrite docs/RESULTS.md and the README table; CI fails if they are stale

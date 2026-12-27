@@ -17,7 +17,9 @@ export const SHOP = PLAYBACK ? null : `${BASE}/shop/`;
 
 /** A guardian that has not answered after this long is not just waking up. */
 export const WAKE_LIMIT_MS = 120_000;
-const pace = PLAYBACK ? { going: 200, waking: 300 } : { going: 1500, waking: 3000 };
+/** An open page looks out for a release that someone else starts, but not for ever: the guardian must be able to sleep. */
+export const QUIET_LIMIT_MS = 600_000;
+const pace = PLAYBACK ? { going: 200, waking: 300, quiet: false as const } : { going: 1500, waking: 3000, quiet: 15_000 };
 
 /** Nobody is there right now: asleep, waking up, or no connection. Render answers 502 or 503 while a service wakes. */
 export const isAway = (e: unknown) => e instanceof ApiError && [0, 502, 503, 504].includes(e.status);
@@ -40,28 +42,33 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown, key
   throw new ApiError(res.status, detail);
 }
 
-/** The room, read again and again while something is going on. When nothing is, it is left alone so that it can sleep. */
+const isBusy = (r: Release | null | undefined) => isGoing(r) || Boolean(r?.thread.some((e) => e.pending));
+
+/** The room, read often while something is going on, now and then for a while after, and then no more until asked. */
 export function useRoom(enabled: boolean) {
   const since = useRef<number | null>(null); // when the guardian was last heard, or first called
+  const quietFrom = useRef<number | null>(null); // when the page was opened, or something was last going on
   const query = useQuery({
     queryKey: ["room"],
     queryFn: async () => {
       since.current ??= Date.now();
       const room = await call<Room>("GET", "/room");
       since.current = Date.now();
+      if (quietFrom.current === null || isBusy(room.release)) quietFrom.current = since.current;
       return room;
     },
     enabled,
     staleTime: Infinity,
     refetchInterval: (q) => {
       if (q.state.status === "error") return isAway(q.state.error) && Date.now() - (since.current ?? 0) < WAKE_LIMIT_MS ? pace.waking : false;
-      const r = q.state.data?.release;
-      return isGoing(r) || r?.thread.some((e) => e.pending) ? pace.going : false;
+      if (isBusy(q.state.data?.release)) return pace.going;
+      return Date.now() - (quietFrom.current ?? 0) < QUIET_LIMIT_MS ? pace.quiet : false;
     },
   });
   const away = query.isError && isAway(query.error) && Date.now() - (since.current ?? 0) < WAKE_LIMIT_MS;
   const again = () => {
     since.current = Date.now();
+    quietFrom.current = null;
     void query.refetch();
   };
   return { query, away, again, lost: useLost(query.data) };

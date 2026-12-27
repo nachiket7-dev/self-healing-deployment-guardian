@@ -1,6 +1,6 @@
 # Vision plan: from a simulated demo to a public release helper you talk to
 
-Status: **Stage 1 is built and rehearsed on the Mac. It still has to go online.** Written 26 December 2026. Render passed its trial. The free AI narrowly failed its own on speed, so simple rules come first and the AI explains (see "Results of Stage 0"). Limits and prices come from each provider's own pages on that date, unless marked as an estimate.
+Status: **Stage 1 is online, locked with the owner's key.** Written 26 December 2026. Render passed its trial. The free AI narrowly failed its own on speed, so simple rules come first and the AI explains (see "Results of Stage 0"). Limits and prices come from each provider's own pages on that date, unless marked as an estimate.
 
 ## What it will be
 
@@ -68,7 +68,7 @@ A yes works once, and only while the facts it was given on are unchanged.
 ## What free costs us
 
 - **Waiting.** Render services sleep after 15 minutes without visitors. In the trial they took about 18 seconds to wake and a deploy about 20. While a service wakes, Render answers 502 instead of holding the request, so the page says "waking up" and keeps asking. The recorded release fills that time.
-- **Hours.** 750 a month, shared by three services: about 250 hours with all awake. If a visit keeps them awake for 20 minutes, that is about 25 separate visits a day (estimate). No tricks to keep them awake.
+- **Hours.** 750 a month, shared by three services: about 250 hours with all awake. If a visit keeps them awake for 20 minutes, that is about 25 separate visits a day (estimate). No tricks to keep them awake: an open release room looks every 15 seconds for a new release, and stops 10 minutes after the last event.
 - **Traffic.** 5 GB a month on Render, and unusually heavy traffic can get a free service suspended. So test requests stay few and small.
 - **Less exact timing.** With a tenth of a processor, small slowdowns may be hard to measure, although the trial was steadier than expected. Errors and crashes are easy. Both versions are measured by the same process at the same time, so noise hits both.
 - **Forgetting.** Files saved on Render are lost when a service sleeps. Until Stage 2 adds a database, past live releases are not kept.
@@ -150,14 +150,29 @@ A small bookshop app with one good and one broken release. You press New release
 - [x] The guardian for the internet, with the rules and the AI
 - [x] The release room, with recorded real runs for mock mode
 - [x] The whole story rehearsed on the Mac: the public build, a stand-in for Render that starts asleep, and the real AI
-- [ ] Online: images built by GitHub, the two AI values in Render, GitHub Pages switched on
-- [ ] The story once more on the real services, with a wake-up
+- [x] Online: images built by GitHub, the two AI values in Render, GitHub Pages switched on
+- [x] The story once more on the real services, with a wake-up
 
 What building it showed:
 - **The AI must not think first.** Left to think, it used up its answer length on the first real release and said nothing, after up to 39 s. Without that, 16 answers came in 2.3 s at the median and 8.8 s at worst, and it still pointed to real evidence. The trial in Stage 0 let it think, which is why it was slow there.
 - **The guardian can cause errors itself.** It checks every 5 seconds, and many servers close a connection that was idle for 5 seconds. Now and then a request was sent at that very moment and failed, and a healthy app got the blame: 2 of 1,400 requests in one watch on the Mac. It now drops idle connections after 2 seconds, and none of the 1,300 in the next watch failed.
 - **It should not know something and then ignore it.** At first it tested the new version while still learning what normal is, saw it fail, and sent visitors there anyway. Now it learns from the old version alone, and the new one is tried once with each kind of request first.
 - That first try is short, so a fault in only some books gets through to the watch. This is the case that the watch is for.
+
+What the real services showed (26 December 2026, one run each, started with `scripts/record_release.py` and watched on the public page):
+
+| | Broken 1.2 | Good 1.1 | Broken 1.2, all asleep |
+|---|---|---|---|
+| Guardian awake after | was awake | was awake | 18 s |
+| Both places for the bookshop awake after | were awake | were awake | 18 s |
+| New version up after | 21 s | 21 s | 20 s |
+| Visitors got the new version for | 15 s, 3 bad checks | 2 min, 24 good checks | 15 s, 3 bad checks |
+| From start to the explanation | 95 s | none needed | 91 s |
+| Test requests that failed on a healthy version | 0 of 250 | 0 of 1,300 | 0 of 250 |
+
+- In the last run, a separate script asked for a book that 1.2 breaks, about once a second. It got errors for 15 seconds, and then 1.0 again.
+- **An open page did not notice a release that someone else started.** It had stopped asking, to let the guardian sleep. It now looks every 15 seconds for a while.
+- **Release 1.1 had a second change that nobody had described**, left from an earlier repair of the error text. The AI mentioned it, and that is how it was found. A test now refuses a described change that covers two places in a file.
 
 Until Stage 2, 1.0 is always the version that serves. A good release is watched for 2 minutes and then 1.0 is put back.
 

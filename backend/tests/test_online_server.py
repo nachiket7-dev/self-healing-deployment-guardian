@@ -223,6 +223,13 @@ def test_every_app_says_truly_what_its_releases_change(key):
     app = load(key)
     for version in app.releases:
         assert app.changes(version)  # it refuses a description that does not match the files
+        for change in app.changes(version):  # one sentence cannot cover a second change in the same file
+            places = [
+                i
+                for i, line in enumerate(change.diff)
+                if line[0] == "-" and (i == 0 or change.diff[i - 1][0] == "+")
+            ]
+            assert len(places) == 1, f"{version} changes {change.file} in {len(places)} places"
     assert not app.files(app.serving).keys() - {p.name for p in (APPS / key / "base").iterdir()}
 
 

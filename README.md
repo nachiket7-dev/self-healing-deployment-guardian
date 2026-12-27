@@ -4,6 +4,8 @@
 
 A release can start well and then go bad, and people often notice late. This project watches a new release, rolls it back after a **sustained** breach of fixed health limits, and calls the incident resolved only once recovery is **verified**. If rolling back does not help, it says so and asks for a person. In the **release room** it does this with real deploys of a small sample app, and an AI explains in plain words what went wrong. The AI explains and never acts.
 
+**[Open it online](https://nachiket7-dev.github.io/self-healing-deployment-guardian/release)**. The release room there is the real one, and it takes up to half a minute to wake up. The other pages show stored simulated runs.
+
 The rules were tested in a simulator first. There, an Isolation Forest anomaly score is shown beside the limits, but it is advisory and can never trigger an action. Built with FastAPI, React, SQLite and scikit-learn.
 
 > **Its own apps only.** The guardian deploys and switches only this project's own demo apps, on traffic this project makes itself. The results show that the control logic works, not that it is production-ready.
@@ -16,7 +18,7 @@ The rules were tested in a simulator first. There, an Isolation Forest anomaly s
 
 ![The release room after a broken release: 1.2 was taken back, 1.0 is serving again, and the helper explains that some books have no subtitle](docs/screenshots/release-room.png)
 
-*Release 1.2 of a small bookshop fails for every third book. After three bad checks in a row, visitors are back on 1.0. Rules name the change that is to blame, and the AI explains it. This run was recorded on one computer, with a stand-in for Render and the real AI.*
+*Release 1.2 of a small bookshop fails for every third book. After three bad checks in a row, visitors are back on 1.0. Rules name the change that is to blame, and the AI explains it. This is a recording of a real run on Render, played back.*
 
 1. You choose a release and press start. The page first says what will happen, and that covers going back too.
 2. The new version is deployed beside the old one. It must say that it is the version you asked for, and answer each kind of request once, before any visitor gets it.
@@ -157,7 +159,7 @@ Every number the policy uses is in one place: `PolicyConfig`.
 
 | Task | Command |
 |---|---|
-| Backend tests (about 250) | `cd backend && python -m pytest` |
+| Backend tests (about 320) | `cd backend && python -m pytest` |
 | N-seed table | `python -m app.cli evaluate --seeds 20` (add `--check` to fail on a wrong result) |
 | Results document and README table | `python -m app.cli results` (about 30 s) |
 | A real-HTTP incident | `python -m app.cli live --scenario hard_fault` (about 30 s, then open the run in the UI) |
@@ -198,7 +200,7 @@ The UI follows [Hallmark](https://github.com/Nutlope/hallmark), a design skill f
 - `docs/PROJECT_PLAN.md` is the plan from the planning workbook, with a status section.
 - `docs/ROADMAP.md` lists what is left to make this a finished project, in priority order.
 - `docs/UI_POLISH.md` is the plan and prompts for taking the interface from clean to memorable (topology view, linked charts, light theme, screenshots).
-- `docs/VISION_PLAN.md` is the plan for the release room, stage by stage. The first stage is built.
+- `docs/VISION_PLAN.md` is the plan for the release room, stage by stage. The first stage is online.
 - `docs/DIRECTIONS.md` is the wider menu of directions the project could take, with where each would go in the code.
 
 ## Layout
