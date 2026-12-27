@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 
 import { StateStrip } from "@/components/charts/StateStrip";
-import { AskBox, KeyField, StartRelease } from "@/components/release/ReleaseForms";
+import { PastReleases } from "@/components/release/PastReleases";
+import { AskBox, KeepQuestion, KeyField, StartRelease } from "@/components/release/ReleaseForms";
 import { ReleasePicture } from "@/components/release/ReleasePicture";
 import { Thread } from "@/components/release/Thread";
 import { ReleaseBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { DataState, EmptyState } from "@/components/ui/DataState";
+import { DataState, EmptyState, ErrorState } from "@/components/ui/DataState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
 import { SkeletonRows } from "@/components/ui/Skeleton";
@@ -14,8 +15,8 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
 import { announce, handOver } from "@/lib/announce";
 import { ApiError } from "@/lib/api";
 import { formatMs } from "@/lib/format";
-import { clock, describeRelease, isGoing, versionOf, type CheckSide, type Release, type Room } from "@/lib/release";
-import { PLAYBACK, SHOP, isAway, useAsk, useRoom, useStartRelease } from "@/lib/room";
+import { clock, describeRelease, isGoing, versionOf, type CheckSide, type Release, type ReleaseCheck, type Room } from "@/lib/release";
+import { PLAYBACK, SHOP, isAway, useAsk, useDecide, usePast, useRoom, useStartRelease } from "@/lib/room";
 import { useUrlState } from "@/lib/useUrlState";
 
 /** Counts up once a second, so that waiting looks like waiting and not like a page that is stuck. */
@@ -64,7 +65,15 @@ function useSpoken(release: Release | null) {
   }, [release]);
 }
 
-function ReleaseView({ release: r, watch, children }: { release: Release; watch: number; children: React.ReactNode }) {
+interface ViewProps {
+  release: Release;
+  watch: number;
+  /** What a person has to answer now. */
+  question?: React.ReactNode;
+  children?: React.ReactNode;
+}
+
+function ReleaseView({ release: r, watch, question, children }: ViewProps) {
   const learned = r.windows.filter((w) => !w.judged).length;
   const strip = r.windows.map((w) => ({ idx: w.idx, version: versionOf(r, w.serving), action: w.state === "rollback" ? ("rollback" as const) : ("none" as const), state_after: w.state }));
   const watching = r.phase === "watching" || r.phase === "learning";
@@ -74,10 +83,11 @@ function ReleaseView({ release: r, watch, children }: { release: Release; watch:
         <div role="group" aria-label="How it stands">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h2 className="num">{`Release ${r.version}, ${r.title.toLowerCase()}`}</h2>
-            <ReleaseBadge outcome={isGoing(r) ? null : r.outcome} />
+            <ReleaseBadge outcome={isGoing(r) ? null : r.outcome} waiting={!!r.question && !r.question.answered} />
           </div>
           <p className="mt-3 mb-5 min-h-[2lh] max-w-[60ch] text-lg">{describeRelease(r, watch)}</p>
         </div>
+        {question}
         <ReleasePicture release={r} />
         {strip.length > 0 && (
           <>
@@ -99,6 +109,8 @@ function ReleaseView({ release: r, watch, children }: { release: Release; watch:
 /** A version that was not asked has no result, which is not the same as no failures. */
 const failures = (s: CheckSide) => (s.requests > 0 ? `${s.errors} of ${s.requests}` : "Not asked");
 const speed = (s: CheckSide) => (s.requests > 0 ? formatMs(s.p95_ms) : "");
+/** A bad check can look fine on average. Then the address that had trouble is the reason. */
+const verdict = (w: ReleaseCheck) => (w.judged ? [{ healthy: "Good", breach: "Bad", no_data: "Too few" }[w.verdict], ...w.trouble.map((t) => t.route)].join(", ") : "Learning");
 
 function Checks({ release: r }: { release: Release }) {
   const [old, next] = [r.from_version, r.version];
@@ -127,7 +139,7 @@ function Checks({ release: r }: { release: Release }) {
                 <TD className="num text-right font-outlier">{failures(w.sides.v2)}</TD>
                 <TD className="num text-right font-outlier">{speed(w.sides.v1)}</TD>
                 <TD className="num text-right font-outlier">{speed(w.sides.v2)}</TD>
-                <TD className={w.judged && w.verdict === "breach" ? "text-bad" : "text-ink-2"}>{w.judged ? { healthy: "Good", breach: "Bad", no_data: "Too few" }[w.verdict] : "Learning"}</TD>
+                <TD className={w.judged && w.verdict === "breach" ? "text-bad" : "text-ink-2"}>{verdict(w)}</TD>
               </TR>
             ))}
           </TBody>
@@ -139,46 +151,88 @@ function Checks({ release: r }: { release: Release }) {
 
 const QUESTIONS: Record<string, string[]> = {
   taken_back: ["Why did only some books fail?", "What else did this release change?", "Please roll it back now"],
+  never_served: ["Why did it not start?", "What should I change to make it start?"],
+  kept: ["What did this release change?"],
   good: ["What did this release change?"],
 };
 
+/** A release from the past, as it was at its end. */
+function PastRelease({ id, watch, onBack }: { id: number; watch: number; onBack: () => void }) {
+  const past = usePast(id);
+  useEffect(() => {
+    if (past.data) announce(`Release ${past.data.version}, ${past.data.title.toLowerCase()}. ${describeRelease(past.data, watch)}`);
+  }, [past.data, watch]);
+  return (
+    <>
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-ink-2">
+        This release is over. Questions can be asked about the last one only.
+        <Button onClick={onBack}>Back to the last release</Button>
+      </p>
+      <Unanswered when={past.isError} title="This release is not there">
+        <DataState query={past} skeleton={<SkeletonRows rows={6} label="Loading a past release" />}>
+          {(r) => (
+            <div>
+              <ReleaseView release={r} watch={watch} />
+              {r.windows.length > 0 && <Checks release={r} />}
+            </div>
+          )}
+        </DataState>
+      </Unanswered>
+    </>
+  );
+}
+
 function RoomView({ room, lost }: { room: Room; lost: Release | null }) {
   const [key, setKey] = useState("");
+  const [known, setKnown] = useState(false); // the guardian accepted this key, so the page need not ask for it again
   const [again, setAgain] = useState(false); // the form for the next release, while the last one is still on the page
+  const [address, setAddress] = useUrlState("release");
   const start = useStartRelease();
   const ask = useAsk();
+  const decide = useDecide();
   const r = room.release;
+  const past = address && Number(address) !== r?.id ? Number(address) : null;
   useSpoken(r);
 
   const refused = (e: Error | null) => (e instanceof ApiError && e.status === 401 ? e : null);
   const failed = start.error && (isAway(start.error) ? { text: "The guardian had fallen asleep. Press start again once it is awake.", key: false } : { text: start.error.message, key: !!refused(start.error) });
   const changeKey = (value: string) => {
     setKey(value);
-    if (refused(start.error)) start.reset();
-    if (refused(ask.error)) ask.reset();
+    setKnown(false);
+    for (const sent of [start, ask, decide]) if (refused(sent.error)) sent.reset();
   };
-  const form = (
-    <Panel title={r ? "Next release" : `${room.app.name}, version ${room.app.serving} is serving`} description={r ? undefined : room.app.about}>
-      <StartRelease
-        offers={room.releases}
-        busy={start.isPending}
-        keyField={{ value: key, onChange: changeKey }}
-        error={failed || undefined}
-        onStart={(version) => start.mutate({ version, key }, { onSuccess: () => setAgain(false) })}
-      />
-    </Panel>
-  );
+  const accepted = { onSuccess: () => setKnown(true) };
+  const keyFor = (sent: typeof start | typeof ask | typeof decide) =>
+    (!known || refused(sent.error)) && <KeyField value={key} onChange={changeKey} error={refused(sent.error)?.message} />;
 
-  // The form goes away when the release starts, and the focus with it. Hand it to the page.
+  // What was pressed or typed in goes away when a release starts or a question is answered, and the focus with it.
   const content = useRef<HTMLDivElement>(null);
-  const id = r?.id;
-  const seen = useRef(id);
+  const moment = `${past ?? r?.id} ${r?.question?.answered ?? ""} ${known}`;
+  const seen = useRef(moment);
   useEffect(() => {
-    if (seen.current !== id && content.current) handOver(content.current);
-    seen.current = id;
-  }, [id]);
+    if (seen.current !== moment && content.current && document.activeElement === document.body) handOver(content.current);
+    seen.current = moment;
+  }, [moment]);
 
+  // Opening a release from the list is like opening a page: it begins at its top, with the focus on it.
+  const opened = useRef(address);
+  useEffect(() => {
+    if (opened.current !== address && content.current) {
+      handOver(content.current);
+      scrollTo(0, 0);
+    }
+    opened.current = address;
+  }, [address]);
+
+  const going = isGoing(r);
+  const open = !going && (!r || again);
+  const next = () => {
+    setAgain(true);
+    setAddress("");
+    handOver(content.current!);
+  };
   const busy = ask.isPending || !!r?.thread.some((e) => e.who === "helper" && e.pending);
+  const deciding = !!r?.question && !r.question.answered;
   return (
     <div ref={content} className="space-y-6">
       {lost && (
@@ -186,35 +240,59 @@ function RoomView({ room, lost }: { room: Room; lost: Release | null }) {
           The guardian was restarted in the middle of release {lost.version}, so that release was interrupted and has no result. Visitors are on {room.app.serving}.
         </p>
       )}
-      {(!r || again) && !isGoing(r) && form}
-      {r && (
+      <Panel
+        title={`${room.app.name}, visitors get ${going ? r!.serving : room.app.serving}`}
+        description={room.app.about}
+        action={!going && (!open || past) && <Button variant="primary" onClick={next}>New release</Button>}
+      >
+        {open && !past && (room.releases.length > 0 ? (
+          <StartRelease
+            key={room.app.serving}
+            offers={room.releases}
+            busy={start.isPending}
+            keyField={{ value: key, onChange: changeKey }}
+            error={failed || undefined}
+            onStart={(version) => start.mutate({ version, key }, { onSuccess: () => { setKnown(true); setAgain(false); } })}
+          />
+        ) : (
+          <p className="text-ink-2">There is no other version to release.</p>
+        ))}
+      </Panel>
+      {past ? (
+        <PastRelease id={past} watch={room.watch_windows} onBack={() => setAddress("")} />
+      ) : r && (
         <div>
-          <ReleaseView release={r} watch={room.watch_windows}>
+          <ReleaseView
+            release={r}
+            watch={room.watch_windows}
+            question={deciding && (
+              <KeepQuestion release={r} busy={decide.isPending} error={decide.error && !refused(decide.error) ? decide.error.message : undefined} onAnswer={(keep) => decide.mutate({ id: r.id, question: r.question!.id, keep, key }, accepted)}>
+                {keyFor(decide)}
+              </KeepQuestion>
+            )}
+          >
             <Panel>
-              <AskBox going={isGoing(r)} busy={busy} suggested={QUESTIONS[r.outcome ?? ""] ?? []} error={ask.error && !refused(ask.error) ? ask.error.message : undefined} onAsk={(text) => ask.mutate({ id: r.id, text, key })}>
-                {(!key || refused(ask.error)) && !again && <KeyField value={key} onChange={changeKey} error={refused(ask.error)?.message} />}
+              <AskBox going={going} busy={busy} suggested={QUESTIONS[r.outcome ?? ""] ?? []} error={ask.error && !refused(ask.error) ? ask.error.message : undefined} onAsk={(text) => ask.mutate({ id: r.id, text, key }, accepted)}>
+                {!open && !deciding && keyFor(ask)}
               </AskBox>
             </Panel>
-            {!isGoing(r) && !again && (
-              <Button variant="primary" onClick={() => { setAgain(true); handOver(content.current!); scrollTo({ top: 0 }); }}>
-                New release
-              </Button>
-            )}
           </ReleaseView>
           {r.windows.length > 0 && <Checks release={r} />}
         </div>
       )}
+      <Panel title="Past releases">
+        <PastReleases history={room.history} open={past ?? (going ? undefined : r?.id)} />
+      </Panel>
     </div>
   );
 }
 
 /** An error is drawn in a panel of its own, like everywhere else. The room brings its own panels. */
-const Unanswered = ({ when, children }: { when: boolean; children: React.ReactNode }) => (when ? <Panel title="The guardian did not answer">{children}</Panel> : children);
+const Unanswered = ({ when, title, children }: { when: boolean; title: string; children: React.ReactNode }) => (when ? <Panel title={title}>{children}</Panel> : children);
 
 export function ReleasePage() {
   const [live, setLive] = useUrlState("live");
   const { query, away, again, lost } = useRoom(live === "1");
-  const waiting = query.data === undefined && (query.isPending || away || query.isFetching);
   return (
     <>
       <PageHeader
@@ -231,17 +309,18 @@ export function ReleasePage() {
             action={<Button variant="primary" onClick={() => setLive("1")}>Try it live</Button>}
           />
         </Panel>
-      ) : waiting ? (
-        <Waking />
-      ) : query.data !== undefined && query.isError ? (
+      ) : query.data ? (
         <>
-          {away ? <OutOfSight /> : <p role="alert" className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-bad">I lost sight of the guardian, and stopped trying. What you see may be out of date.<Button onClick={again}>Try again</Button></p>}
+          {query.isError && (away ? <OutOfSight /> : <p role="alert" className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-bad">I lost sight of the guardian, and stopped trying. What you see may be out of date.<Button onClick={again}>Try again</Button></p>)}
+          {/* It stays in its place while the guardian comes and goes, or what was typed and chosen would be lost. */}
           <RoomView room={query.data} lost={lost} />
         </>
+      ) : query.isPending || away || query.isFetching ? (
+        <Waking />
       ) : (
-        <Unanswered when={query.isError}>
-          <DataState query={{ ...query, refetch: again } as unknown as typeof query}>{(room) => <RoomView room={room} lost={lost} />}</DataState>
-        </Unanswered>
+        <Panel title="Live releases">
+          <ErrorState error={query.error} onRetry={again} />
+        </Panel>
       )}
     </>
   );

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
 import os
 import runpy
 import sys
 import tempfile
-from dataclasses import replace
+from dataclasses import asdict, replace
 from functools import cache
 from pathlib import Path
 
@@ -14,13 +16,32 @@ import httpx
 
 from app.domain.policy import PolicyConfig, ReleaseConfig
 from app.online.catalog import load
+from app.online.flow import Releases
+from app.online.helper import Helper
 from app.online.slots import SLOTS
+from app.online.store import Saved
 
 SHOP = load("bookshop")
-FAST = replace(
-    PolicyConfig(), window_seconds=0.2
-)  # only the clock is shorter; every limit stays the real one
-STEPS = ReleaseConfig(watch_windows=8, wake_timeout_s=2, deploy_timeout_s=2, helper_timeout_s=0.5)
+FAST = replace(PolicyConfig(), window_seconds=0.2)  # only the clock is faster; every limit stays the real one
+STEPS = ReleaseConfig(
+    watch_windows=8,
+    decide_windows=5,
+    wake_timeout_s=2,
+    deploy_timeout_s=2,
+    log_timeout_s=0.3,
+    helper_timeout_s=0.5,
+)
+# What 1.3 prints on Render, shortened. test_online_crash.py checks that the real one says the same.
+CRASH = """Traceback (most recent call last):
+  File "/usr/local/bin/uvicorn", line 8, in <module>
+    sys.exit(main())
+  File "/usr/local/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+  File "/srv/app.py", line 11, in <module>
+    from checkout import thank_you
+  File "/srv/checkout.py", line 3, in <module>
+    from books import DISCOUNT_CODE
+ImportError: cannot import name 'DISCOUNT_CODE' from 'books' (/srv/books.py)""".splitlines()
 
 
 @cache
@@ -64,6 +85,7 @@ class FakeSlots:
         self.deployed: list[tuple[str, str]] = []
         self.cancelled: list[str] = []
         self.instead: dict[str, object] = {}  # another app in a place, for trouble that no version has
+        self.words: list[str] = []  # what a version printed before it stopped
 
     async def find(self) -> None: ...
 
@@ -78,6 +100,9 @@ class FakeSlots:
 
     async def cancel(self, slot: str, deploy_id: str) -> None:
         self.cancelled.append(deploy_id)
+
+    async def printed(self, slot: str, since) -> list[str]:
+        return self.words
 
     def web(self) -> httpx.AsyncClient:
         async def answer(scope, receive, send) -> None:
@@ -105,3 +130,62 @@ class FakeModel:
     async def answer(self, r, question, limit_s):
         self.shown.append(question)
         return self.reply
+
+
+class Shelf:
+    """A database in memory that outlives a guardian. It keeps text, as a real one does."""
+
+    lasting = True
+
+    def __init__(self):
+        self.rows: dict[int, str] = {}
+
+    async def load(self, app, most):
+        found = [Saved(**json.loads(row)) for _, row in sorted(self.rows.items(), reverse=True)]
+        kept = [s for s in found if s.outcome == "kept"][:1]
+        return found[:most] + [s for s in kept if s not in found[:most]]
+
+    async def save(self, app, saved):
+        self.rows[saved.id] = json.dumps(asdict(saved))
+
+
+async def guardian(slots, store=None, cfg=FAST, steps=STEPS) -> Releases:
+    """A guardian that has just started."""
+    releases = Releases(SHOP, slots, slots.web(), cfg, steps, Helper(FakeModel(), steps).explain, store)
+    await releases.load()
+    return releases
+
+
+async def follow(releases, record, meanwhile=None):
+    """Wait for the end of a release. `meanwhile(releases, record)` is called again and again while it goes."""
+    async with asyncio.timeout(20):
+        while releases.busy:
+            if meanwhile:
+                await meanwhile(releases, record)
+            await asyncio.sleep(0.01)
+    return record
+
+
+def run(version, slots=None, meanwhile=None, cfg=FAST, steps=STEPS):
+    async def go():
+        releases = await guardian(slots or FakeSlots(), cfg=cfg, steps=steps)
+        record = await follow(releases, releases.start(version), meanwhile)
+        await releases.close()
+        return releases, record
+
+    return asyncio.run(go())
+
+
+@cache
+def usual(version):
+    """The same release without anything special, for tests that only look at how it went."""
+    return run(version)
+
+
+async def keep(releases, record):
+    if record.question and record.question.keep is None:
+        releases.decide(record.id, record.question.id, True)
+
+
+def said(record, kind=None):
+    return [e.text for e in record.thread if kind in (None, e.kind)]

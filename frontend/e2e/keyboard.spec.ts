@@ -35,7 +35,7 @@ const PAGES: Record<string, (page: Page) => Promise<void>> = {
   },
   "Release room": async (page) => {
     await playRelease(page, "1.2");
-    await expect(page.getByText("Taken back, recovered")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("group", { name: "How it stands" }).getByText("Taken back, recovered")).toBeVisible({ timeout: 15_000 });
     await page.getByText("Every check, with what").click();
   },
 };

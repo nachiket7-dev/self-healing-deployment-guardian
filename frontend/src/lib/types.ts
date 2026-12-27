@@ -92,6 +92,7 @@ export interface PolicyConfig {
   min_requests: number;
   no_signal_windows: number;
   error_rate_limit: number;
+  error_margin: number;
   latency_multiple: number;
   latency_floor_ms: number;
   request_timeout_ms: number;
@@ -102,6 +103,8 @@ export interface PolicyConfig {
   verify_windows: number;
   verify_timeout_windows: number;
   baseline_windows: number;
+  route_windows: number;
+  route_requests: number;
   anomaly_high: number;
 }
 

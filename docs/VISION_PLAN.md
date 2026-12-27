@@ -1,6 +1,6 @@
 # Vision plan: from a simulated demo to a public release helper you talk to
 
-Status: **Stage 1 is online, locked with the owner's key.** Written 26 December 2026. Render passed its trial. The free AI narrowly failed its own on speed, so simple rules come first and the AI explains (see "Results of Stage 0"). Limits and prices come from each provider's own pages on that date, unless marked as an estimate.
+Status: **Stage 1 is online, locked with the owner's key. Stage 2 is built and rehearsed on the Mac, and goes online next.** Written 26 December 2026. Render passed its trial. The free AI narrowly failed its own on speed, so simple rules come first and the AI explains (see "Results of Stage 0"). Limits and prices come from each provider's own pages on that date, unless marked as an estimate.
 
 ## What it will be
 
@@ -53,7 +53,7 @@ Today's pages stay as they are until Stage 3, then move to a **Lab** area as the
 
 1. **The plan.** The guardian writes what it will do, and the helper says what changed in the code. One yes covers deploying, switching, and switching back if it goes bad.
 2. **Deploy and first try.** Render starts the new version in the free slot. It must report healthy, say that it is the version we asked for, and answer each listed request once. If not, nobody was ever sent to it.
-3. **Watch.** Traffic moves to the new version. The old one keeps running, and both get the same test requests, about four a second each. Questions asked meanwhile are answered by code from what was recorded.
+3. **Watch.** Traffic moves to the new version. The old one keeps running, and both get the same test requests, five a second each. Questions asked meanwhile are answered by code from what was recorded.
 4. **Bad:** after 3 bad checks in a row, or 5 of the last 10, it switches back without asking. Three good checks in a row from the old version mean recovered.
 5. **Both versions bad:** it still switches back, because that is harmless and shows what is going on. If the old version stays bad, it says "Unresolved, needs a person" and that the release is probably not to blame.
 6. **Good:** it asks whether to keep the new version. If nobody answers in time, it goes back to the old one and says so, because the next visitor needs the slot.
@@ -71,7 +71,7 @@ A yes works once, and only while the facts it was given on are unchanged.
 - **Hours.** 750 a month, shared by three services: about 250 hours with all awake. If a visit keeps them awake for 20 minutes, that is about 25 separate visits a day (estimate). No tricks to keep them awake: an open release room looks every 15 seconds for a new release, and stops 10 minutes after the last event.
 - **Traffic.** 5 GB a month on Render, and unusually heavy traffic can get a free service suspended. So test requests stay few and small.
 - **Less exact timing.** With a tenth of a processor, small slowdowns may be hard to measure, although the trial was steadier than expected. Errors and crashes are easy. Both versions are measured by the same process at the same time, so noise hits both.
-- **Forgetting.** Files saved on Render are lost when a service sleeps. Until Stage 2 adds a database, past live releases are not kept.
+- **Forgetting.** Files saved on Render are lost when a service sleeps, so past releases, and which version was kept, are in a database at another free service. Without one the guardian forgets them at every restart, and the page says so.
 - **AI is often wrong.** On harder published tests, small models got roughly 20 to 45% right. So code gathers and ranks the evidence first and fills in the figures, and "not sure" is a normal answer.
 - **No crowd of users.** Test requests stand in for them and are labelled.
 - The guardian cannot see a wrong answer sent with a success code. Code can check the figures in an explanation, but not the word "because".
@@ -89,17 +89,17 @@ The guardian will be on the public internet, so this comes before opening it.
 - **The AI** sees only this app's evidence, with passwords and keys removed first. Text in logs and code is data, never instructions. Tests try to trick the helper through them.
 - The two slots have public addresses of their own, so nothing private may ever run in them.
 
-## Known problems to fix on the way
+## Known problems that were fixed on the way
 
-Reproduced on 26 December 2026:
-- ~~`POST /api/reset` obeys a request from any website.~~ Fixed in Stage 0: no call that changes something does.
-- A release that answers everything with 404 is judged healthy.
-- A fast app going from 20 ms to 300 ms is judged healthy, because of the fixed 400 ms floor.
-- An app that always had 6% errors is rolled back for having 6% errors.
-- The router forwards only `GET /work`, and one window mixes both versions.
-- The advisory score loads scikit-learn at start-up: 196 MB and about 1 s of processor time, against 105 MB and 0.3 s without it (measured on the Mac). On Render it should load only when needed.
+All of them were reproduced on 26 December 2026, before they were fixed.
+- `POST /api/reset` obeyed a request from any website. Since Stage 0 no call that changes something does.
+- A release that answers everything with 404 was judged healthy. Every test request is known to be good, so a 404 now counts as a failure.
+- A fast app going from 20 ms to 300 ms was judged healthy, because of the fixed 400 ms floor. An app can now set its own limits in its `app.json`. The bookshop's floor is 150 ms.
+- An app that always had 6% errors was rolled back for having 6% errors. An app can now allow itself a margin above what was normal for it before the release.
+- The simulator's router forwards only `GET /work`, and one window mixed the answers of both versions. A window now holds the answers of one version. In the stored live run, late answers of the faulty version had counted against the good one, and recovery took 20 s. Now it takes 15 s, as in the simulator. In the release room each kind of request is judged by itself too.
+- The advisory score loaded scikit-learn at start-up: 196 MB and about 1 s of processor time, against 105 MB and 0.3 s without it (measured on the Mac). It is now loaded only when a model is trained, and the guardian on Render never does.
 
-New limits are set per app, so today's published results stay the same.
+The simulator's own limits did not change, so its published results are the same as before.
 
 ## Stages
 
@@ -173,16 +173,36 @@ What the real services showed (26 December 2026, one run each, started with `scr
 - In the last run, a separate script asked for a book that 1.2 breaks, about once a second. It got errors for 15 seconds, and then 1.0 again.
 - **An open page did not notice a release that someone else started.** It had stopped asking, to let the guardian sleep. It now looks every 15 seconds for a while.
 - **Release 1.1 had a second change that nobody had described**, left from an earlier repair of the error text. The AI mentioned it, and that is how it was found. A test now refuses a described change that covers two places in a file.
-- **Both repairs hold online.** On 27 December, 1.1 was released once more, with the bookshop asleep. A page that was already open showed it after 5 seconds, all 24 checks were good, none of the 1,300 test requests failed, and the AI named the two described changes and no other. That run is the recording of 1.1.
+- **Both repairs hold online.** On 27 December, 1.1 was released once more, with the bookshop asleep. A page that was already open showed it after 5 seconds, all 24 checks were good, none of the 1,300 test requests failed, and the AI named the two described changes and no other. That run was the recording of 1.1 until Stage 2.
 - **Waking up can go wrong.** That same morning, Render took 2 minutes to start the bookshop and 20 to start the guardian. Most requests got no answer at all, not even the 502, and its status page showed no problem. The release room gave up after 2 minutes, said that the guardian did not answer, and offered to try again. Half an hour later the guardian was awake in 28 seconds and the bookshop in 15. A visitor who comes at such a time has nothing to look at, so the recorded release on arrival (Stage 3) matters more than we thought.
-
-Until Stage 2, 1.0 is always the version that serves. A good release is watched for 2 minutes and then 1.0 is put back.
 
 ### Stage 2. A watch you can trust
 Each version and each route measured separately, keep or not, a release that never starts, the guardian restarted in the middle of a watch, saved history, and the known problems above.
 
+- [x] Each kind of request judged by itself, on its last four checks together, because one check holds too few of them
+- [x] Keep it, or not: after two good minutes a person decides, and the watch goes on until then. Without an answer within three minutes the old version is put back
+- [x] A release that never starts: nobody is sent to it, and the page shows the error that stopped it
+- [x] The guardian restarted in the middle of a watch, with and without a moment to save
+- [x] Past releases, and which version was kept, in a Postgres database
+- [x] Two more broken releases of the bookshop: 1.3 never starts, 1.4 fails for one book in twelve
+- [x] The known problems above
+- [x] All of it rehearsed on the Mac, with a stand-in for Render, a real Postgres and the real AI
+- [ ] Online: a free database at Neon, and the releases once more on the real services. Until then the recordings for mock mode are from the rehearsal on the Mac, because the two from Render do not know the new steps
+
+What building it showed:
+- **An average hides a fault.** 1.4 fails for one book in twelve. That is at most one of the 25 requests in a check, 4%, and the limit is 5%, so the watch of Stage 1 would have called it good. Judged by itself, the page of a book had 3 failures in its last 30 requests, and visitors were back on 1.0 after 40 seconds.
+- **A yes can come too early.** It is given on what was known at that moment. If the very next check is bad, it no longer counts, and the question is asked again once the trouble is over.
+- **After a restart the guardian must not guess.** Without a database it does not know which version was kept, and one of the two places may still hold the broken version of the last release. So it asks each place which version is there. If neither is the one it vouches for, the shop is closed until the next release puts it back.
+- **Stopping kindly is not enough.** When Render restarts a service, it first asks it to stop, and the guardian then writes down what is missing. But it can also vanish from one moment to the next. Both ways end as "interrupted", because a release that had no end when the guardian starts was cut off.
+- **One lost answer must not end a release.** The guardian asks Render about once a second how a deploy is going. If one of these questions got no answer, the whole release ended without a result. Now it asks again until the time for a deploy is up.
+- **Nobody could type the key.** After a reload the field for it vanished with the first letter. Pasting a key worked, so the first real releases did not show it. A test now types it letter by letter.
+- **The page forgot what was typed.** If the guardian had fallen asleep under an open page, the chosen release and the key were gone once it was awake, and so was the sentence "Press start again". The room now stays as it was while the guardian comes and goes.
+- **The page is online before the guardian.** GitHub publishes the page by itself, and the guardian is updated by hand. In between, the new page would have been blank, because the old guardian does not send the past releases. Now it says that the guardian is older.
+
 ### Stage 3. Open to everyone. *You could stop here and have something complete.*
 Visitor limits, one at a time with others watching, the recorded release on arrival, and several kinds of broken release to pick from. Afterwards the visitor sees the truth beside what the helper said. New README and a 60 to 90 second video.
+
+From Stage 2: when many people watch at once, the guardian should work out what the page shows once a second, and not once for each of them. And a visitor who opens the bookshop while it sleeps gets one plain sentence so far, and no page that looks again by itself.
 
 ### Stage 4. Suggest, ask, act. *Second good stopping point.*
 Suggestions with buttons, single-use approvals, a record of who decided what, explanations dropped when their evidence does not hold, and tests with hidden instructions in logs.

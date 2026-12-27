@@ -58,7 +58,11 @@ Colourways: graphite (shipped). `paper` (light) is defined in Hallmark's Console
 - The picture is the traffic diagram with real versions. Both get test requests, so both lines can be in use, but colour is only for the version that visitors get. A version that was not asked shows no figures, never "0 failed".
 - The guardian's entries have a solid line. The helper's have a dashed one, the name "Helper, an AI", and a badge that says how sure it is: direct evidence, indirect evidence, not sure, its reading of the record, a guess.
 - What a sentence rests on opens under it. A changed line is red or green with its minus or plus sign.
+- "Keep it, or not?" stands right under the sentence that says how it stands, because it is the one thing left to a person. The badge is amber, "Keep 1.1" is the primary, "Go back to 1.0" is secondary, and the page says what happens without an answer, and when.
+- If one kind of request went wrong although all of them together look fine, the check names it: "Bad, GET /books/{id}".
+- Past releases are a table under the last one. Each opens in the same view, from the top of the page, without the box for questions. Its sentence is in the past tense, because visitors may have another version by now. Times are on the reader's own clock.
 - Waiting is a normal state. The page says what is waking up and counts the seconds. If the guardian cannot be reached, the page says that what it shows is old. A release that was cut short is "interrupted" and has no result.
+- The page asks for the key only where it is needed, and until the guardian has accepted it. The field stays while a person types.
 
 ## Keyboard and screen readers
 `frontend/e2e/keyboard.spec.ts` walks every page with the Tab key and checks most of this.

@@ -3,8 +3,9 @@ import { formatMs } from "./format";
 import type { GuardState, Verdict } from "./types";
 
 export type Role = "v1" | "v2"; // the version that was serving, and the new one
-export type Phase = "starting" | "deploying" | "learning" | "watching" | "recovering" | "explaining" | "ended";
-export type ReleaseOutcome = "taken_back" | "good" | "never_served" | "stopped" | "needs_person";
+export type Phase = "starting" | "deploying" | "learning" | "watching" | "deciding" | "recovering" | "explaining" | "ended";
+/** "good" stayed good but was not kept, so the old version is back. */
+export type ReleaseOutcome = "taken_back" | "kept" | "good" | "never_served" | "stopped" | "interrupted" | "needs_person";
 
 export interface CheckSide {
   requests: number;
@@ -23,6 +24,8 @@ export interface ReleaseCheck {
   verdict: Verdict;
   state: GuardState;
   sides: Record<Role, CheckSide>;
+  /** Single addresses of the serving version that went wrong, over their last requests. The average can hide them. */
+  trouble: { route: string; requests: number; errors: number; p95_ms: number }[];
 }
 
 export interface Entry {
@@ -30,7 +33,7 @@ export interface Entry {
   who: "guardian" | "helper" | "you";
   text: string;
   at_s: number;
-  kind: "note" | "started" | "switch" | "warning" | "bad" | "good" | "finding" | "question" | "answer" | "quiet";
+  kind: "note" | "started" | "switch" | "warning" | "bad" | "good" | "ask" | "decided" | "finding" | "question" | "answer" | "quiet";
   facts: string[];
   basis: "direct" | "indirect" | "not_sure" | "reading" | "guess" | null;
   pending: boolean;
@@ -52,6 +55,8 @@ export interface Release {
   serving: string;
   phase: Phase;
   outcome: ReleaseOutcome | null;
+  /** "Keep it, or not?", while the guardian waits for a person. */
+  question: { id: number; left_s: number; answered: boolean } | null;
   started_at: string;
   windows: ReleaseCheck[];
   thread: Entry[];
@@ -66,13 +71,24 @@ export interface Offer {
   plan: string[];
 }
 
+export type PastRelease = Pick<Release, "id" | "version" | "title" | "from_version" | "outcome" | "started_at">;
+
+export interface History {
+  /** Without a database they are forgotten at every restart. */
+  lasting: boolean;
+  /** What is wrong with the database, in words. */
+  trouble: string | null;
+  releases: PastRelease[];
+}
+
 export interface Room {
-  /** Changes when the guardian was restarted, which means that it forgot everything. */
+  /** Changes when the guardian was restarted. */
   boot: string;
   app: { name: string; about: string; serving: string };
   releases: Offer[];
   release: Release | null;
   watch_windows: number;
+  history: History;
 }
 
 export const isGoing = (r: Release | null | undefined): boolean => !!r && r.phase !== "ended";
@@ -80,9 +96,11 @@ export const versionOf = (r: Release, role: Role) => (role === "v1" ? r.from_ver
 
 export const RELEASE_OUTCOME: Record<ReleaseOutcome, string> = {
   taken_back: "Taken back, recovered",
-  good: "Stayed good",
+  kept: "Kept",
+  good: "Good, not kept",
   never_served: "Never served",
   stopped: "Stopped, no result",
+  interrupted: "Interrupted, no result",
   needs_person: "Unresolved, needs a person",
 };
 
@@ -90,36 +108,50 @@ export const RELEASE_OUTCOME: Record<ReleaseOutcome, string> = {
 export function describeRelease(r: Release, watch: number): string {
   const [old, next] = [r.from_version, r.version];
   const last = r.windows.at(-1);
+  const checked = r.windows.filter((w) => w.judged && w.serving === "v2");
+  const bad = checked.filter((w) => w.verdict === "breach").length;
   switch (r.phase) {
     case "starting":
-      return `Getting both places ready for ${next}. Visitors are on ${old}.`;
+      return `Getting both places ready for ${next}. For visitors nothing changes yet.`;
     case "deploying":
       return `Render is starting ${next}. Visitors stay on ${old}.`;
     case "learning":
       return `${next} is up. First I measure what normal looks like, and visitors stay on ${old}.`;
     case "watching": {
-      const done = r.windows.filter((w) => w.judged).length;
+      const done = checked.length;
       if (last?.judged && last.state === "suspect") return `${next} had a bad check. Visitors are still on it, and I am watching closely.`;
-      return `Visitors get ${next}. ${done === 0 ? "The first check is under way" : `${done} of ${watch} checks done, and all is well`}.`;
+      if (done === 0) return `Visitors get ${next}. The first check is under way.`;
+      return `Visitors get ${next}. ${done < watch ? `${done} of ${watch}` : done} checks done, ${bad > 0 ? `${bad} of them bad` : "and all is well"}.`;
     }
+    case "deciding":
+      if (r.question?.answered) return `Thank you. Visitors get ${next} until the check that is under way is over, and then I do what you said.`;
+      return `Visitors get ${next}, and it was good in ${bad > 0 ? `${checked.length - bad} of ${checked.length}` : `all ${checked.length}`} checks. Do you want to keep it?`;
     case "recovering":
       return `${next} went bad. Everyone is back on ${old}, and I am checking that it is well.`;
     case "explaining":
-      return r.outcome === "needs_person" ? `${old} is not well either. This needs a person.` : `${next} was taken back, and ${old} is well again. The helper is reading what was recorded.`;
+      if (r.outcome === "needs_person") return `${old} is not well either. This needs a person.`;
+      if (r.outcome === "never_served") return `${next} never reached a visitor, who all stayed on ${old}. The helper is reading what was recorded.`;
+      return `${next} was taken back, and ${old} is well again. The helper is reading what was recorded.`;
     case "ended":
       break;
   }
+  // In the past tense: this is also read long after, when visitors may have yet another version.
+  const visitors = r.thread.some((e) => e.kind === "switch") ? `Visitors went back to ${old}.` : `No visitor was ever sent to ${next}.`;
   switch (r.outcome) {
     case "taken_back":
-      return `${next} was taken back. ${old} is serving again, and it was checked.`;
+      return `${next} was taken back. Visitors got ${old} again, and it was checked.`;
+    case "kept":
+      return `${next} stayed good, and it was kept. From then on, visitors got ${next}.`;
     case "good":
-      return `${next} stayed good for the whole watch. ${old} is back in its place.`;
+      return `${next} stayed good, but it was not kept. Visitors went back to ${old}.`;
     case "never_served":
       return `${next} never reached a visitor. ${old} was serving the whole time.`;
     case "needs_person":
-      return `${old} is not well either. This needs a person.`;
+      return `${old} was not well either. This needs a person.`;
+    case "interrupted":
+      return `The guardian was restarted in the middle of this release, so there is no result. ${visitors}`;
     default:
-      return `The release stopped, so there is no result. Visitors are on ${old}.`;
+      return `The release stopped, so there is no result. ${visitors}`;
   }
 }
 
@@ -127,10 +159,11 @@ const side = (name: string, s: CheckSide) => `${s.errors} of ${s.requests} reque
 
 /** One check in words, under the picture. */
 export function describeCheck(r: Release, w: ReleaseCheck | undefined): string {
-  if (!w) return "Test requests start once the new version is up.";
+  if (!w) return isGoing(r) ? "Test requests start once the new version is up." : "It ended before the first check, so there is nothing to compare.";
   const [now, other] = w.serving === "v1" ? (["v1", "v2"] as const) : (["v2", "v1"] as const);
   const both = [now, other].filter((role) => w.sides[role].requests > 0).map((role) => `${side(versionOf(r, role), w.sides[role])}.`);
-  const measured = `Check ${w.idx}: ${both.join(" ")}`;
+  const single = w.trouble.map((t) => (t.errors > 0 ? `On ${t.route}, ${t.errors} of the last ${t.requests} requests failed.` : `${t.route} is slow, with a p95 of ${formatMs(t.p95_ms).replace(" ", "\u00a0")} over its last ${t.requests} requests.`));
+  const measured = `Check ${w.idx}: ${[...both, ...single].join(" ")}`;
   if (!w.judged) return `${measured} I was still learning what normal looks like.`;
   const verdict = { breach: `That is a bad check for ${versionOf(r, now)}.`, healthy: `That is a good check for ${versionOf(r, now)}.`, no_data: "Too few answers to judge." }[w.verdict];
   return `${measured} ${verdict}`;

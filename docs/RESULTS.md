@@ -26,6 +26,7 @@ Each scenario ran 200 times, with seeds 0 to 199. The anomaly score table uses s
 | `min_requests` | 20 |
 | `no_signal_windows` | 3 |
 | `error_rate_limit` | 0.05 |
+| `error_margin` | 0 |
 | `latency_multiple` | 2 |
 | `latency_floor_ms` | 400 |
 | `request_timeout_ms` | 2000 |
@@ -36,6 +37,8 @@ Each scenario ran 200 times, with seeds 0 to 199. The anomaly score table uses s
 | `verify_windows` | 3 |
 | `verify_timeout_windows` | 10 |
 | `baseline_windows` | 4 |
+| `route_windows` | 4 |
+| `route_requests` | 3 |
 | `anomaly_high` | 0.65 |
 
 </details>

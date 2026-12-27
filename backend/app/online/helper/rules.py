@@ -4,7 +4,9 @@
 2. If no route is worse, nothing in the release is blamed.
 3. A changed file where the new version's own errors happened, written as (file, line 5) at their end, is the suspect,
    if the old version had no such errors. A file that an error only mentions does not count.
-4. Otherwise it is the change that shares the most words with the worst route and the errors, if there is only one."""
+4. Otherwise it is the change that shares the most words with the worst route and the errors, if there is only one.
+5. A version that never got as far as a visitor has no routes to compare. Rules 3 and 4 then go by its errors alone,
+   without those that the old version had on the same request."""
 
 from __future__ import annotations
 
@@ -12,8 +14,9 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from ...domain.policy import p95
 from ...domain.router import RELEASE_VERSION, STABLE_VERSION
-from ..record import Answer, Fact, Record, p95
+from ..record import Answer, Fact, Record
 
 Basis = Literal["direct", "indirect", "not_sure"]
 COMMON = set(
@@ -46,7 +49,20 @@ def words(text: str) -> set[str]:
 
 def find(r: Record) -> Finding:
     facts = r.facts()
-    changes = [f for f in facts if f.kind == "change"]
+    logs = [f for f in facts if f.kind == "log"]
+    own = [f for f in logs if f.title.startswith(f"{r.version}: ")]
+    if r.outcome == "never_served":
+        if not own:
+            text = f"I cannot tell why {r.version} did not start. Nothing that it printed was recorded."
+            return Finding("not_sure", text, facts=tuple(f.key for f in facts if f.kind == "change"))
+        same = {f.lines for f in logs if f.title.startswith(f"{r.old}: ")}  # the request that failed
+        if not (own := [f for f in own if f.lines not in same]):
+            text = (
+                f"I cannot blame release {r.version}: {r.old} failed the same test request at the same time."
+            )
+            return Finding("not_sure", text, facts=tuple(f.key for f in logs))
+        clues = " ".join(f.title for f in own)
+        return _suspect(r, facts, own, "it did not get as far as a visitor", clues, ())
     measured = {f.title: f for f in facts if f.kind == "measured"}
     worse = {
         route: worse_by(sides[STABLE_VERSION], sides[RELEASE_VERSION])
@@ -54,34 +70,45 @@ def find(r: Record) -> Finding:
     }
     worst = max(worse, key=worse.__getitem__, default=None)
     if worst is None or not worse[worst]:
-        text = f"I cannot blame release {r.version}: on the same requests it was not clearly worse than {r.app.serving}."
+        text = (
+            f"I cannot blame release {r.version}: on the same requests it was not clearly worse than {r.old}."
+        )
         return Finding("not_sure", text, facts=tuple(f.key for f in measured.values()))
+    clues = f"{worst} {' '.join(f.title for f in own)}"
+    return _suspect(r, facts, own, f"it is worse on {worst}", clues, (measured[worst].key,))
 
-    logs = [f for f in facts if f.kind == "log"]
-    own = [f for f in logs if f.title.startswith(f"{r.version}: ")]
-    shown = (measured[worst].key, *(f.key for f in own[:2]))
+
+def _suspect(
+    r: Record, facts: list[Fact], own: list[Fact], trouble: str, clues: str, shown: tuple[str, ...]
+) -> Finding:
+    """Which change of the new version fits its trouble? `own` are the errors of that version."""
+    changes = [f for f in facts if f.kind == "change"]
+    shown = (*shown, *(f.key for f in own[:2]))
     if named := _named_in_errors(changes, own):
         file, text = named.title.split(": ", 1)
-        said = (
-            f"The suspect is the change in {file}: “{text}”. The errors of {r.version} name that file, and "
-            f"{r.app.serving} had no such errors on the same requests."
-        )
-        others = [f for f in logs if f.title.startswith(f"{r.app.serving}: ") and file in f.title]
+        others = [
+            f for f in facts if f.kind == "log" and f.title.startswith(f"{r.old}: ") and file in f.title
+        ]
         if not others:
+            said = f"The suspect is the change in {file}: “{text}”. The errors of {r.version} name that file, and {r.old} "
+            said += (
+                "has no such error."
+                if r.outcome == "never_served"
+                else "had no such errors on the same requests."
+            )
             return Finding("direct", said, named.key, (named.key, *shown))
 
-    clues = words(worst) | words(" ".join(f.title for f in own))
-    score = {f.key: len(words(f.title) & clues) for f in changes}
+    score = {f.key: len(words(f.title) & words(clues)) for f in changes}
     best = max(score.values(), default=0)
     leaders = [f for f in changes if score[f.key] == best]
     if best and len(leaders) == 1:
         file, text = leaders[0].title.split(": ", 1)
         said = (
-            f"The suspect is the change in {file}: “{text}”. It fits what got worse, {worst}, but nothing recorded "
+            f"The suspect is the change in {file}: “{text}”. It fits what went wrong ({trouble}), but nothing recorded "
             "shows it directly."
         )
         return Finding("indirect", said, leaders[0].key, (leaders[0].key, *shown))
-    said = f"Release {r.version} is worse on {worst}, but I cannot tell which of its changes did it."
+    said = f"Something is wrong with {r.version}: {trouble}. I cannot tell which of its changes did it."
     return Finding("not_sure", said, facts=shown)
 
 

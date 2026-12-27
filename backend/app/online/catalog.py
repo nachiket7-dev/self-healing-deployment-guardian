@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
 
+from ..domain.policy import PER_APP
+
 APPS = Path(__file__).resolve().parents[3] / "apps"
 
 
@@ -37,26 +39,47 @@ class App:
         about = json.loads((folder / "app.json").read_text())
         self.name: str = about["name"]
         self.about: str = about["about"]
-        self.serving: str = about["serving"]
+        self.first: str = about["serving"]  # what visitors get until someone keeps another version
+        self.limits: dict[str, float] = about.get("limits", {})
         self.requests: list[dict] = about["requests"]
         self.releases: dict[str, dict] = {r["version"]: r for r in about["releases"]}
+        if unknown := self.limits.keys() - set(PER_APP):
+            raise ValueError(f"{self.name} may not set {sorted(unknown)} for itself.")
+        self._files = {version: self._read(version) for version in self.releases}
+        for version in self.releases:
+            self._must_be_true(version)
 
-    def files(self, version: str) -> dict[str, str]:
-        """The source of a version, put together the way its image is."""
-        if version != self.serving and version not in self.releases:
-            raise ValueError(f"{self.name} has no version {version}.")
+    def _read(self, version: str) -> dict[str, str]:
         folders = (self.folder / "base", self.folder / "releases" / version)
         return {p.name: p.read_text() for f in folders for p in sorted(f.iterdir()) if p.suffix != ".txt"}
 
-    def changes(self, version: str) -> list[Change]:
-        old, new = self.files(self.serving), self.files(version)
-        texts = self.releases[version]["changes"]
-        changed = {name for name in old.keys() | new.keys() if old.get(name) != new.get(name)}
-        if changed != texts.keys():
-            raise ValueError(f"app.json describes {sorted(texts)}, but {version} changes {sorted(changed)}.")
-        return [
-            Change(name, text, _diff(old.get(name, ""), new.get(name, ""))) for name, text in texts.items()
-        ]
+    def _must_be_true(self, version: str) -> None:
+        described = self.releases[version]["changes"].keys()
+        if (changed := _changed(self.files(self.first), self.files(version))) != described:
+            raise ValueError(
+                f"app.json describes {sorted(described)}, but {version} changes {sorted(changed)}."
+            )
+
+    def files(self, version: str) -> dict[str, str]:
+        """The source of a version, put together the way its image is."""
+        if version not in self.releases:
+            raise ValueError(f"{self.name} has no version {version}.")
+        return self._files[version]
+
+    def changes(self, version: str, since: str) -> list[Change]:
+        """What changes for someone who has the version `since`. That one's own changes are not in this version, so
+        they are taken back, and that can break something too."""
+        old, new = self.files(since), self.files(version)
+        ours, theirs = self.releases[version]["changes"], self.releases[since]["changes"]
+        made = []
+        for name in dict.fromkeys((*ours, *theirs)):
+            if old.get(name) == new.get(name):
+                continue
+            texts = [ours[name]] if name in ours else []
+            if name in theirs:
+                texts.append(f"Takes back the change of {since}: ‘{theirs[name]}’")
+            made.append(Change(name, ". ".join(texts), _diff(old.get(name, ""), new.get(name, ""))))
+        return made
 
     @cached_property
     def calls(self) -> list[Call]:
@@ -85,9 +108,15 @@ class App:
         return list({call.route: call for call in reversed(self.round(0))}.values())[::-1]
 
 
+def _changed(old: dict[str, str], new: dict[str, str]) -> set[str]:
+    return {name for name in old.keys() | new.keys() if old.get(name) != new.get(name)}
+
+
 def _diff(old: str, new: str) -> tuple[str, ...]:
     lines = difflib.unified_diff(old.splitlines(), new.splitlines(), lineterm="", n=0)
-    return tuple(line for line in lines if line[:1] in "+-" and line[:3] not in ("+++", "---"))
+    return tuple(
+        line for line in lines if line[:1] in "+-" and line[:3] not in ("+++", "---") and line[1:].strip()
+    )
 
 
 def load(key: str) -> App:

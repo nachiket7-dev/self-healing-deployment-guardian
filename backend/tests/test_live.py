@@ -8,7 +8,7 @@ import dataclasses
 import httpx
 
 from app.domain.policy import Window
-from app.live.collector import Collector
+from app.live.collector import Collector, Sample
 from app.live.harness import NormalSpeedScorer, run_live
 from app.live.router_app import create_router_app
 from app.live.service import create_demo_service
@@ -53,6 +53,19 @@ def test_the_router_answers_504_when_a_version_stops_answering():
         return res.status_code, [s.status for s in collector.samples]
 
     assert asyncio.run(go()) == (504, [504])
+
+
+def test_a_window_holds_only_the_requests_of_the_version_it_is_about():
+    """After a switch, requests are still under way to the other version. Its failures must not count for this one."""
+    late = [Sample(5.0 + k / 10, "v2", 504, 2000) for k in range(8)]
+    ours = [Sample(5.0 + k / 10, "v1", 200, 90) for k in range(5)]
+    window = Collector([*late, *ours]).close_window(1, 0.0, 5.0, "v1")
+    assert (window.version, window.requests, window.errors, window.p95_ms) == ("v1", 5, 0, 90)
+
+
+def test_an_answer_of_404_is_a_failure():
+    answers = [Sample(k / 10, "v2", status, 90) for k, status in enumerate((200, 404, 500, 302))]
+    assert Collector(answers).close_window(0, 0.0, 5.0, "v2").errors == 2
 
 
 def test_a_request_that_fails_in_an_unexpected_way_is_still_counted():

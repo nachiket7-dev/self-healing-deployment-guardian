@@ -30,6 +30,9 @@ export const RunBadge = ({ status, outcome }: { status: RunStatus; outcome: Outc
 const STATE_TONE: Record<GuardState, Tone> = { healthy: "ok", suspect: "person", rollback: "bad", verifying: "cool", resolved: "ok", unresolved: "bad" };
 export const StateBadge = ({ state }: { state: GuardState }) => <Badge tone={STATE_TONE[state]}>{STATE_LABEL[state]}</Badge>;
 
-const RELEASE_TONE: Record<ReleaseOutcome, Tone> = { taken_back: "ok", good: "ok", never_served: "neutral", stopped: "neutral", needs_person: "bad" };
-/** How a real release ended, or that it is still going. */
-export const ReleaseBadge = ({ outcome }: { outcome: ReleaseOutcome | null }) => (outcome ? <Badge tone={RELEASE_TONE[outcome]}>{RELEASE_OUTCOME[outcome]}</Badge> : <Badge tone="cool">Going on now</Badge>);
+const RELEASE_TONE: Record<ReleaseOutcome, Tone> = { taken_back: "ok", kept: "ok", good: "ok", never_served: "neutral", stopped: "neutral", interrupted: "neutral", needs_person: "bad" };
+/** How a real release ended, or that it is still going, or that it waits for an answer. */
+export function ReleaseBadge({ outcome, waiting }: { outcome: ReleaseOutcome | null; waiting?: boolean }) {
+  if (outcome) return <Badge tone={RELEASE_TONE[outcome]}>{RELEASE_OUTCOME[outcome]}</Badge>;
+  return waiting ? <Badge tone="person">Needs your answer</Badge> : <Badge tone="cool">Going on now</Badge>;
+}

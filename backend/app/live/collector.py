@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -25,14 +24,14 @@ class Collector:
     def record(self, sample: Sample) -> None:
         self.samples.append(sample)
 
-    def close_window(self, index: int, t0: float, window_seconds: float, fallback_version: str) -> Window:
+    def close_window(self, index: int, t0: float, window_seconds: float, version: str) -> Window:
+        """The requests that this version answered. Those of the other one, still under way when the router switched,
+        say nothing about it. Every request is known to be good, so an answer of 404 is a failure too."""
         lo, hi = t0 + index * window_seconds, t0 + (index + 1) * window_seconds
-        inside = [s for s in self.samples if lo <= s.t < hi]
+        inside = [s for s in self.samples if lo <= s.t < hi and s.version == version]
         start = index * window_seconds
         if not inside:
-            return Window(index, fallback_version, start, start + window_seconds, 0, 0, 0.0, 0.0)
-        version = Counter(s.version for s in inside).most_common(1)[0][0]
-        lat = np.array([s.latency_ms for s in inside])
-        p50, p95 = (float(x) for x in np.percentile(lat, [50, 95]))
-        errors = sum(1 for s in inside if s.status >= 500)
+            return Window(index, version, start, start + window_seconds, 0, 0, 0.0, 0.0)
+        p50, p95 = (float(x) for x in np.percentile([s.latency_ms for s in inside], [50, 95]))
+        errors = sum(s.status >= 400 for s in inside)
         return Window(index, version, start, start + window_seconds, len(inside), errors, p50, p95)

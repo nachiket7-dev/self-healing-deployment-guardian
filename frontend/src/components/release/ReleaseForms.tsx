@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
-import type { Offer } from "@/lib/release";
+import { clock, type Offer, type Release } from "@/lib/release";
 
 interface KeyFieldProps {
   value: string;
@@ -28,7 +28,7 @@ export function KeyField({ value, onChange, error }: KeyFieldProps) {
         className="mt-1.5 h-9 w-full max-w-80 rounded-pill border border-field bg-paper px-2.5 text-ink aria-invalid:border-bad pointer-coarse:h-11"
       />
       <p id="note-key" role={error ? "alert" : undefined} className={error ? "mt-1.5 text-sm text-bad" : "mt-1.5 text-sm text-muted"}>
-        {error ?? "Only the owner can start a release for now. Anyone can watch one."}
+        {error ?? "Only the owner can start or keep a release for now. Anyone can watch one."}
       </p>
     </div>
   );
@@ -86,6 +86,37 @@ export function StartRelease({ offers, busy, keyField, error, onStart }: StartPr
           {busy ? "Starting" : `Start release ${chosen}`}
         </Button>
       </div>
+    </form>
+  );
+}
+
+interface KeepProps {
+  release: Pick<Release, "version" | "from_version" | "question">;
+  busy: boolean;
+  error?: string;
+  onAnswer: (keep: boolean) => void;
+  /** The key field, if the page does not know the key yet. */
+  children?: React.ReactNode;
+}
+
+/** The answer to "keep it, or not?", the one thing in a release that the guardian leaves to a person. */
+export function KeepQuestion({ release: r, busy, error, onAnswer, children }: KeepProps) {
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!busy) onAnswer(true);
+      }}
+      className="mb-6 space-y-4"
+    >
+      {children}
+      <div role="group" aria-label={`Keep ${r.version}, or not?`} className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Button type="submit" variant="primary" busy={busy}>Keep {r.version}</Button>
+        <Button busy={busy} onClick={() => onAnswer(false)}>Go back to {r.from_version}</Button>
+      </div>
+      <p role={error ? "alert" : undefined} className={error ? "text-sm text-bad" : "text-sm text-muted"}>
+        {error ?? <>Without an answer, visitors go back to <span className="num">{r.from_version}</span> in <span className="num font-outlier">{clock(r.question?.left_s ?? 0)}</span>.</>}
+      </p>
     </form>
   );
 }

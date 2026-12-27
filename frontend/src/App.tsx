@@ -1,14 +1,17 @@
+import { Suspense, lazy } from "react";
 import { Link, Route, Routes } from "react-router-dom";
 
 import { AppShell } from "./components/layout/AppShell";
 import { PageHeader } from "./components/ui/PageHeader";
-import { DesignSystemPage } from "./pages/DesignSystemPage";
 import { EvaluationPage } from "./pages/EvaluationPage";
 import { IncidentsPage } from "./pages/IncidentsPage";
 import { ReleasePage } from "./pages/ReleasePage";
 import { RunDetailPage } from "./pages/RunDetailPage";
 import { ScenariosPage } from "./pages/ScenariosPage";
 import { TuningPage } from "./pages/TuningPage";
+
+/** For development only. It is loaded by itself, or the samples it shows would be part of the public site. */
+const DesignSystemPage = import.meta.env.DEV ? lazy(async () => ({ default: (await import("./pages/DesignSystemPage")).DesignSystemPage })) : null;
 
 const NotFound = () => (
   <>
@@ -27,7 +30,7 @@ export function App() {
         <Route path="incidents" element={<IncidentsPage />} />
         <Route path="evaluation" element={<EvaluationPage />} />
         <Route path="tuning" element={<TuningPage />} />
-        {import.meta.env.DEV && <Route path="design" element={<DesignSystemPage />} />}
+        {DesignSystemPage && <Route path="design" element={<Suspense><DesignSystemPage /></Suspense>} />}
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

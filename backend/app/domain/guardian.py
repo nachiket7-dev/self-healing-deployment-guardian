@@ -8,6 +8,7 @@ The anomaly score is recorded on the decision but is never read by any transitio
 from __future__ import annotations
 
 from collections import deque
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
@@ -85,9 +86,13 @@ class Guardian:
         return score, None
 
     # -- main entry point ------------------------------------------------------------------
-    def observe(self, w: Window) -> Decision:
+    def observe(self, w: Window, trouble: Sequence[str] = ()) -> Decision:
+        """`trouble` names single routes that are beyond their limits (see routes.py). They make a window bad even if
+        it looks fine on average."""
         cfg = self.cfg
         verdict = judge_window(w, self.baseline, cfg)
+        if trouble:
+            verdict = Verdict("breach", (*(verdict.reasons if verdict.status == "breach" else ()), *trouble))
         d = Decision(window=w, verdict=verdict, state_before=self.state, state_after=self.state)
         d.reasons = list(verdict.reasons)
         d.anomaly_score, d.disagreement = self._advisory(w, verdict)  # recorded, never used below

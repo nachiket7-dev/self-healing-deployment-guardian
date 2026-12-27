@@ -2,6 +2,7 @@
   "name": "Bookshop",
   "about": "A small shop with twelve books. It stores nothing, so any version can be replaced at any time.",
   "serving": "1.0",
+  "limits": { "latency_floor_ms": 150, "error_margin": 0.05 },
   "requests": [
     { "route": "GET /", "count": 5 },
     { "route": "GET /books", "count": 5 },
@@ -9,6 +10,7 @@
     { "route": "POST /checkout", "count": 5 }
   ],
   "releases": [
+    { "version": "1.0", "title": "The first version", "changes": {} },
     {
       "version": "1.1",
       "title": "Cheapest books first",
@@ -24,6 +26,23 @@
         "book_page.py": "The page of a book shows its subtitle",
         "checkout.py": "A friendlier thank-you text",
         "settings.json": "Pages are cached for 120 seconds instead of 60"
+      }
+    },
+    {
+      "version": "1.3",
+      "title": "A discount code after buying",
+      "changes": {
+        "checkout.py": "The thank-you page shows a code for 10% off the next order",
+        "books.py": "“Salt” costs 12 euro instead of 14"
+      }
+    },
+    {
+      "version": "1.4",
+      "title": "Stars from readers",
+      "changes": {
+        "book_page.py": "The page of a book shows how many stars readers gave it",
+        "ratings.py": "New: the stars for each book",
+        "checkout.py": "The thank-you page links back to the books"
       }
     }
   ]

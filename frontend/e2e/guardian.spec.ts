@@ -102,7 +102,7 @@ test("the dots move during a replay and stand still after it", async ({ page }) 
   await expect(page.getByRole("img", { name: "Where the traffic goes" })).toBeVisible();
   expect(await moved()).toBe(true);
   await page.getByRole("slider").fill("20"); // taking over the slider stops the replay
-  expect(await moved()).toBe(false);
+  await expect.poll(moved).toBe(false); // a busy browser needs a frame or two to stop them
 });
 
 test("with reduced motion there are no dots, and the line is thicker", async ({ page }) => {
@@ -232,7 +232,8 @@ test("a live run is watched from start to verified recovery, without a reload", 
 
   await expect(outcome).toContainText("Resolved", { timeout: 15_000 });
   await expect(page.getByText("Recovery verified, incident resolved")).toBeVisible();
-  await expect(page.getByText("15 s at normal speed")).toBeVisible();
+  await expect(page.getByText("Fault start to confirmed breach. 15 s at normal speed")).toBeVisible();
+  await expect(page.getByText(/^Rollback to verified recovery\. \d+ s at normal speed/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Replay" })).toBeEnabled();
   await expect(strip).not.toContainText("not reached yet");
   expect(await overlappingText(page)).toEqual([]);

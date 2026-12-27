@@ -7,13 +7,14 @@ function health(r: Release, role: Role): { tone: Tone; word: string } {
   const w = r.windows.at(-1);
   if (r.outcome === "needs_person") return { tone: "bad", word: "Needs a person" };
   if (r.outcome === "taken_back") return { tone: "ok", word: "Serving, checked" };
+  if (r.outcome === "kept") return { tone: "ok", word: "Serving, kept" };
   if (!w || w.serving !== role) return { tone: "cool", word: "Serving" }; // no check since the switch
   if (w.judged && w.verdict === "breach") return { tone: "bad", word: "Failing" };
   return { tone: "cool", word: w.judged ? "Serving, healthy" : "Serving" };
 }
 
 function standby(r: Release, role: Role): string {
-  if (role === "v1") return "Ready to take over";
+  if (role === "v1") return isGoing(r) ? "Ready to take over" : "No visitors";
   if (r.phase === "starting") return "Not started yet";
   if (r.phase === "deploying") return "Starting";
   if (r.phase === "learning") return "Ready, no visitors";
@@ -23,7 +24,7 @@ function standby(r: Release, role: Role): string {
 /** Where visitors go, and what the same test requests gave from both versions in the last check. */
 export function ReleasePicture({ release: r }: { release: Release }) {
   const w = r.windows.at(-1);
-  const testing = isGoing(r) && ["learning", "watching", "recovering"].includes(r.phase);
+  const testing = isGoing(r) && ["learning", "watching", "deciding", "recovering"].includes(r.phase);
   const asked = w?.sides.v1.requests ?? 0;
   const both = !!w && w.sides.v2.requests > 0; // while it learns, only the old version is asked
   const side = (role: Role): Side => {
@@ -36,7 +37,7 @@ export function ReleasePicture({ release: r }: { release: Release }) {
   const [v1, v2] = [side("v1"), side("v2")];
   return (
     <TrafficPicture
-      source={{ title: "Requests", lines: w ? [<Measured strong={false}>{asked}</Measured>, both ? "to each" : `to ${r.from_version}`] : ["none yet"] }}
+      source={{ title: "Requests", lines: w ? [<Measured strong={false}>{asked}</Measured>, both ? "to each" : `to ${r.from_version}`] : [isGoing(r) ? "none yet" : "none"] }}
       router={["visitors to", <Measured strong={false}>{r.serving}</Measured>]}
       sides={{ v1, v2 }}
       into={w ? { tone: (v1.serving ? v1 : v2).tone, gap: testing ? dotGap(asked, asked) : null } : null}

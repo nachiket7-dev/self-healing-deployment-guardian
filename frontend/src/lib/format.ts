@@ -1,12 +1,17 @@
 import type { Agg, GuardState, Outcome, Run, RunStatus, WindowRow } from "./types";
 
-const dateTime = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" });
+const MOMENT = { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false } as const;
+const dateTime = new Intl.DateTimeFormat("en-GB", { ...MOMENT, timeZone: "UTC" });
+const ownTime = new Intl.DateTimeFormat("en-GB", MOMENT);
 
 /** The API sends naive UTC datetimes. Treat them as UTC so everyone sees the same time. */
 export function formatDateTime(iso: string): string {
   const hasZone = /[zZ]|[+-]\d\d:\d\d$/.test(iso);
   return dateTime.format(new Date(hasZone ? iso : `${iso}Z`));
 }
+
+/** When something really happened, on the reader's own clock. */
+export const formatOwnTime = (iso: string) => ownTime.format(new Date(iso));
 
 export const formatPercent = (p: number | null | undefined, digits = 0) => (p === null || p === undefined ? "n/a" : `${(p * 100).toFixed(digits)}%`);
 export const formatMs = (ms: number) => `${Math.round(ms)} ms`;

@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ReleasePicture } from "@/components/release/ReleasePicture";
 import { Thread } from "@/components/release/Thread";
-import bad from "@/lib/recordings/1.2.json";
-import good from "@/lib/recordings/1.1.json";
+import bad from "@/lib/recordings/1.0-1.2.json";
+import good from "@/lib/recordings/1.0-1.1.json";
 import { clock, describeCheck, describeRelease, isGoing, type Release, type Room } from "@/lib/release";
 import { QUIET_LIMIT_MS, WAKE_LIMIT_MS } from "@/lib/room";
 import { ReleasePage } from "@/pages/ReleasePage";
@@ -28,7 +28,15 @@ describe("the sentence at the top", () => {
       const checked = r.windows.some((w) => w.state === "resolved");
       if (!checked) expect(describeRelease(r, 24)).not.toMatch(/well again|was checked/);
     }
-    expect(describeRelease(last, 24)).toBe("1.2 was taken back. 1.0 is serving again, and it was checked.");
+    expect(describeRelease(last, 24)).toBe("1.2 was taken back. Visitors got 1.0 again, and it was checked.");
+  });
+  it("says what became of a version that was kept, and of one that never started", () => {
+    expect(describeRelease(GOOD.at(-1)!, 24)).toBe("1.1 stayed good, and it was kept. From then on, visitors got 1.1.");
+    for (const phase of ["explaining", "ended"] as const) {
+      const text = describeRelease({ ...last, phase, outcome: "never_served" }, 24);
+      expect(text).toMatch(/never reached a visitor/);
+      expect(text).not.toMatch(/taken back|well again/);
+    }
   });
   it("says where visitors are at every moment of a watch", () => {
     for (const r of [...BAD, ...GOOD].filter(isGoing)) expect(describeRelease(r, 24)).toMatch(/isitors|Everyone|taken back/);
@@ -38,7 +46,12 @@ describe("the sentence at the top", () => {
     expect(text).toMatch(/needs a person/);
     expect(text).not.toMatch(/checked|back in/);
   });
-  it("does not claim a result for a release that stopped", () => expect(describeRelease({ ...last, outcome: "stopped" }, 24)).toMatch(/no result/));
+  it("claims no result for a release that was cut short, and says whether visitors had seen it", () => {
+    for (const outcome of ["stopped", "interrupted"] as const) {
+      expect(describeRelease({ ...last, outcome }, 24)).toMatch(/no result\. Visitors went back to 1\.0\.$/);
+      expect(describeRelease({ ...BAD[at("learning")], phase: "ended", outcome }, 24)).toMatch(/no result\. No visitor was ever sent to 1\.2\.$/);
+    }
+  });
 });
 
 describe("the picture", () => {
@@ -100,7 +113,8 @@ describe("the thread", () => {
 });
 
 describe("the page and the guardian", () => {
-  const room = (release: Release | null, boot = "one"): Room => ({ boot, ...(bad.room as unknown as Omit<Room, "boot" | "release">), release });
+  const history = { lasting: true, trouble: null, releases: [] };
+  const room = (release: Release | null, boot = "one"): Room => ({ ...(bad.room as unknown as Room), boot, release, history });
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
   const answers = vi.fn<(url: string, init: RequestInit) => Response>();
   const show = (address = "/release?live=1") =>
@@ -155,6 +169,17 @@ describe("the page and the guardian", () => {
     expect(screen.getByText("Choose a release")).toBeInTheDocument();
   });
 
+  it("says so when the guardian is still an older one than the page, which is updated first", async () => {
+    const { history: _, ...older } = room(null);
+    answers.mockReturnValue(json(older));
+    show();
+    await waitFor(() => expect(screen.getByText(/older than this page/)).toBeInTheDocument());
+    await pass(60_000);
+    expect(answers).toHaveBeenCalledTimes(1); // it changes only when somebody updates it
+    answers.mockReturnValue(json(room(null)));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.getByText("Choose a release")).toBeInTheDocument());
+  });
   it("sends the key in a header and nowhere else, and says when it is wrong", async () => {
     answers.mockImplementation((_, init) => (init.method === "POST" ? json({ detail: "That is not the key of this guardian." }, 401) : json(room(null))));
     show();
@@ -184,6 +209,24 @@ describe("the page and the guardian", () => {
     expect(screen.getByText("Taken back, recovered")).toBeInTheDocument();
   });
 
+  it("keeps what was typed and chosen when the guardian had fallen asleep under the open page", async () => {
+    let awake = true;
+    answers.mockImplementation(() => (awake ? json(room(null)) : json({}, 502)));
+    show();
+    await waitFor(() => expect(screen.getByText("Choose a release")).toBeInTheDocument());
+    const chosen = () => screen.getByRole("radio", { name: /^1\.2,/ });
+    fireEvent.click(chosen());
+    fireEvent.change(screen.getByLabelText("Your key"), { target: { value: "my-key" } });
+    awake = false;
+    fireEvent.click(screen.getByRole("button", { name: "Start release 1.2" }));
+    await waitFor(() => expect(screen.getByText(/cannot see the guardian/)).toBeInTheDocument());
+    awake = true;
+    await pass(3000);
+    await waitFor(() => expect(screen.queryByText(/cannot see the guardian/)).toBeNull());
+    expect(screen.getByText(/had fallen asleep. Press start again/)).toBeInTheDocument();
+    expect(chosen()).toBeChecked();
+    expect(screen.getByLabelText("Your key")).toHaveValue("my-key");
+  });
   it("calls a release interrupted when the guardian was restarted in the middle of it", async () => {
     answers.mockImplementation(() => json(room(BAD[at("watching")])));
     show();
@@ -212,6 +255,41 @@ describe("the page and the guardian", () => {
     expect(calls).toBeLessThan(50);
     await pass(QUIET_LIMIT_MS);
     expect(answers.mock.calls.length).toBe(calls);
+  });
+
+  it("leaves it to a person whether a good version is kept, and sends the answer with the key", async () => {
+    const asked = GOOD.find((r) => r.question && !r.question.answered)!;
+    let release = asked;
+    answers.mockImplementation((_, init) => {
+      if (init.method !== "POST") return json(room(release));
+      release = { ...asked, question: { ...asked.question!, answered: true } };
+      return json(release);
+    });
+    show();
+    await pass(300);
+    expect(screen.getByText("Needs your answer")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Your key"), { target: { value: "k" } });
+    fireEvent.click(screen.getByRole("button", { name: "Go back to 1.0" }));
+    await pass(300);
+    const [url, init] = answers.mock.calls.find(([, sent]) => sent.method === "POST")!;
+    expect(url).toBe("/guardian/api/releases/1/decision");
+    expect(JSON.parse(String(init.body))).toEqual({ question: asked.question!.id, keep: false });
+    expect(new Headers(init.headers).get("X-Guardian-Key")).toBe("k");
+    expect(screen.queryByRole("button", { name: "Keep 1.1" })).toBeNull();
+  });
+
+  it("opens a past release in the same view, without questions, and goes back to the last one", async () => {
+    const past = { ...last, id: 7, outcome: "interrupted" as const };
+    answers.mockImplementation((url) => json(url.endsWith("/releases/7") ? past : { ...room(null), history: { ...history, releases: [past] } }));
+    show("/release?live=1&release=7");
+    await pass(300); // the room
+    await pass(300); // and then the release
+    expect(screen.getByText(/restarted in the middle of this release, so there is no result/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Ask about this release")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Back to the last release" }));
+    await pass(300);
+    expect(screen.queryByText(/restarted in the middle of this release/)).toBeNull();
+    expect(screen.getByRole("link", { name: /^1\.2/ })).toBeInTheDocument();
   });
 
   it("asks a question with the key, and shows the answer when it comes", async () => {

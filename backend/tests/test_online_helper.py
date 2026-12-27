@@ -14,7 +14,7 @@ from app.online import helper as package
 from app.online.helper import Helper, find
 from app.online.helper.claims import check
 from app.online.helper.model import Model, NoAnswer, story
-from app.online.record import Answer, Check, Record, clean
+from app.online.record import Answer, Check, Early, Question, Record, clean
 from tests.online import SHOP, STEPS, FakeModel
 
 ROUTES = ["GET /", "GET /books", "GET /books/{id}", "POST /checkout"]
@@ -22,7 +22,7 @@ ROUTES = ["GET /", "GET /books", "GET /books/{id}", "POST /checkout"]
 
 def record(new=None, old=None, version="1.2", phase="ended"):
     """A finished watch. `new` and `old` map a route to (failures out of 10, ms, what the error said)."""
-    r = Record(1, SHOP, version, phase=phase, outcome="taken_back")
+    r = Record(SHOP, version, "1.0", phase=phase, outcome="taken_back")
     answers = []
     for role, wrong in (("v1", old or {}), ("v2", new or {})):
         for route in ROUTES:
@@ -72,6 +72,40 @@ def test_rules_say_not_sure_when_nothing_points_anywhere():
 def test_rules_blame_nothing_when_the_new_version_is_not_worse(old):
     found = find(record(old, old))
     assert (found.basis, found.suspect) == ("not_sure", None) and "cannot blame" in found.text
+
+
+def never_served(*early, version="1.3", old="1.0"):
+    """A release that no visitor ever got. `early` is what went wrong before: (role, error, when)."""
+    return Record(SHOP, version, old, phase="ended", outcome="never_served", early=[Early(*e) for e in early])
+
+
+STOPPED = "ImportError: cannot import name 'DISCOUNT_CODE' from 'books' (books.py) (checkout.py, line 3)"
+
+
+def test_rules_name_the_file_where_a_version_stopped_before_it_was_up():
+    found = find(never_served(("v2", STOPPED, "printed while it was starting")))
+    assert (found.basis, found.suspect, found.facts) == ("direct", "c1", ("c1", "l1"))
+    assert "checkout.py" in found.text and "1.0 has no such error" in found.text
+
+
+def test_rules_do_not_guess_why_a_version_stopped_without_a_word():
+    found = find(never_served())
+    assert (found.basis, found.suspect) == ("not_sure", None) and "cannot tell why" in found.text
+
+
+def test_rules_do_not_blame_a_version_for_a_request_that_failed_on_both():
+    when = "at the first try of POST /checkout"
+    found = find(never_served(("v2", "500 oops", when), ("v1", "500 oops", when), version="1.2"))
+    assert (found.basis, found.suspect) == ("not_sure", None) and "cannot blame release 1.2" in found.text
+
+
+def test_the_ai_is_told_that_a_version_never_ran():
+    text = story(never_served(("v2", STOPPED, "printed while it was starting")))
+    assert "before any visitor was sent to it, so nothing was measured" in text
+    assert (
+        f"l1: 1.3: {STOPPED} | printed while it was starting" in text
+        and "DISCOUNT_CODE" in text.split("l1:")[0]
+    )
 
 
 # -- checking what the AI wrote ----------------------------------------------------------------------------------------
@@ -126,6 +160,13 @@ def test_a_question_during_the_watch_is_answered_from_the_record_without_the_ai(
     r, model = record(BROKEN, phase="watching"), FakeModel()
     asyncio.run(Helper(model, STEPS).answer(r, "How is it going?"))
     assert model.shown == [] and [e.who for e in r.thread] == ["you", "guardian"]
+
+
+def test_a_question_while_a_person_is_asked_says_so():
+    r = record(phase="deciding", version="1.1")
+    r.question = Question(1, 99)
+    asyncio.run(Helper(FakeModel(), STEPS).answer(r, "How is it going?"))
+    assert "I wait for your answer whether to keep it" in r.thread[-1].text
 
 
 def test_a_question_afterwards_goes_to_the_ai():
@@ -195,4 +236,5 @@ def test_the_helper_cannot_reach_anything_that_deploys_or_switches():
         for node in ast.walk(ast.parse(file.read_text())):
             if isinstance(node, (ast.Import, ast.ImportFrom)):
                 names = {a.name for a in node.names} | {getattr(node, "module", None) or ""}
-                assert not names & {"slots", "flow", "Slots", "Releases", "Router", "server"}, file.name
+                acting = {"slots", "flow", "places", "server", "Slots", "Releases", "Places", "Router"}
+                assert not names & acting, file.name

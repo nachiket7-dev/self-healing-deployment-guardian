@@ -1,14 +1,18 @@
 """The two places on Render that the guardian may deploy to. This is the only file that knows about Render.
 
-It can start a deploy, read how it is going, and cancel it. Only the two services named here can be touched, and only
-with images of this repository. The key it uses can do no more than that either."""
+It can start a deploy, read how it is going and what the app printed, and cancel it. Only the two services named here
+can be touched, and only with images of this repository. The key it uses can do no more than that either."""
 
 from __future__ import annotations
+
+import re
+from datetime import UTC, datetime
 
 import httpx
 
 SLOTS = {"a": "guardian-slot-a", "b": "guardian-slot-b"}
 IMAGE = "ghcr.io/nachiket7-dev/guardian-trial-slot"  # the image both services were made with; Render insists on it
+COLOURS = re.compile(r"\x1b\[[\d;]*m")
 FINISHED = {"live", "deactivated", "build_failed", "update_failed", "canceled", "pre_deploy_failed"}
 
 
@@ -22,6 +26,7 @@ class Slots:
         self._api = httpx.AsyncClient(base_url=base, headers={"Authorization": f"Bearer {key}"}, timeout=20)
         self._allowed = allowed
         self._ids: dict[str, str] = {}
+        self._owner = ""
         self.urls: dict[str, str] = {}
 
     async def _call(self, method: str, path: str, **kw):
@@ -43,6 +48,7 @@ class Slots:
             if len(match) != 1:
                 raise HostError(f"Expected one Render service called {name}, found {len(match)}.")
             self._ids[slot], self.urls[slot] = match[0]["id"], match[0]["serviceDetails"]["url"]
+            self._owner = match[0]["ownerId"]
 
     async def deploy(self, slot: str, version: str) -> str:
         if slot not in SLOTS or version not in self._allowed:
@@ -58,3 +64,12 @@ class Slots:
 
     async def cancel(self, slot: str, deploy_id: str) -> None:
         await self._call("POST", f"/services/{self._ids[slot]}/deploys/{deploy_id}/cancel")
+
+    async def printed(self, slot: str, since: datetime) -> list[str]:
+        """What ran there has printed since then, oldest line first, without the lines that Render adds."""
+        times = {"startTime": since, "endTime": datetime.now(UTC)}
+        asked = {"ownerId": self._owner, "resource": self._ids[slot], "direction": "backward", "limit": 100}
+        asked |= {k: t.strftime("%Y-%m-%dT%H:%M:%SZ") for k, t in times.items()}
+        found = (await self._call("GET", "/logs", params=asked)).get("logs") or []
+        lines = [COLOURS.sub("", entry["message"]) for entry in reversed(found)]
+        return [line for line in lines if not line.startswith("==>")]

@@ -57,6 +57,8 @@ def so_far(r: Record) -> str:
     done = f"{r.version} has not been checked yet."
     if judged:
         done = f"So far {r.version} had {len(judged)} checks, {bad} of them bad."
+    if r.question:
+        done += " It is good so far, and I wait for your answer whether to keep it."
     return f"{done} Visitors are on {r.name(r.serving)}. Ask me why once the release is over."
 
 

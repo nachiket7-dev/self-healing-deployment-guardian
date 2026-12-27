@@ -5,7 +5,8 @@ import { StateStrip } from "@/components/charts/StateStrip";
 import { Topology } from "@/components/charts/Topology";
 import { TradeoffChart } from "@/components/charts/TradeoffChart";
 import { Timeline } from "@/components/domain/Timeline";
-import { AskBox, StartRelease } from "@/components/release/ReleaseForms";
+import { PastReleases } from "@/components/release/PastReleases";
+import { AskBox, KeepQuestion, KeyField, StartRelease } from "@/components/release/ReleaseForms";
 import { ReleasePicture } from "@/components/release/ReleasePicture";
 import { Thread } from "@/components/release/Thread";
 import { Badge, OutcomeBadge, ReleaseBadge, RunBadge, StateBadge } from "@/components/ui/Badge";
@@ -20,8 +21,8 @@ import { Stat, StatRow } from "@/components/ui/Stat";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
 import { formatMs, verdictLabel } from "@/lib/format";
 import data from "@/lib/mock-data.json";
-import recording from "@/lib/recordings/1.2.json";
-import type { Offer, Phase, Release, ReleaseOutcome } from "@/lib/release";
+import recording from "@/lib/recordings/1.0-1.2.json";
+import type { History, Offer, Phase, Release, ReleaseOutcome } from "@/lib/release";
 import { tradeoff } from "@/lib/tuning";
 import type { Evaluation, GuardState, Outcome, RunDetail } from "@/lib/types";
 
@@ -56,6 +57,18 @@ const RELEASES = [
   { title: "Taken back, being checked", r: moment("recovering") },
   { title: "Taken back and checked", r: ENDED },
   { title: "The old version is not well either", r: moment("ended", { outcome: "needs_person" }) },
+  { title: "Kept, the old version gets no visitors", r: moment("ended", { outcome: "kept", serving: recording.release.version }) },
+];
+const ASKED = { version: "1.1", from_version: "1.0", question: { id: 1, left_s: 172, answered: false } };
+const PAST: History = {
+  lasting: true,
+  trouble: null,
+  releases: (["taken_back", "kept", "never_served", "interrupted", "needs_person"] as ReleaseOutcome[]).map((outcome, i) => ({ ...ENDED, id: 5 - i, outcome })),
+};
+const HISTORIES: { title: string; history: History }[] = [
+  { title: "Empty", history: { ...PAST, releases: [] } },
+  { title: "The database does not answer", history: { ...PAST, releases: [], trouble: "The database could not be used (TimeoutError). Releases from before the last restart are missing here." } },
+  { title: "Full, without a database", history: { ...PAST, lasting: false } },
 ];
 
 const SWEEP = Object.values(data.tuning as unknown as Record<string, Evaluation>);
@@ -162,7 +175,8 @@ export function DesignSystemPage() {
             {(["none", "dismissed", "resolved", "unresolved", "open"] as Outcome[]).map((o) => <OutcomeBadge key={o} outcome={o} />)}
             {(["healthy", "suspect", "rollback", "verifying", "resolved", "unresolved"] as GuardState[]).map((s) => <StateBadge key={s} state={s} />)}
             {(["running", "failed", "interrupted"] as const).map((s) => <RunBadge key={s} status={s} outcome="none" />)}
-            {([null, "taken_back", "good", "never_served", "stopped", "needs_person"] as (ReleaseOutcome | null)[]).map((o) => <ReleaseBadge key={o ?? "going"} outcome={o} />)}
+            {([null, "taken_back", "kept", "good", "never_served", "stopped", "interrupted", "needs_person"] as (ReleaseOutcome | null)[]).map((o) => <ReleaseBadge key={o ?? "going"} outcome={o} />)}
+            <ReleaseBadge outcome={null} waiting />
             <Badge>Neutral</Badge>
           </div>
         </Section>
@@ -207,6 +221,26 @@ export function DesignSystemPage() {
 
         <Section title="Release forms">
           <StartRelease offers={recording.room.releases as Offer[]} busy={false} keyField={{ value: "", onChange: () => undefined }} error={{ text: "Release 1.1 is still going. Wait for it to end.", key: false }} onStart={() => undefined} />
+        </Section>
+
+        <Section title="Keep it, or not?">
+          <p className="mb-4 text-sm text-muted">The one thing in a release that is left to a person. Without an answer, the guardian goes back.</p>
+          <div className="grid gap-x-8 gap-y-6 lg:grid-cols-3">
+            <div className="min-w-0"><h3 className="mb-2">The key is known</h3><KeepQuestion release={ASKED} busy={false} onAnswer={() => undefined} /></div>
+            <div className="min-w-0"><h3 className="mb-2">The key is needed</h3><KeepQuestion release={ASKED} busy={false} onAnswer={() => undefined}><KeyField value="" onChange={() => undefined} /></KeepQuestion></div>
+            <div className="min-w-0"><h3 className="mb-2">Refused</h3><KeepQuestion release={ASKED} busy={false} error="That question is no longer open. Something changed since it was asked." onAnswer={() => undefined} /></div>
+          </div>
+        </Section>
+
+        <Section title="Past releases">
+          <div className="space-y-8">
+            {HISTORIES.map((x) => (
+              <div key={x.title}>
+                <h3 className="mb-2">{x.title}</h3>
+                <PastReleases history={x.history} />
+              </div>
+            ))}
+          </div>
         </Section>
 
         <Section title="State strip">

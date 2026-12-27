@@ -27,7 +27,8 @@ like c1 or m3. Never say that anything is fixed or resolved. You cannot do anyth
 EXPLAIN = f"""You explain why a release of an app went bad.
 {SHARED}
 Fixed rules have already looked at the facts. Explain how the suspected change could lead to exactly what was measured,
-and why only those requests were hit. If the rules are not sure, you may name one change as your own guess.
+and why only those requests were hit. If the new version never ran, explain why it stopped before it could answer.
+If the rules are not sure, you may name one change as your own guess.
 Reply with JSON only:
 {{"suspect": "c1", "facts": ["c1", "l1"], "text": "two to four sentences, at most 70 words"}}
 "suspect" is the name of a change, or "none". "facts" are the facts your text rests on."""
@@ -92,13 +93,14 @@ class Model:
 
 def story(r: Record) -> str:
     """Everything the AI gets to see: what this release changed, what was measured, and what the guardian did."""
-    old, new = r.app.serving, r.version
-    lines = [f"The app: {r.app.name}. {r.app.about}", f"Old version: {old}. New version: {new}."]
+    lines = [f"The app: {r.app.name}. {r.app.about}", f"Old version: {r.old}. New version: {r.version}."]
+    if r.outcome == "never_served":
+        lines.append("The new version went wrong before any visitor was sent to it, so nothing was measured.")
     heads = {
         "change": "What the new version changed (- is a line of the old version, + of the new one):",
         "measured": "The same requests to both versions while visitors got the new one:",
         "log": "Errors, each starting with the version that gave it:",
-        "check": f"One check every {r.checks[0].windows['v1'].t_end_s:g} seconds:" if r.checks else "",
+        "check": f"One check every {r.every_s:g} seconds:",
     }
     seen = None
     for f in r.facts():

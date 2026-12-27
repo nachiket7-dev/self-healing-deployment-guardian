@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 import { clock, type Entry, type Fact } from "@/lib/release";
 
 const WHO: Record<Entry["who"], string> = { guardian: "Guardian", helper: "Helper, an AI", you: "You" };
-const DOT: Partial<Record<Entry["kind"], string>> = { warning: "bg-accent", bad: "bg-bad", good: "bg-ok", switch: "bg-cool" };
+const DOT: Partial<Record<Entry["kind"], string>> = { warning: "bg-accent", ask: "bg-accent", bad: "bg-bad", good: "bg-ok", switch: "bg-cool" };
 /** How far an explanation can be trusted, decided by code and never by the AI. */
 const BASIS: Record<NonNullable<Entry["basis"]>, string> = {
   direct: "Direct evidence",

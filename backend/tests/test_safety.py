@@ -92,3 +92,9 @@ def test_the_guardian_starts_without_the_anomaly_library():
     code = "import sys, app.domain.guardian, app.domain.router; print('sklearn' in sys.modules, 'numpy' in sys.modules)"
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
     assert out.split() == ["False", "False"]
+
+
+def test_the_server_does_not_load_the_anomaly_library_before_it_is_needed():
+    code = "import sys, app.main; print('sklearn' in sys.modules)"
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
+    assert out.split() == ["False"]

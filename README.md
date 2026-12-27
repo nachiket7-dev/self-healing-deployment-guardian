@@ -21,12 +21,15 @@ The rules were tested in a simulator first. There, an Isolation Forest anomaly s
 *Release 1.2 of a small bookshop fails for every third book. After three bad checks in a row, visitors are back on 1.0. Rules name the change that is to blame, and the AI explains it. This is a recording of a real run on Render, played back.*
 
 1. You choose a release and press start. The page first says what will happen, and that covers going back too.
-2. The new version is deployed beside the old one. It must say that it is the version you asked for, and answer each kind of request once, before any visitor gets it.
-3. Both versions then get the same test requests, 25 every 5 seconds. The same fixed limits as in the simulator judge the version that visitors get.
+2. The new version is deployed beside the old one. It must say that it is the version you asked for, and answer each kind of request once, before any visitor gets it. If it never starts, nobody was sent to it, and the page shows the error that stopped it.
+3. Both versions then get the same test requests, 25 every 5 seconds. The same fixed rules as in the simulator judge the version that visitors get, on the whole and for each kind of request, because a fault on one page can hide in the average.
 4. If it goes bad, visitors go back to the old version without asking you, because that is urgent and was agreed. It counts as recovered only after three good checks and a look at what a visitor gets.
-5. Fixed rules name the suspect from recorded errors and the changed code. The AI may only explain that, and code removes every sentence with a figure that was not recorded. If the AI does not answer, the rules' answer stands.
+5. If it stays good for two minutes, you are asked whether to keep it. Without an answer within three minutes, visitors go back to the old version.
+6. When something went wrong, fixed rules name the suspect from recorded errors and the changed code. The AI may only explain that, and code removes every sentence with a figure that was not recorded. If the AI does not answer, the rules' answer stands.
 
-It runs on free services, with no payment card: GitHub Pages, three small Render services and Cloudflare Workers AI. Only the owner can start a release until visitors get limits of their own. [docs/VISION_PLAN.md](docs/VISION_PLAN.md) has the plan, the trials of these free services, and what went wrong on the way.
+If the guardian itself is restarted in the middle of a release, visitors get the old version, and the release is called interrupted, never a success. With a database it also remembers past releases and which version was kept.
+
+It runs on free services, with no payment card: GitHub Pages, three small Render services, Cloudflare Workers AI and, for the past releases, a Postgres database such as a free one at Neon. Only the owner can start or keep a release until visitors get limits of their own. [docs/VISION_PLAN.md](docs/VISION_PLAN.md) has the plan, the trials of these free services, and what went wrong on the way.
 
 To try it on your own computer, with a stand-in for Render and no accounts:
 
@@ -144,11 +147,12 @@ The thick arrow is the only path that can change which version serves traffic, a
 | Piece | What it does | Where |
 |---|---|---|
 | Health policy | Judges a window: error rate over 5%, or p95 above both 2x the baseline and 400 ms. A request with no answer after 2 s counts as an error. Windows with too few requests are "no data", never healthy. | `backend/app/domain/policy.py` |
+| Routes | Judges each kind of request by itself over its last four windows, by the same limits. Used in the release room. | `backend/app/domain/routes.py` |
 | State machine | An explicit table: Healthy, Suspect, Rollback, Verifying, Resolved, Unresolved. Anything not in the table is rejected and logged. | `backend/app/domain/state_machine.py` |
 | Guardian | Window in, decision out. Rolls back after 3 breaching windows in a row, or 5 of the last 10 for a fault that comes and goes. Needs 2 healthy to clear a suspect, and 3 healthy in a row from v1 to verify recovery, within 10 windows. If v1 itself is failing, it asks for a person. | `backend/app/domain/guardian.py` |
 | Router | The only code that changes the active version. Refuses anything but `v1` and `v2`. | `backend/app/domain/router.py` |
 | Virtual-time mode | The same logic on a simulated clock, so a whole incident takes milliseconds. Used for tests and N-seed evaluation. | `backend/app/sim/` |
-| Release room | One real release from start to end: deploy, first try, watch, go back, check, explain. Only `slots.py` knows Render, and the helper cannot reach it. | `backend/app/online/`, `apps/bookshop/` |
+| Release room | One real release from start to end: deploy, first try, watch, then go back and check, or ask a person whether to keep it, and explain. Only `slots.py` knows Render, and the helper cannot reach it. | `backend/app/online/`, `apps/bookshop/` |
 | Live mode | Real HTTP between a seeded traffic generator, a router and two demo services (in one process, over ASGI). | `backend/app/live/` |
 | Recordings | A small service that does real work, with v1, v2 and the router each in their own process. A release of it is recorded to a CSV file, and replayed to the same guardian. | `backend/app/recorded/` |
 | Anomaly score | Isolation Forest on healthy windows. Recorded, shown, never acted on. | `backend/app/domain/anomaly.py` |
@@ -159,7 +163,7 @@ Every number the policy uses is in one place: `PolicyConfig`.
 
 | Task | Command |
 |---|---|
-| Backend tests (about 320) | `cd backend && python -m pytest` |
+| Backend tests (about 390) | `cd backend && python -m pytest` |
 | N-seed table | `python -m app.cli evaluate --seeds 20` (add `--check` to fail on a wrong result) |
 | Results document and README table | `python -m app.cli results` (about 30 s) |
 | A real-HTTP incident | `python -m app.cli live --scenario hard_fault` (about 30 s, then open the run in the UI) |
@@ -200,7 +204,7 @@ The UI follows [Hallmark](https://github.com/Nutlope/hallmark), a design skill f
 - `docs/PROJECT_PLAN.md` is the plan from the planning workbook, with a status section.
 - `docs/ROADMAP.md` lists what is left to make this a finished project, in priority order.
 - `docs/UI_POLISH.md` is the plan and prompts for taking the interface from clean to memorable (topology view, linked charts, light theme, screenshots).
-- `docs/VISION_PLAN.md` is the plan for the release room, stage by stage. The first stage is online.
+- `docs/VISION_PLAN.md` is the plan for the release room, stage by stage. The first two stages are built.
 - `docs/DIRECTIONS.md` is the wider menu of directions the project could take, with where each would go in the code.
 
 ## Layout
@@ -219,7 +223,7 @@ DESIGN.md   Locked design system.      AGENTS.md   Rules for coding agents.
 - Apart from the five recordings, all latencies, error rates and traffic volumes are simulator assumptions. The default policy numbers are starting values.
 - The recordings come from our own small service on one computer, once each. None is from someone else's production.
 - Live mode runs v1, v2 and the router in one process over ASGI, with its clock sped up 5 times.
-- The release room was tried with one small app and two releases. It cannot see a wrong answer that is sent with a success code, and going back does not bring back data, so the app must store nothing.
+- The release room was tried with one small app and four releases. It cannot see a wrong answer that is sent with a success code, and going back does not bring back data, so the app must store nothing.
 - The AI can be wrong. It has not been measured on new cases yet.
 - Not built yet: canary percentages, Prometheus and Grafana, Docker Compose. See the status section of `docs/PROJECT_PLAN.md`.
 - A release that is slow for three windows while it warms up is rolled back, although it would have recovered. One of the recordings shows it.

@@ -21,7 +21,8 @@ export const WAKE_LIMIT_MS = 120_000;
 export const QUIET_LIMIT_MS = 600_000;
 const pace = PLAYBACK ? { going: 200, waking: 300, quiet: false as const } : { going: 1500, waking: 3000, quiet: 15_000 };
 
-/** Nobody is there right now: asleep, waking up, or no connection. Render answers 502 or 503 while a service wakes. */
+/** Nobody is there right now: asleep, waking up, or no connection. Render answers 502 or 503 while a service wakes, and
+ *  so does the guardian until it has read its past releases. */
 export const isAway = (e: unknown) => e instanceof ApiError && [0, 502, 503, 504].includes(e.status);
 
 async function call<T>(method: "GET" | "POST", path: string, body?: unknown, key?: string): Promise<T> {
@@ -42,7 +43,7 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown, key
   throw new ApiError(res.status, detail);
 }
 
-const isBusy = (r: Release | null | undefined) => isGoing(r) || Boolean(r?.thread.some((e) => e.pending));
+const isBusy = (room: Room | undefined) => Boolean(room && (isGoing(room.release) || room.release?.thread.some((e) => e.pending)));
 
 /** The room, read often while something is going on, now and then for a while after, and then no more until asked. */
 export function useRoom(enabled: boolean) {
@@ -53,15 +54,17 @@ export function useRoom(enabled: boolean) {
     queryFn: async () => {
       since.current ??= Date.now();
       const room = await call<Room>("GET", "/room");
+      // A new page is online at once, and the guardian only after somebody has updated it by hand.
+      if (!room.history) throw new ApiError(501, "The guardian is still older than this page and cannot work with it. Try again later.");
       since.current = Date.now();
-      if (quietFrom.current === null || isBusy(room.release)) quietFrom.current = since.current;
+      if (quietFrom.current === null || isBusy(room)) quietFrom.current = since.current;
       return room;
     },
     enabled,
     staleTime: Infinity,
     refetchInterval: (q) => {
       if (q.state.status === "error") return isAway(q.state.error) && Date.now() - (since.current ?? 0) < WAKE_LIMIT_MS ? pace.waking : false;
-      if (isBusy(q.state.data?.release)) return pace.going;
+      if (isBusy(q.state.data)) return pace.going;
       return Date.now() - (quietFrom.current ?? 0) < QUIET_LIMIT_MS ? pace.quiet : false;
     },
   });
@@ -74,7 +77,10 @@ export function useRoom(enabled: boolean) {
   return { query, away, again, lost: useLost(query.data) };
 }
 
-/** The release that was going when the guardian was restarted. It has no result, and the page must say so. */
+/**
+ * The release that was going when the guardian was restarted. It has no result, and the page must say so. A guardian
+ * with a database remembers it and says so itself.
+ */
 function useLost(room: Room | undefined): Release | null {
   const before = useRef<Room>(undefined);
   const [lost, setLost] = useState<Release | null>(null);
@@ -95,6 +101,19 @@ export function useStartRelease() {
     onError: (e) => void (isAway(e) && qc.invalidateQueries({ queryKey: ["room"] })), // it fell asleep: show that, and wait for it
   });
 }
+
+/** The answer to "keep it, or not?". It is refused if something has changed since the question was asked. */
+export function useDecide() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, question, keep, key }: { id: number; question: number; keep: boolean; key: string }) => call<Release>("POST", `/releases/${id}/decision`, { question, keep }, key),
+    onSuccess: (release) => qc.setQueryData<Room>(["room"], (room) => room && { ...room, release }),
+    onError: () => qc.invalidateQueries({ queryKey: ["room"] }),
+  });
+}
+
+/** One release from the past. It does not change any more. */
+export const usePast = (id: number | null) => useQuery({ queryKey: ["release", id], queryFn: () => call<Release>("GET", `/releases/${id}`), enabled: id !== null, staleTime: Infinity });
 
 export function useAsk() {
   const qc = useQueryClient();

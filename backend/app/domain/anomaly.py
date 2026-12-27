@@ -2,14 +2,20 @@
 
 An Isolation Forest is trained on healthy windows. If anything about it fails, `score` returns None
 and the thresholds carry on, because they never depended on it.
+
+scikit-learn is loaded only when a model is trained: it needs more memory than the rest of the server together.
 """
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
-from sklearn.ensemble import IsolationForest
 
 from .policy import Window
+
+if TYPE_CHECKING:
+    from sklearn.ensemble import IsolationForest
 
 
 def _features(w: Window, prev: Window | None, window_seconds: float) -> list[float]:
@@ -25,6 +31,8 @@ class AnomalyScorer:
         self._model: IsolationForest | None = None
 
     def fit(self, windows: list[Window]) -> AnomalyScorer:
+        from sklearn.ensemble import IsolationForest
+
         rows = []
         for prev, cur in zip([None, *windows[:-1]], windows, strict=True):
             rows.append(_features(cur, prev, self.window_seconds))

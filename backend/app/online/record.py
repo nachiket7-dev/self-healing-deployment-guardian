@@ -10,12 +10,13 @@ from collections import Counter
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
-from statistics import median, quantiles
+from statistics import median
 from typing import Any, Literal
 
 from ..domain.guardian import Decision
 from ..domain.policy import Window
 from ..domain.router import RELEASE_VERSION, STABLE_VERSION
+from ..domain.routes import Trouble
 from .catalog import App
 
 SECRET = re.compile(
@@ -51,6 +52,7 @@ class Check:
     serving: str  # where visitors were sent during it
     visitor_got: str | None  # the version that answered one ordinary request through the router
     decision: Decision | None = None  # none while the guardian is still learning
+    trouble: tuple[Trouble, ...] = ()  # routes that made it bad although the average may look fine
 
 
 @dataclass
@@ -68,6 +70,24 @@ class Entry:
 
 
 @dataclass(frozen=True)
+class Early:
+    """Something that went wrong before any visitor was sent to the new version."""
+
+    role: str
+    note: str
+    when: str  # "while it was starting"
+
+
+@dataclass
+class Question:
+    """Keep the new version, or not? An answer counts only for the question that it was given to."""
+
+    id: int
+    until: int  # the check before which it has to be answered
+    keep: bool | None = None  # the answer
+
+
+@dataclass(frozen=True)
 class Fact:
     """Something that was recorded, with a short name so that a sentence can point to it."""
 
@@ -79,17 +99,36 @@ class Fact:
 
 @dataclass
 class Record:
-    id: int
     app: App
     version: str
+    old: str  # what visitors had when it began, and get back if it goes wrong
+    every_s: float = 5.0  # between two checks
+    # The moment it began, in milliseconds. That makes it unique without asking the database for a number.
+    id: int = field(default_factory=lambda: time.time_ns() // 1_000_000)
     phase: str = "starting"
     outcome: str | None = None
     started: datetime = field(default_factory=lambda: datetime.now(UTC))
     checks: list[Check] = field(default_factory=list)
+    early: list[Early] = field(default_factory=list)
     thread: list[Entry] = field(default_factory=list)
     serving: str = STABLE_VERSION
+    question: Question | None = None
+    slot: str | None = None  # where the new version runs, if someone kept it
+    past: dict | None = None  # what was saved, for a release from before the last restart
     _t0: float = field(default_factory=time.monotonic)
     _said: int = 0
+
+    @classmethod
+    def from_past(cls, app: App, shown: dict) -> Record:
+        """A release as it was saved. Its single test requests are gone; what was worked out from them is there."""
+        started = datetime.fromisoformat(shown["started_at"])
+        ago = (datetime.now(UTC) - started).total_seconds()
+        r = cls(app, shown["version"], shown["from_version"], shown["check_s"], shown["id"])
+        r.phase, r.outcome, r.started, r.past = shown["phase"], shown["outcome"], started, shown
+        r.thread = [Entry(**entry | {"pending": False}) for entry in shown["thread"]]
+        r.serving = RELEASE_VERSION if shown["serving"] == r.version else STABLE_VERSION
+        r._t0, r._said = time.monotonic() - ago, 1 + max((e.seq for e in r.thread), default=-1)
+        return r
 
     # -- talking ---------------------------------------------------------------------------------------------------
     def say(self, who: Literal["guardian", "helper", "you"], text: str, **more: Any) -> Entry:
@@ -110,7 +149,11 @@ class Record:
         return round(time.monotonic() - self._t0, 1)
 
     def name(self, role: str) -> str:
-        return self.version if role == RELEASE_VERSION else self.app.serving
+        return self.version if role == RELEASE_VERSION else self.old
+
+    @property
+    def title(self) -> str:
+        return self.past["title"] if self.past else self.app.releases[self.version]["title"]
 
     # -- facts -----------------------------------------------------------------------------------------------------
     def compared(self) -> list[Check]:
@@ -118,10 +161,14 @@ class Record:
         return [c for c in self.checks if c.serving == RELEASE_VERSION]
 
     def facts(self) -> list[Fact]:
+        if self.past:
+            return [
+                Fact(f["key"], f["kind"], f["title"], tuple(f["lines"])) for f in self.past["facts"].values()
+            ]
         return [*self._changes(), *self._measured(), *self._logs(), *self._checks()]
 
     def _changes(self) -> Iterable[Fact]:
-        for i, change in enumerate(self.app.changes(self.version), 1):
+        for i, change in enumerate(self.app.changes(self.version, self.old), 1):
             yield Fact(f"c{i}", "change", f"{change.file}: {change.text}", change.diff)
 
     def measured(self) -> dict[str, dict[str, list[Answer]]]:
@@ -142,38 +189,47 @@ class Record:
 
     def _logs(self) -> Iterable[Fact]:
         """The same failure many times is one line, with how often it happened and what was asked for."""
+        found = [(f"{self.name(e.role)}: {e.note}", e.when) for e in self.early]
         failures: dict[tuple[str, str, str], list[str]] = {}
         for answer in (a for c in self.compared() for a in c.answers if not a.ok):
             failures.setdefault((answer.role, answer.route, answer.note), []).append(answer.path)
-        for i, ((role, _, note), paths) in enumerate(failures.items(), 1):
+        for (role, _, note), paths in failures.items():
             asked = ", ".join(sorted(Counter(paths), key=lambda p: (len(p), p))[:6])
-            yield Fact(
-                f"l{i}", "log", f"{self.name(role)}: {note}", (f"{times(len(paths))}, asking for {asked}",)
-            )
+            found.append((f"{self.name(role)}: {note}", f"{times(len(paths))}, asking for {asked}"))
+        for i, (title, line) in enumerate(found, 1):
+            yield Fact(f"l{i}", "log", title, (line,))
 
     def _checks(self) -> Iterable[Fact]:
         for c in self.checks:
             if c.decision is None:
                 continue
-            both = tuple(
-                f"{self.name(r)}: {summary([a for a in c.answers if a.role == r])}" for r in c.windows
-            )
-            verdict = {"breach": "bad", "healthy": "good", "no_data": "too few answers to judge"}
-            word = verdict[c.decision.verdict.status]
-            yield Fact(f"k{c.index}", "check", f"Check {c.index}: {self.name(c.serving)} was {word}", both)
+            lines = [f"{self.name(r)}: {summary([a for a in c.answers if a.role == r])}" for r in c.windows]
+            for t in c.trouble:
+                over = f"{t.route} on {self.name(c.serving)}, over its last {t.window.requests} requests"
+                slow = f"95 of 100 took up to {t.window.p95_ms:.0f} ms, where {t.normal_ms:.0f} is normal"
+                lines.append(f"{over}: {f'{t.window.errors} failed' if t.errors else slow}")
+            word = {"breach": "bad", "healthy": "good", "no_data": "too few answers to judge"}[
+                c.decision.verdict.status
+            ]
+            title = f"Check {c.index}: {self.name(c.serving)} was {word}"
+            yield Fact(f"k{c.index}", "check", title, tuple(lines))
 
     # -- for the page ----------------------------------------------------------------------------------------------
     def shown(self) -> dict:
+        q = self.question
+        left = max(0, q.until - len(self.checks)) * self.every_s if q else 0
         return {
             "id": self.id,
             "version": self.version,
-            "title": self.app.releases[self.version]["title"],
-            "from_version": self.app.serving,
+            "title": self.title,
+            "from_version": self.old,
             "serving": self.name(self.serving),
             "phase": self.phase,
             "outcome": self.outcome,
+            "question": {"id": q.id, "left_s": left, "answered": q.keep is not None} if q else None,
             "started_at": self.started.isoformat(timespec="seconds"),
-            "windows": [self._window(c) for c in self.checks],
+            "check_s": self.every_s,
+            "windows": self.past["windows"] if self.past else [self._window(c) for c in self.checks],
             "thread": [asdict(e) for e in self.thread],
             "facts": {f.key: asdict(f) for f in self.facts()},
         }
@@ -197,15 +253,20 @@ class Record:
                 }
                 for role, w in c.windows.items()
             },
+            "trouble": [
+                {
+                    "route": t.route,
+                    "requests": t.window.requests,
+                    "errors": t.window.errors if t.errors else 0,
+                    "p95_ms": round(t.window.p95_ms, 1),
+                }
+                for t in c.trouble
+            ],
         }
 
 
 def times(n: int) -> str:
     return {1: "once", 2: "twice"}.get(n, f"{n} times")
-
-
-def p95(ms: list[float]) -> float:
-    return quantiles(ms, n=20, method="inclusive")[18] if len(ms) > 1 else ms[0] if ms else 0.0
 
 
 def summary(answers: list[Answer]) -> str:

@@ -1,0 +1,531 @@
+{
+ "room": {
+  "app": {
+   "name": "Bookshop",
+   "about": "A small shop with twelve books. It stores nothing, so any version can be replaced at any time.",
+   "serving": "1.0"
+  },
+  "releases": [
+   {
+    "version": "1.1",
+    "title": "Cheapest books first",
+    "changes": [
+     {
+      "file": "books.py",
+      "text": "The list of books is sorted by price instead of title"
+     },
+     {
+      "file": "app.py",
+      "text": "The home page says that the cheapest books come first"
+     }
+    ],
+    "plan": [
+     "I start 1.1 beside 1.0, try each of the 4 kinds of test request on it once, and measure 1.0 for 20 seconds to learn what normal looks like. Visitors stay on 1.0.",
+     "Then visitors get 1.1. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.0 without asking, and check that 1.0 is well.",
+     "If 1.1 stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.0."
+    ]
+   },
+   {
+    "version": "1.2",
+    "title": "Subtitles on the book page",
+    "changes": [
+     {
+      "file": "book_page.py",
+      "text": "The page of a book shows its subtitle"
+     },
+     {
+      "file": "checkout.py",
+      "text": "A friendlier thank-you text"
+     },
+     {
+      "file": "settings.json",
+      "text": "Pages are cached for 120 seconds instead of 60"
+     }
+    ],
+    "plan": [
+     "I start 1.2 beside 1.0, try each of the 4 kinds of test request on it once, and measure 1.0 for 20 seconds to learn what normal looks like. Visitors stay on 1.0.",
+     "Then visitors get 1.2. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.0 without asking, and check that 1.0 is well.",
+     "If 1.2 stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.0."
+    ]
+   },
+   {
+    "version": "1.3",
+    "title": "A discount code after buying",
+    "changes": [
+     {
+      "file": "checkout.py",
+      "text": "The thank-you page shows a code for 10% off the next order"
+     },
+     {
+      "file": "books.py",
+      "text": "“Salt” costs 12 euro instead of 14"
+     }
+    ],
+    "plan": [
+     "I start 1.3 beside 1.0, try each of the 4 kinds of test request on it once, and measure 1.0 for 20 seconds to learn what normal looks like. Visitors stay on 1.0.",
+     "Then visitors get 1.3. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.0 without asking, and check that 1.0 is well.",
+     "If 1.3 stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.0."
+    ]
+   },
+   {
+    "version": "1.4",
+    "title": "Stars from readers",
+    "changes": [
+     {
+      "file": "book_page.py",
+      "text": "The page of a book shows how many stars readers gave it"
+     },
+     {
+      "file": "ratings.py",
+      "text": "New: the stars for each book"
+     },
+     {
+      "file": "checkout.py",
+      "text": "The thank-you page links back to the books"
+     }
+    ],
+    "plan": [
+     "I start 1.4 beside 1.0, try each of the 4 kinds of test request on it once, and measure 1.0 for 20 seconds to learn what normal looks like. Visitors stay on 1.0.",
+     "Then visitors get 1.4. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.0 without asking, and check that 1.0 is well.",
+     "If 1.4 stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.0."
+    ]
+   }
+  ],
+  "watch_windows": 24
+ },
+ "after": {
+  "app": {
+   "name": "Bookshop",
+   "about": "A small shop with twelve books. It stores nothing, so any version can be replaced at any time.",
+   "serving": "1.0"
+  },
+  "releases": [
+   {
+    "version": "1.1",
+    "title": "Cheapest books first",
+    "changes": [
+     {
+      "file": "books.py",
+      "text": "The list of books is sorted by price instead of title"
+     },
+     {
+      "file": "app.py",
+      "text": "The home page says that the cheapest books come first"
+     }
+    ],
+    "plan": [
+     "I start 1.1 beside 1.0, try each of the 4 kinds of test request on it once, and measure 1.0 for 20 seconds to learn what normal looks like. Visitors stay on 1.0.",
+     "Then visitors get 1.1. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.0 without asking, and check that 1.0 is well.",
+     "If 1.1 stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.0."
+    ]
+   },
+   {
+    "version": "1.2",
+    "title": "Subtitles on the book page",
+    "changes": [
+     {
+      "file": "book_page.py",
+      "text": "The page of a book shows its subtitle"
+     },
+     {
+      "file": "checkout.py",
+      "text": "A friendlier thank-you text"
+     },
+     {
+      "file": "settings.json",
+      "text": "Pages are cached for 120 seconds instead of 60"
+     }
+    ],
+    "plan": [
+     "I start 1.2 beside 1.0, try each of the 4 kinds of test request on it once, and measure 1.0 for 20 seconds to learn what normal looks like. Visitors stay on 1.0.",
+     "Then visitors get 1.2. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.0 without asking, and check that 1.0 is well.",
+     "If 1.2 stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.0."
+    ]
+   },
+   {
+    "version": "1.3",
+    "title": "A discount code after buying",
+    "changes": [
+     {
+      "file": "checkout.py",
+      "text": "The thank-you page shows a code for 10% off the next order"
+     },
+     {
+      "file": "books.py",
+      "text": "“Salt” costs 12 euro instead of 14"
+     }
+    ],
+    "plan": [
+     "I start 1.3 beside 1.0, try each of the 4 kinds of test request on it once, and measure 1.0 for 20 seconds to learn what normal looks like. Visitors stay on 1.0.",
+     "Then visitors get 1.3. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.0 without asking, and check that 1.0 is well.",
+     "If 1.3 stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.0."
+    ]
+   },
+   {
+    "version": "1.4",
+    "title": "Stars from readers",
+    "changes": [
+     {
+      "file": "book_page.py",
+      "text": "The page of a book shows how many stars readers gave it"
+     },
+     {
+      "file": "ratings.py",
+      "text": "New: the stars for each book"
+     },
+     {
+      "file": "checkout.py",
+      "text": "The thank-you page links back to the books"
+     }
+    ],
+    "plan": [
+     "I start 1.4 beside 1.0, try each of the 4 kinds of test request on it once, and measure 1.0 for 20 seconds to learn what normal looks like. Visitors stay on 1.0.",
+     "Then visitors get 1.4. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.0 without asking, and check that 1.0 is well.",
+     "If 1.4 stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.0."
+    ]
+   }
+  ],
+  "watch_windows": 24
+ },
+ "release": {
+  "version": "1.3",
+  "title": "A discount code after buying",
+  "from_version": "1.0",
+  "started_at": "2026-12-27T07:18:39+00:00",
+  "check_s": 5.0,
+  "windows": [],
+  "facts": {
+   "c1": {
+    "key": "c1",
+    "kind": "change",
+    "title": "checkout.py: The thank-you page shows a code for 10% off the next order",
+    "lines": [
+     "+from books import DISCOUNT_CODE",
+     "-    return \"<p>Your order is on its way. This is a demo, so nothing was really bought.</p>\"",
+     "+    return f\"\"\"<p>Your order is on its way. This is a demo, so nothing was really bought.</p>",
+     "+<p>Your code for 10% off the next order: {DISCOUNT_CODE}</p>\"\"\""
+    ]
+   },
+   "c2": {
+    "key": "c2",
+    "kind": "change",
+    "title": "books.py: “Salt” costs 12 euro instead of 14",
+    "lines": [
+     "-    {\"id\": 6, \"title\": \"Salt\", \"subtitle\": None, \"author\": \"R. Moreau\", \"price\": 14},",
+     "+    {\"id\": 6, \"title\": \"Salt\", \"subtitle\": None, \"author\": \"R. Moreau\", \"price\": 12},"
+    ]
+   },
+   "l1": {
+    "key": "l1",
+    "kind": "log",
+    "title": "1.3: ImportError: cannot import name 'DISCOUNT_CODE' from 'books' (books.py) (checkout.py, line 3)",
+    "lines": [
+     "printed while it was starting"
+    ]
+   }
+  }
+ },
+ "frames": [
+  {
+   "at_s": 0.0,
+   "phase": "starting",
+   "outcome": null,
+   "serving": "1.0",
+   "question": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.3, a discount code after buying.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Looking whether both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": true
+    }
+   ],
+   "windows": 0,
+   "facts": [
+    "c1",
+    "c2"
+   ]
+  },
+  {
+   "at_s": 0.3,
+   "phase": "deploying",
+   "outcome": null,
+   "serving": "1.0",
+   "question": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.3, a discount code after buying.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "Render is starting 1.3. Visitors stay on 1.0.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": true
+    }
+   ],
+   "windows": 0,
+   "facts": [
+    "c1",
+    "c2"
+   ]
+  },
+  {
+   "at_s": 8.3,
+   "phase": "explaining",
+   "outcome": "never_served",
+   "serving": "1.0",
+   "question": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.3, a discount code after buying.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.3 did not start. Render calls it “update failed”. No visitor was ever sent to it.",
+     "at_s": 8.1,
+     "kind": "bad",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "The last thing it printed was: ImportError: cannot import name 'DISCOUNT_CODE' from 'books' (books.py) (checkout.py, line 3)",
+     "at_s": 8.1,
+     "kind": "note",
+     "facts": [
+      "l1"
+     ],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "The suspect is the change in checkout.py: “The thank-you page shows a code for 10% off the next order”. The errors of 1.3 name that file, and 1.0 has no such error.",
+     "at_s": 8.1,
+     "kind": "finding",
+     "facts": [
+      "c1",
+      "l1"
+     ],
+     "basis": "direct",
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "helper",
+     "text": "Reading what was recorded.",
+     "at_s": 8.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": true
+    }
+   ],
+   "windows": 0,
+   "facts": [
+    "c1",
+    "c2",
+    "l1"
+   ]
+  },
+  {
+   "at_s": 10.5,
+   "phase": "ended",
+   "outcome": "never_served",
+   "serving": "1.0",
+   "question": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.3, a discount code after buying.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.3 did not start. Render calls it “update failed”. No visitor was ever sent to it.",
+     "at_s": 8.1,
+     "kind": "bad",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "The last thing it printed was: ImportError: cannot import name 'DISCOUNT_CODE' from 'books' (books.py) (checkout.py, line 3)",
+     "at_s": 8.1,
+     "kind": "note",
+     "facts": [
+      "l1"
+     ],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "The suspect is the change in checkout.py: “The thank-you page shows a code for 10% off the next order”. The errors of 1.3 name that file, and 1.0 has no such error.",
+     "at_s": 8.1,
+     "kind": "finding",
+     "facts": [
+      "c1",
+      "l1"
+     ],
+     "basis": "direct",
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "helper",
+     "text": "The new version failed to start because checkout.py tried to grab a piece of information that does not exist in books.py. This mistake caused the app to crash immediately. Because it crashed during startup, no visitors ever reached the new version.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [
+      "c1",
+      "l1"
+     ],
+     "basis": "reading",
+     "pending": false
+    }
+   ],
+   "windows": 0,
+   "facts": [
+    "c1",
+    "c2",
+    "l1"
+   ]
+  }
+ ],
+ "answers": [
+  [
+   {
+    "seq": 6,
+    "who": "you",
+    "text": "Why did it not start?",
+    "at_s": 10.5,
+    "kind": "question",
+    "facts": [],
+    "basis": null,
+    "pending": false
+   },
+   {
+    "seq": 7,
+    "who": "helper",
+    "text": "The app did not start because checkout.py tried to use a piece of information called DISCOUNT_CODE from books.py, but that information could not be found. This happened because checkout.py was changed to include that code, but the code was not available in books.py.",
+    "at_s": 12.7,
+    "kind": "answer",
+    "facts": [
+     "l1",
+     "c1"
+    ],
+    "basis": null,
+    "pending": false
+   }
+  ],
+  [
+   {
+    "seq": 8,
+    "who": "you",
+    "text": "What should I change to make it start?",
+    "at_s": 12.7,
+    "kind": "question",
+    "facts": [],
+    "basis": null,
+    "pending": false
+   },
+   {
+    "seq": 9,
+    "who": "helper",
+    "text": "A suggestion is to remove the line in checkout.py that tries to bring in DISCOUNT_CODE from books.py. The app failed to start because it looked for a piece of information in books.py that was not there.",
+    "at_s": 14.6,
+    "kind": "answer",
+    "facts": [
+     "c1",
+     "l1"
+    ],
+    "basis": null,
+    "pending": false
+   }
+  ]
+ ]
+}

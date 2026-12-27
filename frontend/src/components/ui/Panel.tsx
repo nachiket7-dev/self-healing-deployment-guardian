@@ -6,7 +6,7 @@ interface Props {
   title?: string;
   description?: string;
   action?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
   className?: string;
 }
 
@@ -15,7 +15,7 @@ export function Panel({ title, description, action, children, className }: Props
   return (
     <section className={cn("rounded-card border border-rule bg-paper-2", className)}>
       {(title || action) && (
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-rule px-4 py-3">
+        <header className={cn("flex flex-wrap items-start justify-between gap-3 px-4 py-3", children && "border-b border-rule")}>
           <div className="min-w-0">
             {title && <h2>{title}</h2>}
             {description && <p className="mt-1 max-w-[60ch] text-sm text-muted">{description}</p>}
@@ -23,7 +23,7 @@ export function Panel({ title, description, action, children, className }: Props
           {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
         </header>
       )}
-      <div className="p-4">{children}</div>
+      {children && <div className="p-4">{children}</div>}
     </section>
   );
 }
