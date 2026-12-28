@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict
 
 from sqlalchemy import delete, select, update
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
 from .clock import utcnow
 from .domain.policy import PolicyConfig
@@ -123,13 +123,12 @@ def mark_interrupted(db: Session) -> None:
 
 
 def get_run(db: Session, run_id: int) -> RunRow:
-    row = db.scalars(
-        select(RunRow)
-        .where(RunRow.id == run_id)
-        .options(selectinload(RunRow.windows), selectinload(RunRow.incidents), selectinload(RunRow.events))
-    ).first()
+    row = db.scalars(select(RunRow).where(RunRow.id == run_id)).first()
     if row is None:
         raise NotFound(f"Run {run_id} does not exist.")
+    # A live run may grow while it is read. In this order, nothing is shown before the window it happened in.
+    for part in ("events", "incidents", "windows"):
+        getattr(row, part)
     return row
 
 

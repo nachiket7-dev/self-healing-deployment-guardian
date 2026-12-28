@@ -9,10 +9,15 @@ import time
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import event
 
+from app.api.serializers import run_detail
 from app.config import Settings
+from app.db import Database
 from app.main import create_app
-from app.services import end_run
+from app.runner import finalize, run_events, run_virtual
+from app.services import end_run, get_run, save_progress, start_run
+from app.sim.scenarios import SCENARIOS
 
 
 @pytest.fixture()
@@ -79,6 +84,34 @@ def test_a_live_run_fills_in_window_by_window_and_ends_verified(settings):
     with TestClient(create_app(settings)) as client:  # the backend stopped while it ran
         cut_off = client.get(f"/api/runs/{again.json()['id']}").json()
         assert (cut_off["status"], cut_off["matches_expected"]) == ("interrupted", None)
+
+
+@pytest.mark.parametrize("first", range(4))  # so that each window arrives before each of the steps once
+def test_a_window_that_arrives_while_a_run_is_read_brings_no_event_too_early(settings, first):
+    """A run is read in several steps, and here a live one grows before each of them."""
+    db, scenario = Database(settings.database_url), SCENARIOS["hard_fault"]
+    whole = run_virtual(scenario, 42, use_anomaly=False)
+    known = run_events(scenario, whole.cfg)
+    with db.session() as session:
+        run_id = start_run(session, scenario, 42, whole.cfg, 1.0).id
+    arriving, saving = iter(range(1 + first, 31)), False
+
+    def arrive(*_) -> None:
+        nonlocal saving
+        if not saving and (n := next(arriving, None)):
+            saving = True
+            with db.session() as other:
+                so_far = finalize(scenario, 42, "live", whole.cfg, whole.baseline, whole.decisions[:n], known)
+                save_progress(other, run_id, so_far)
+            saving = False
+
+    event.listen(db.engine, "before_cursor_execute", arrive)
+    windows = 0
+    while windows < 30:
+        with db.session() as session:
+            run = run_detail(get_run(session, run_id))
+        windows = len(run.windows)
+        assert [e.kind for e in run.events if e.window_index >= windows] == []
 
 
 def test_a_run_left_over_from_a_crash_is_marked_interrupted_on_the_next_start(settings):
