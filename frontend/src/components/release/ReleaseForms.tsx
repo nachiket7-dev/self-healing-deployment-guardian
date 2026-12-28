@@ -91,8 +91,8 @@ export function StartRelease({ offers, first, limits, busy, error, onStart, chil
             <>Today’s <span className="num font-outlier">{releases}</span> releases are used up.{next_at && <> The next one can start on <span className="num font-outlier">{formatOwnTime(next_at)}</span>.</>} The recorded ones can always be watched.</>
           )}
         </p>
-        {children && <div className="mt-4">{children}</div>}
         {error && <p role="alert" className="mt-4 max-w-[65ch] text-sm text-bad">{error}</p>}
+        {children && <div className="mt-4">{children}</div>}
         <Button type="submit" variant="primary" busy={busy} className="mt-4">
           {busy ? "Starting" : `Start release ${offer.version}`}
         </Button>

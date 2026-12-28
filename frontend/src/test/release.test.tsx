@@ -409,6 +409,7 @@ describe("the live room", () => {
     await pass(300);
     expect(screen.getByRole("alert")).toHaveTextContent(/5 releases a day.*in 3 hours/);
     const key = screen.getByLabelText("The owner’s key");
+    expect(screen.getByRole("alert").compareDocumentPosition(key)).toBe(Node.DOCUMENT_POSITION_FOLLOWING); // first why, and then the field
     fireEvent.change(key, { target: { value: "my-key" } });
     answer = json({ detail: "That is not the key of this guardian." }, 401);
     press("Start release 1.2");
