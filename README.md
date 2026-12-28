@@ -2,44 +2,62 @@
 
 [![ci](https://github.com/nachiket7-dev/self-healing-deployment-guardian/actions/workflows/ci.yml/badge.svg)](https://github.com/nachiket7-dev/self-healing-deployment-guardian/actions/workflows/ci.yml)
 
-A release can start well and then go bad, and people often notice late. This project watches a new release, rolls it back after a **sustained** breach of fixed health limits, and calls the incident resolved only once recovery is **verified**. If rolling back does not help, it says so and asks for a person. In the **release room** it does this with real deploys of a small sample app, and an AI explains in plain words what went wrong. The AI explains and never acts.
+A release can start well and then go bad, and people often notice late. This guardian puts a new version of an app online beside the old one and sends both the same test requests. If the new one goes bad, it takes it back by itself, and says "recovered" only after **checking**. If going back does not help, it says so and asks for a person. Fixed rules decide. An AI explains in plain words what went wrong and answers questions, and never acts.
 
-**[Open it online](https://nachiket7-dev.github.io/self-healing-deployment-guardian/release)**. The release room there is the real one, and it usually takes half a minute to wake up. The other pages show stored simulated runs.
+**[Try it online](https://nachiket7-dev.github.io/self-healing-deployment-guardian/)**, without an account. The page opens with a recorded release. Press **Try it live** and choose a new version of a small bookshop, a good one or one that is broken on purpose. It is really deployed while you watch. The free servers sleep when nobody visits, and usually need half a minute to wake up.
 
-The rules were tested in a simulator first. There, an Isolation Forest anomaly score is shown beside the limits, but it is advisory and can never trigger an action. Built with FastAPI, React, SQLite and scikit-learn.
+[![A recorded release plays. Version 1.2 of the bookshop starts beside 1.0, and then visitors get it. After three bad checks in a row they are back on 1.0. At the end the page shows what was really wrong.](docs/demo.gif)](https://nachiket7-dev.github.io/self-healing-deployment-guardian/guardian.mp4)
+
+*Version 1.2 fails for every third book. After three bad checks in a row, visitors are back on 1.0. This is a real run on Render, recorded and played faster. **[Watch the whole story with captions](https://nachiket7-dev.github.io/self-healing-deployment-guardian/guardian.mp4)** (85 seconds, no sound).*
+
+Built with FastAPI, React, TypeScript, SQLite, Postgres and scikit-learn. It runs online on free services, with no payment card.
 
 > **Its own apps only.** The guardian deploys and switches only this project's own demo apps, on traffic this project makes itself. The results show that the control logic works, not that it is production-ready.
 
-![A replay of the hard fault. Requests go to v2 until it turns slow and starts failing. After three bad windows in a row the router sends them back to v1, and three healthy windows later the incident is resolved.](docs/demo.gif)
-
-*The hard fault, replayed: v2 goes bad, traffic goes back to v1, and the incident is resolved only after recovery is verified. The panel at the top left shows how the whole run ended, from the start of the replay.*
-
 ## The release room
-
-![The release room after a broken release: 1.2 was taken back, 1.0 is serving again, and the helper explains that some books have no subtitle](docs/screenshots/release-room.png)
-
-*Release 1.2 of a small bookshop fails for every third book. After three bad checks in a row, visitors are back on 1.0. Rules name the change that is to blame, and the AI explains it. This is a recording of a real run on Render, played back.*
 
 1. You choose a release and press start. The page first says what will happen, and that covers going back too.
 2. The new version is deployed beside the old one. It must say that it is the version you asked for, and answer each kind of request once, before any visitor gets it. If it never starts, nobody was sent to it, and the page shows the error that stopped it.
-3. Both versions then get the same test requests, 25 every 5 seconds. The same fixed rules as in the simulator judge the version that visitors get, on the whole and for each kind of request, because a fault on one page can hide in the average.
+3. Both versions then get the same test requests, 25 every 5 seconds. Fixed rules judge the version that visitors get, on the whole and for each kind of request, because a fault on one page can hide in the average.
 4. If it goes bad, visitors go back to the old version without asking you, because that is urgent and was agreed. It counts as recovered only after three good checks and a look at what a visitor gets.
 5. If it stays good for two minutes, you are asked whether to keep it. Without an answer within three minutes, visitors go back to the old version.
 6. When something went wrong, fixed rules name the suspect from recorded errors and the changed code. The AI may only explain that, and code removes every sentence with a figure that was not recorded. If the AI does not answer, the rules' answer stands.
+7. At the end the page shows what was really wrong, beside what the guardian, the rules and the AI said. Neither the guardian nor the AI is ever told.
 
-If the guardian itself is restarted in the middle of a release, visitors get the old version, and the release is called interrupted, never a success. With a database it also remembers past releases and which version was kept.
+![The end of a broken release. 1.2 was taken back and 1.0 is serving again. The page lists what happened, says what was really wrong, and shows a question to the AI with its answer.](docs/screenshots/release-room.png)
 
-It runs on free services, with no payment card: GitHub Pages, three small Render services, Cloudflare Workers AI and, for the past releases, a Postgres database such as a free one at Neon. Only the owner can start or keep a release until visitors get limits of their own. [docs/VISION_PLAN.md](docs/VISION_PLAN.md) has the plan, the trials of these free services, and what went wrong on the way.
+*The end of the same release. The guardian and the rules get "Right" or "Wrong" from code. Whether the AI was right is for you to judge.*
 
-To try it on your own computer, with a stand-in for Render and no accounts:
-
-```bash
-python3 trials/keys.py                                # makes your key, once, in .env
-backend/.venv/bin/python scripts/local_online.py      # the guardian and the bookshop
-cd frontend && npm run dev                            # then open http://localhost:5173/release
+```mermaid
+flowchart LR
+  B["Web page: GitHub Pages"] -->|"start, keep, ask"| G
+  S["Visitors of the shop"] --> G
+  subgraph R["Render: three small services"]
+    G{{"Guardian: rules and router"}} --> X["Bookshop, first place"]
+    G --> Y["Bookshop, second place"]
+  end
+  I["Versions built by GitHub Actions"] -.-> X
+  I -.-> Y
+  G --> D[("Past releases: Neon Postgres")]
+  G -.->|"what was recorded"| H["AI: Cloudflare Workers AI"]
+  H -.->|"words only"| G
 ```
 
+**Open to everyone, within limits.** They keep the project inside what the free services give. One release runs at a time, and everybody else can watch it.
+
+| | One visitor | Everybody together |
+|---|---|---|
+| Releases | 5 a day | 20 a day |
+| Questions to the AI | 20 a day | 200 a day |
+| Pages of the bookshop | 60 a minute | |
+
+Only whoever started a release is asked whether to keep it. A question goes to the AI at Cloudflare, is shown to nobody else, and the guardian does not store it.
+
+If the guardian itself is restarted in the middle of a release, visitors get the old version, and the release is called interrupted, never a success. Past releases, and which version was kept, are in a database. [docs/VISION_PLAN.md](docs/VISION_PLAN.md) has the plan, the trials of the free services, and what went wrong on the way.
+
 ## Results
+
+The rules were tested in a simulator first, with faults whose kind and moment are known.
 
 <!-- results:start -->
 Over 200 simulated runs of each scenario: the hard fault was confirmed 15.0 ± 0.0 s after it began and recovery verified 15.0 ± 0.0 s after the rollback. There were 0 false rollbacks in 800 runs that should not roll back.
@@ -61,7 +79,9 @@ On 5 recordings of a real service under real load, the guardian was right in 4 o
 
 The full tables, the limits, and what the runs do **not** prove are in [docs/RESULTS.md](docs/RESULTS.md). `python -m app.cli results` writes that file and the table above, and CI fails if they stop matching the code.
 
-## What to look at
+## The Lab
+
+The simulator has pages of its own, under **Lab**. An Isolation Forest anomaly score is shown there beside the limits, but it is advisory and can never trigger an action. Online, these pages show stored runs. On your own computer they run new ones.
 
 1. **The traffic diagram and the state strip.** Press Replay on a run: requests flow to v2, it goes bad, and the router switches back to v1. The strip keeps one cell per window with what the guardian decided.
 2. **The unresolved case.** When both versions are faulty, rolling back cannot help. The run ends "Unresolved, needs a person", never "fixed".
@@ -104,9 +124,14 @@ npm install
 npm run dev                       # http://localhost:5173
 ```
 
-To see the screens without a backend, run `npm run dev:mock`. It uses stored simulated runs.
+```bash
+# 3. The release room, in a third terminal, from the project folder. It needs no account: a stand-in plays Render.
+backend/.venv/bin/python scripts/local_online.py
+```
 
-Try it: open **Scenarios**, run **Hard fault**, and use **Replay** to watch the state strip fill in. Then run **Fault in both versions**.
+Then press **Try it live** on the first page, or open the **Lab**, run **Hard fault**, and use **Replay** to watch the state strip fill in. Without the two values for Cloudflare in a file named `.env`, the fixed rules give the explanation and the AI stays out.
+
+To see the screens without a backend, run `npm run dev:mock`. It uses stored simulated runs and the recorded releases.
 
 ## Scenarios
 
@@ -122,7 +147,7 @@ Try it: open **Scenarios**, run **Hard fault**, and use **Replay** to watch the 
 | Fault in both versions | Rolling back cannot help | Rolled back, **unresolved** |
 | Unusual traffic, healthy service | Request volume drops sharply | No action, even if the anomaly score rises |
 
-## How it works
+## How the simulator works
 
 ```mermaid
 flowchart TB
@@ -148,11 +173,11 @@ The thick arrow is the only path that can change which version serves traffic, a
 |---|---|---|
 | Health policy | Judges a window: error rate over 5%, or p95 above both 2x the baseline and 400 ms. A request with no answer after 2 s counts as an error. Windows with too few requests are "no data", never healthy. | `backend/app/domain/policy.py` |
 | Routes | Judges each kind of request by itself over its last four windows, by the same limits. Used in the release room. | `backend/app/domain/routes.py` |
+| Release room | One real release from start to end: deploy, first try, watch, then go back and check, or ask a person whether to keep it, and explain. Only `slots.py` knows Render, and the helper cannot reach it. | `backend/app/online/`, `apps/bookshop/` |
 | State machine | An explicit table: Healthy, Suspect, Rollback, Verifying, Resolved, Unresolved. Anything not in the table is rejected and logged. | `backend/app/domain/state_machine.py` |
 | Guardian | Window in, decision out. Rolls back after 3 breaching windows in a row, or 5 of the last 10 for a fault that comes and goes. Needs 2 healthy to clear a suspect, and 3 healthy in a row from v1 to verify recovery, within 10 windows. If v1 itself is failing, it asks for a person. | `backend/app/domain/guardian.py` |
 | Router | The only code that changes the active version. Refuses anything but `v1` and `v2`. | `backend/app/domain/router.py` |
 | Virtual-time mode | The same logic on a simulated clock, so a whole incident takes milliseconds. Used for tests and N-seed evaluation. | `backend/app/sim/` |
-| Release room | One real release from start to end: deploy, first try, watch, then go back and check, or ask a person whether to keep it, and explain. Only `slots.py` knows Render, and the helper cannot reach it. | `backend/app/online/`, `apps/bookshop/` |
 | Live mode | Real HTTP between a seeded traffic generator, a router and two demo services (in one process, over ASGI). | `backend/app/live/` |
 | Recordings | A small service that does real work, with v1, v2 and the router each in their own process. A release of it is recorded to a CSV file, and replayed to the same guardian. | `backend/app/recorded/` |
 | Anomaly score | Isolation Forest on healthy windows. Recorded, shown, never acted on. | `backend/app/domain/anomaly.py` |
@@ -171,13 +196,15 @@ Every number the policy uses is in one place: `PolicyConfig`.
 | Replay a recording | `python -m app.cli replay recordings/overload.csv` |
 | Lint and format | `ruff check app tests && ruff format app tests` |
 | Frontend checks | `cd frontend && npm run typecheck && npm test && npm run build` |
-| Browser tests, desktop and phone width | `cd frontend && npm run test:e2e` (about 30 s, uses your installed Chrome) |
+| Browser tests, desktop and phone width | `cd frontend && npm run test:e2e` (about a minute, uses your installed Chrome) |
 | Screenshots of every screen | `cd frontend && npm run screenshots` (saved in `docs/screenshots`, the README's pictures too) |
-| The GIF at the top of this page | `cd frontend && npm run demo` (about 20 s, writes `docs/demo.gif`, needs only Chrome) |
+| The GIF and the video at the top of this page | `cd frontend && npm run demo` (about 90 s, needs only Chrome) |
 | Design lint (Hallmark) | `bash scripts/setup-hallmark.sh --local && cd frontend && npm run slop` |
 | Refresh mock data after API changes | `cd backend && PYTHONPATH=. python ../scripts/export_mock_data.py` |
 
 ## API
+
+The Lab talks to the backend in the quick start:
 
 | Endpoint | Purpose |
 |---|---|
@@ -188,6 +215,16 @@ Every number the policy uses is in one place: `PolicyConfig`.
 | `POST /api/evaluate` | Run chosen scenarios over N seeds, return mean and spread (not stored). Send `config` to try other policy settings |
 | `GET /api/config/tunable` | The settings `config` accepts, with their defaults and limits |
 | `POST /api/reset` | Clear saved runs |
+
+The guardian that is online has a smaller one of its own:
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/room` | The app, its releases and what each will do, the last release, the past ones, and how many are left today |
+| `POST /api/releases` | Start one, with `{"version": "1.2"}`. The answer holds a ticket for whoever started it |
+| `POST /api/releases/{id}/decision` | Keep it, or not. Needs the ticket |
+| `POST /api/releases/{id}/questions` | Ask the AI. Only whoever asks gets the answer |
+| `/shop/` | The bookshop, in the version that visitors get |
 
 Calls that change something are refused when they come from another website.
 
@@ -204,7 +241,7 @@ The UI follows [Hallmark](https://github.com/Nutlope/hallmark), a design skill f
 - `docs/PROJECT_PLAN.md` is the plan from the planning workbook, with a status section.
 - `docs/ROADMAP.md` lists what is left to make this a finished project, in priority order.
 - `docs/UI_POLISH.md` is the plan and prompts for taking the interface from clean to memorable (topology view, linked charts, light theme, screenshots).
-- `docs/VISION_PLAN.md` is the plan for the release room, stage by stage. The first two stages are built.
+- `docs/VISION_PLAN.md` is the plan for the release room, stage by stage. The first three stages are built.
 - `docs/DIRECTIONS.md` is the wider menu of directions the project could take, with where each would go in the code.
 
 ## Layout
@@ -214,7 +251,7 @@ backend/    FastAPI, SQLAlchemy, scikit-learn. Tests in backend/tests.
 frontend/   React 18, Vite, TypeScript, Tailwind v4.
 apps/       The bookshop, the sample app of the release room, with its releases.
 docs/       Results, project plan and UI briefs.
-scripts/    Hallmark setup, the design-lint runner and the mock-data exporter.
+scripts/    The release room on your own computer, its recorder, and helpers for design and sample data.
 DESIGN.md   Locked design system.      AGENTS.md   Rules for coding agents.
 ```
 
@@ -224,6 +261,8 @@ DESIGN.md   Locked design system.      AGENTS.md   Rules for coding agents.
 - The recordings come from our own small service on one computer, once each. None is from someone else's production.
 - Live mode runs v1, v2 and the router in one process over ASGI, with its clock sped up 5 times.
 - The release room was tried with one small app and four releases. It cannot see a wrong answer that is sent with a success code, and going back does not bring back data, so the app must store nothing.
+- Free servers are slow to wake. It usually took them half a minute, and once 20 minutes. Their hours are limited too: when those of a month are used up, the live part stops until the next month. The recordings still play.
+- A visitor is told apart by their internet connection, so people who share one also share its limits.
 - The AI can be wrong. It has not been measured on new cases yet.
 - Not built yet: canary percentages, Prometheus and Grafana, Docker Compose. See the status section of `docs/PROJECT_PLAN.md`.
 - A release that is slow for three windows while it warms up is rolled back, although it would have recovered. One of the recordings shows it.
