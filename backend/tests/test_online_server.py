@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -39,13 +40,14 @@ SETTINGS = OnlineSettings(
     database="postgresql://me:db-password@127.0.0.1:1/name",
 )
 ROOT = Path(__file__).resolve().parents[2]
+PATIENT = replace(STEPS, decide_windows=50)  # 10 s to answer, so that a slow computer manages it too
 
 
 @pytest.fixture
 def server():
     slots = FakeSlots()
     parts = {"slots": slots, "web": slots.web(), "model": FakeModel(), "store": Memory()}
-    app = create_app(SETTINGS, **parts, cfg=FAST, steps=STEPS)
+    app = create_app(SETTINGS, **parts, cfg=FAST, steps=PATIENT)
     with TestClient(app, base_url="https://guardian.test") as client:
         yield client
 
@@ -118,7 +120,7 @@ def test_only_the_one_who_started_a_release_may_answer_for_it(server):
         return server.post(f"/api/releases/{number}/decision", json=body, headers=headers)
 
     question = asked["question"]["id"]
-    assert asked["phase"] == "deciding" and 0 < asked["question"]["left_s"] <= STEPS.decide_windows * 0.2
+    assert asked["phase"] == "deciding" and 0 < asked["question"]["left_s"] <= PATIENT.decide_windows * 0.2
     for other in ("", "x", ticket[:-1]):
         res = decide(False, question, other)
         assert res.status_code == 403 and "the one who started" in res.json()["detail"]
@@ -175,7 +177,7 @@ def test_a_wrong_key_is_refused_although_none_is_needed(server):
 # -- limits for visitors -----------------------------------------------------------------------------------------------
 def test_one_visitor_may_start_only_so_many_releases_a_day():
     with opened(releases_each=2) as client:
-        assert start(client, **visitor(1)).status_code == 201
+        assert start(client, "1.1", **visitor(1)).status_code == 201  # it works, so it goes on for seconds
         assert start(client, **visitor(1)).status_code == 409  # refused, so it does not count
         over(client)
         assert start(client, **visitor(1)).status_code == 201
@@ -378,9 +380,12 @@ def test_a_sleeping_shop_says_so_and_looks_again_by_itself():
 
 
 def test_the_shop_and_the_room_open_once_it_is_known_which_version_was_kept():
+    answers = threading.Event()
+
     class Slow(Memory):
         async def load(self, app, most):
-            await asyncio.sleep(0.3)
+            while not answers.is_set():
+                await asyncio.sleep(0.01)
             return await super().load(app, most)
 
     slots = FakeSlots()
@@ -388,6 +393,7 @@ def test_the_shop_and_the_room_open_once_it_is_known_which_version_was_kept():
     with TestClient(create_app(SETTINGS, **parts, cfg=FAST, steps=STEPS)) as client:
         for early in (client.get("/shop/"), client.get("/api/room")):
             assert early.status_code == 503 and "waking up" in early.text
+        answers.set()
         end = time.monotonic() + 5
         while client.get("/api/room").status_code == 503 and time.monotonic() < end:
             time.sleep(0.02)
