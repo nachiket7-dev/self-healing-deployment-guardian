@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [frontend/**, .github/workflows/pages.yml]
+    paths: [frontend/**, apps/**, .github/workflows/pages.yml]  # the pages also say what each release changes
 
 permissions:
   contents: read

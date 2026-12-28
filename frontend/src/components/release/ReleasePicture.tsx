@@ -22,7 +22,7 @@ function standby(r: Release, role: Role): string {
 }
 
 /** Where visitors go, and what the same test requests gave from both versions in the last check. */
-export function ReleasePicture({ release: r }: { release: Release }) {
+export function ReleasePicture({ release: r, moving = true }: { release: Release; /** False while a recording is paused. */ moving?: boolean }) {
   const w = r.windows.at(-1);
   const testing = isGoing(r) && ["learning", "watching", "deciding", "recovering"].includes(r.phase);
   const asked = w?.sides.v1.requests ?? 0;
@@ -41,7 +41,7 @@ export function ReleasePicture({ release: r }: { release: Release }) {
       router={["visitors to", <Measured strong={false}>{r.serving}</Measured>]}
       sides={{ v1, v2 }}
       into={w ? { tone: (v1.serving ? v1 : v2).tone, gap: testing ? dotGap(asked, asked) : null } : null}
-      moving={testing}
+      moving={testing && moving}
     >
       {describeCheck(r, w)}
     </TrafficPicture>

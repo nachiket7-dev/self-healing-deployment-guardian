@@ -39,6 +39,9 @@ export interface Entry {
   pending: boolean;
 }
 
+/** An answer for the one who asked. Nobody else gets to see it. */
+export type Reply = Pick<Entry, "who" | "text" | "kind" | "facts">;
+
 export interface Fact {
   key: string;
   kind: "change" | "measured" | "log" | "check";
@@ -63,6 +66,13 @@ export interface Release {
   facts: Record<string, Fact>;
 }
 
+/** One moment of a recorded release. It names how many checks and which facts there were by then. */
+export interface Frame extends Pick<Release, "phase" | "outcome" | "serving" | "question" | "thread"> {
+  at_s: number;
+  windows: number;
+  facts: string[];
+}
+
 export interface Offer {
   version: string;
   title: string;
@@ -81,6 +91,13 @@ export interface History {
   releases: PastRelease[];
 }
 
+/** How many releases everybody together may still start today, and when there is room again if there are none. */
+export interface Limits {
+  releases: number;
+  left: number;
+  next_at: string | null;
+}
+
 export interface Room {
   /** Changes when the guardian was restarted. */
   boot: string;
@@ -88,6 +105,7 @@ export interface Room {
   releases: Offer[];
   release: Release | null;
   watch_windows: number;
+  limits: Limits;
   history: History;
 }
 
@@ -104,8 +122,8 @@ export const RELEASE_OUTCOME: Record<ReleaseOutcome, string> = {
   needs_person: "Unresolved, needs a person",
 };
 
-/** How the release stands, in one sentence. The first thing on the page. */
-export function describeRelease(r: Release, watch: number): string {
+/** How the release stands, in one sentence. The first thing on the page. `mine` is true for whoever started it. */
+export function describeRelease(r: Release, watch: number, mine = false): string {
   const [old, next] = [r.from_version, r.version];
   const last = r.windows.at(-1);
   const checked = r.windows.filter((w) => w.judged && w.serving === "v2");
@@ -124,8 +142,8 @@ export function describeRelease(r: Release, watch: number): string {
       return `Visitors get ${next}. ${done < watch ? `${done} of ${watch}` : done} checks done, ${bad > 0 ? `${bad} of them bad` : "and all is well"}.`;
     }
     case "deciding":
-      if (r.question?.answered) return `Thank you. Visitors get ${next} until the check that is under way is over, and then I do what you said.`;
-      return `Visitors get ${next}, and it was good in ${bad > 0 ? `${checked.length - bad} of ${checked.length}` : `all ${checked.length}`} checks. Do you want to keep it?`;
+      if (r.question?.answered) return `${mine ? "Thank you" : "The answer is there"}. Visitors get ${next} until the check that is under way is over, and then I do what ${mine ? "you" : "it"} said.`;
+      return `Visitors get ${next}, and it was good in ${bad > 0 ? `${checked.length - bad} of ${checked.length}` : `all ${checked.length}`} checks. ${mine ? "Do you want to keep it?" : "The person who started it now says whether to keep it."}`;
     case "recovering":
       return `${next} went bad. Everyone is back on ${old}, and I am checking that it is well.`;
     case "explaining":
@@ -159,7 +177,7 @@ const side = (name: string, s: CheckSide) => `${s.errors} of ${s.requests} reque
 
 /** One check in words, under the picture. */
 export function describeCheck(r: Release, w: ReleaseCheck | undefined): string {
-  if (!w) return isGoing(r) ? "Test requests start once the new version is up." : "It ended before the first check, so there is nothing to compare.";
+  if (!w) return !isGoing(r) ? "It ended before the first check, so there is nothing to compare." : r.phase === "learning" ? "The first check is under way." : "Test requests start once the new version is up.";
   const [now, other] = w.serving === "v1" ? (["v1", "v2"] as const) : (["v2", "v1"] as const);
   const both = [now, other].filter((role) => w.sides[role].requests > 0).map((role) => `${side(versionOf(r, role), w.sides[role])}.`);
   const single = w.trouble.map((t) => (t.errors > 0 ? `On ${t.route}, ${t.errors} of the last ${t.requests} requests failed.` : `${t.route} is slow, with a p95 of ${formatMs(t.p95_ms).replace(" ", "\u00a0")} over its last ${t.requests} requests.`));

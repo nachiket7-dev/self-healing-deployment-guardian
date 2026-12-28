@@ -15,7 +15,7 @@ export function Panel({ title, description, action, children, className }: Props
   return (
     <section className={cn("rounded-card border border-rule bg-paper-2", className)}>
       {(title || action) && (
-        <header className={cn("flex flex-wrap items-start justify-between gap-3 px-4 py-3", children && "border-b border-rule")}>
+        <header className={cn("flex flex-wrap justify-between gap-3 px-4 py-3", description ? "items-start" : "items-center", children && "border-b border-rule")}>
           <div className="min-w-0">
             {title && <h2>{title}</h2>}
             {description && <p className="mt-1 max-w-[60ch] text-sm text-muted">{description}</p>}

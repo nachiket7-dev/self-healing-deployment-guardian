@@ -19,7 +19,7 @@ export function IncidentsPage() {
           query={incidents}
           skeleton={<SkeletonRows rows={5} label="Loading incidents" />}
           isEmpty={(d) => d.length === 0}
-          empty={<EmptyState title="No incidents yet" body="Incidents appear when a scenario run causes a breach. Run the hard fault scenario to create one." action={<Link to="/">Go to scenarios</Link>} />}
+          empty={<EmptyState title="No incidents yet" body="Incidents appear when a scenario run causes a breach. Run the hard fault scenario to create one." action={<Link to="/lab">Go to scenarios</Link>} />}
         >
           {(list) => (
             <Table caption="Incidents and how they ended">

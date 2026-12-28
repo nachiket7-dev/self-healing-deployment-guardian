@@ -7,10 +7,10 @@ import { StateStrip } from "@/components/charts/StateStrip";
 import { Topology } from "@/components/charts/Topology";
 import { Timeline } from "@/components/domain/Timeline";
 import { RunBadge, StateBadge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { DataState } from "@/components/ui/DataState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
+import { ReplayControls } from "@/components/ui/ReplayControls";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { Stat, StatRow } from "@/components/ui/Stat";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
@@ -94,21 +94,16 @@ function RunView({ run }: { run: RunDetail }) {
               Window <span className="num font-outlier text-ink-2">{run.windows.length}</span> of <span className="num font-outlier text-ink-2">{run.total_windows}</span>
             </p>
           ) : last > 0 && <>
-            <Button onClick={play} className="min-w-22">{playing ? "Pause" : canContinue ? "Continue" : "Replay"}</Button>
-            <div className="flex items-center gap-2 text-sm whitespace-nowrap text-muted max-sm:w-full">
-              <label htmlFor="up-to">Show up to window</label>
-              <input
-                id="up-to"
-                type="range"
-                min={0}
-                max={last}
-                value={upTo}
-                onChange={(e) => { setPlaying(false); setPointed(null); setPicked(Number(e.target.value)); }}
-                aria-valuetext={describeWindow(run.windows[upTo])}
-                className="w-40 accent-accent pointer-coarse:h-11 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
-              />
-              <span aria-hidden="true" className="num w-12 font-outlier text-ink-2">{upTo}/{last}</span>
-            </div>
+            <ReplayControls
+              label="Show up to window"
+              at={upTo}
+              end={last}
+              place={`${upTo}/${last}`}
+              spoken={describeWindow(run.windows[upTo])}
+              playing={playing}
+              onPlay={play}
+              onMove={(to) => { setPlaying(false); setPointed(null); setPicked(to); }}
+            />
           </>
         }
       />
@@ -279,7 +274,7 @@ export function RunDetailPage() {
   return (
     <>
       <p className="mb-3 text-sm">
-        <Link to="/" className="inline-flex items-center text-ink-2 pointer-coarse:h-11">
+        <Link to="/lab" className="inline-flex items-center text-ink-2 pointer-coarse:h-11">
           Back to scenarios
         </Link>
       </p>

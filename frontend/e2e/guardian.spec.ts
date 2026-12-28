@@ -162,7 +162,7 @@ test("the arrow keys move the marked window", async ({ page }) => {
 });
 
 test("every page fits: no sideways scrolling, no overlapping text, every destination in view", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/lab");
   await page.getByRole("button", { name: "Run all scenarios" }).click();
   await expect(page.getByRole("link", { name: "Unusual traffic, healthy service" })).toBeVisible();
   const all = ["Release room", "Scenarios", "Incidents", "Evaluation", "Tuning"];
@@ -179,8 +179,9 @@ test("every page fits: no sideways scrolling, no overlapping text, every destina
     }
     expect(await sidewaysScroll(page), name).toBe(0);
     expect(await overlappingText(page), name).toEqual([]);
-    for (const link of all)
-      await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: link })).toBeInViewport({ ratio: 1 });
+    await page.evaluate(() => scrollTo(0, 0)); // the Lab's own menu goes along with the page, only the top bar stays
+    const menus = [["Main", "Release room"], ["Main", "Lab"], ...(name === "Release room" ? [] : all.slice(1).map((link) => ["Lab", link]))];
+    for (const [menu, link] of menus) await expect(page.getByRole("navigation", { name: menu, exact: true }).getByRole("link", { name: link })).toBeInViewport({ ratio: 1 });
   }
 });
 
@@ -214,7 +215,7 @@ test("each page has one primary button", async ({ page }) => {
 });
 
 test("a live run is watched from start to verified recovery, without a reload", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/lab");
   await page.getByRole("row", { name: /^Hard fault/ }).getByRole("button", { name: "Run live" }).click();
   const outcome = page.getByRole("group", { name: "Outcome" });
   await expect(outcome).toContainText("Running");
@@ -243,7 +244,7 @@ test("a live run is watched from start to verified recovery, without a reload", 
 });
 
 test("the page is readable all the way through a live run", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/lab");
   await page.getByRole("row", { name: /^Fault in both versions/ }).getByRole("button", { name: "Run live" }).click();
   const outcome = page.getByRole("group", { name: "Outcome" });
   for (let i = 0; i < 20 && !(await outcome.innerText()).includes("Unresolved"); i++) {
@@ -256,7 +257,7 @@ test("the page is readable all the way through a live run", async ({ page }) => 
 });
 
 test("the seed box can be cleared and retyped, and refuses a bad seed", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/lab");
   const seed = page.getByRole("spinbutton", { name: "Seed" });
   const runAll = page.getByRole("button", { name: "Run all scenarios" });
   await expect(seed).toHaveValue("42");
@@ -320,7 +321,7 @@ test("a refused setting says why, and an old result says it is out of date", asy
 });
 
 test("the browser tab names this project", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/lab");
   await expect(page).toHaveTitle(/Deployment Guardian/);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /rolls? back/i);
   const icon = await page.locator('link[rel="icon"]').getAttribute("href");

@@ -2,27 +2,25 @@ import { expect, type Page } from "@playwright/test";
 
 /** Run a scenario from the Scenarios page and wait for its run page. Mock runs live in memory, so never reload. */
 export async function runScenario(page: Page, title: string, { stay = false } = {}) {
-  if (!stay) await page.goto("/");
+  if (!stay) await page.goto("/lab");
   await page.getByRole("button", { name: `Run ${title}`, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 }
 
-/** Follow a link in the top bar, without a reload. */
+/** Go to a page through the menus, without a reload. All but the release room are in the Lab. */
 export async function openPage(page: Page, name: string) {
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name }).click();
+  const menu = (label: string) => page.getByRole("navigation", { name: label, exact: true });
+  const inLab = name !== "Release room";
+  if (inLab) await menu("Main").getByRole("link", { name: "Lab" }).click();
+  await menu(inLab ? "Lab" : "Main").getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { level: 1, name: new RegExp(name, "i") })).toBeVisible();
 }
 
-/** Open the release room and play the recording of a release. It ends by itself after a few seconds. */
-export async function playRelease(page: Page, version: string) {
+/** Start a release in the live room. In sample mode it is a recording that ends by itself after a few seconds. */
+export async function startRelease(page: Page, version: string) {
   await openPage(page, "Release room");
-  const choose = page.getByRole("radio", { name: new RegExp(version.replace(".", "\\.")) });
-  const next = page.getByRole("button", { name: "New release" });
-  await page.getByRole("button", { name: "Try it live" }).click(); // the link in the top bar always starts here
-  await expect(choose.or(next).first()).toBeVisible();
-  if (await next.isVisible()) await next.click();
-  await choose.check();
-  await page.getByLabel("Your key").fill("any");
+  await page.getByRole("button", { name: "Try it live" }).click();
+  await page.getByRole("radio", { name: new RegExp(version.replace(".", "\\.")) }).check();
   await page.getByRole("button", { name: `Start release ${version}` }).click();
   await expect(page.getByText("Going on now")).toBeVisible();
 }

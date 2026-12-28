@@ -10,6 +10,10 @@ export function formatDateTime(iso: string): string {
   return dateTime.format(new Date(hasZone ? iso : `${iso}Z`));
 }
 
+const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
+/** "27 December 2026" */
+export const formatDay = (iso: string) => day.format(new Date(iso));
+
 /** When something really happened, on the reader's own clock. */
 export const formatOwnTime = (iso: string) => ownTime.format(new Date(iso));
 

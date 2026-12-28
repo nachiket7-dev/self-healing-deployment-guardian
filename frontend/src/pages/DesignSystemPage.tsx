@@ -8,7 +8,8 @@ import { Timeline } from "@/components/domain/Timeline";
 import { PastReleases } from "@/components/release/PastReleases";
 import { AskBox, KeepQuestion, KeyField, StartRelease } from "@/components/release/ReleaseForms";
 import { ReleasePicture } from "@/components/release/ReleasePicture";
-import { Thread } from "@/components/release/Thread";
+import { Thread, type Said } from "@/components/release/Thread";
+import { Judged } from "@/components/release/WhatWasWrong";
 import { Badge, OutcomeBadge, ReleaseBadge, RunBadge, StateBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, ErrorState, StaleNote } from "@/components/ui/DataState";
@@ -16,6 +17,7 @@ import { NumberField, SelectField, SettingField } from "@/components/ui/Field";
 import { FilterTabs } from "@/components/ui/FilterTabs";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel } from "@/components/ui/Panel";
+import { ReplayControls } from "@/components/ui/ReplayControls";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { Stat, StatRow } from "@/components/ui/Stat";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
@@ -23,6 +25,7 @@ import { formatMs, verdictLabel } from "@/lib/format";
 import data from "@/lib/mock-data.json";
 import recording from "@/lib/recordings/1.0-1.2.json";
 import type { History, Offer, Phase, Release, ReleaseOutcome } from "@/lib/release";
+import { compare } from "@/lib/truth";
 import { tradeoff } from "@/lib/tuning";
 import type { Evaluation, GuardState, Outcome, RunDetail } from "@/lib/types";
 
@@ -50,6 +53,13 @@ function moment(phase: Phase, more: Partial<Release> = {}): Release {
   return { ...recording.release, ...frame, id: 1, windows: recording.release.windows.slice(0, windows), ...more } as unknown as Release;
 }
 const ENDED = moment("ended");
+const OFFERS = recording.room.releases as Offer[];
+const JUDGED = [
+  { title: "All of them right", found: compare(ENDED)! },
+  { title: "Taken back by mistake, and the wrong file named", found: compare({ ...ENDED, version: "1.1" })! },
+  { title: "Kept, although it was broken", found: compare({ ...ENDED, outcome: "kept", thread: [] })! },
+  { title: "Cut short", found: compare({ ...ENDED, outcome: "interrupted", thread: [] })! },
+];
 const RELEASES = [
   { title: "Starting", r: moment("deploying") },
   { title: "Learning what is normal", r: moment("learning") },
@@ -176,7 +186,7 @@ export function DesignSystemPage() {
             {(["healthy", "suspect", "rollback", "verifying", "resolved", "unresolved"] as GuardState[]).map((s) => <StateBadge key={s} state={s} />)}
             {(["running", "failed", "interrupted"] as const).map((s) => <RunBadge key={s} status={s} outcome="none" />)}
             {([null, "taken_back", "kept", "good", "never_served", "stopped", "interrupted", "needs_person"] as (ReleaseOutcome | null)[]).map((o) => <ReleaseBadge key={o ?? "going"} outcome={o} />)}
-            <ReleaseBadge outcome={null} waiting />
+            {(["yours", "theirs", "recorded"] as const).map((now) => <ReleaseBadge key={now} outcome={null} now={now} />)}
             <Badge>Neutral</Badge>
           </div>
         </Section>
@@ -220,14 +230,18 @@ export function DesignSystemPage() {
         </Section>
 
         <Section title="Release forms">
-          <StartRelease offers={recording.room.releases as Offer[]} busy={false} keyField={{ value: "", onChange: () => undefined }} error={{ text: "Release 1.1 is still going. Wait for it to end.", key: false }} onStart={() => undefined} />
+          <h3 className="mb-3">Refused, because somebody else was quicker</h3>
+          <StartRelease offers={OFFERS} first="1.2" limits={{ releases: 20, left: 13, next_at: null }} busy={false} error="Release 1.1 is still going. Wait for it to end." onStart={() => undefined} />
+          <h3 className="mt-10 mb-3">Nothing is left for today</h3>
+          <StartRelease offers={OFFERS.slice(0, 1)} limits={{ releases: 20, left: 0, next_at: "2026-12-28T09:30:00+00:00" }} busy={false} onStart={() => undefined}>
+            <KeyField value="" onChange={() => undefined} />
+          </StartRelease>
         </Section>
 
         <Section title="Keep it, or not?">
-          <p className="mb-4 text-sm text-muted">The one thing in a release that is left to a person. Without an answer, the guardian goes back.</p>
-          <div className="grid gap-x-8 gap-y-6 lg:grid-cols-3">
-            <div className="min-w-0"><h3 className="mb-2">The key is known</h3><KeepQuestion release={ASKED} busy={false} onAnswer={() => undefined} /></div>
-            <div className="min-w-0"><h3 className="mb-2">The key is needed</h3><KeepQuestion release={ASKED} busy={false} onAnswer={() => undefined}><KeyField value="" onChange={() => undefined} /></KeepQuestion></div>
+          <p className="mb-4 text-sm text-muted">The one thing in a release that is left to a person: the one who started it. Without an answer, the guardian goes back.</p>
+          <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
+            <div className="min-w-0"><h3 className="mb-2">Asked</h3><KeepQuestion release={ASKED} busy={false} onAnswer={() => undefined} /></div>
             <div className="min-w-0"><h3 className="mb-2">Refused</h3><KeepQuestion release={ASKED} busy={false} error="That question is no longer open. Something changed since it was asked." onAnswer={() => undefined} /></div>
           </div>
         </Section>
@@ -276,7 +290,36 @@ export function DesignSystemPage() {
         </Section>
 
         <Section title="Asking the helper">
-          <AskBox going={false} busy={false} suggested={["What else did this release change?"]} onAsk={() => undefined} />
+          <div className="grid gap-x-8 gap-y-8 lg:grid-cols-2">
+            <div className="min-w-0">
+              <h3 className="mb-3">An answer, and the next one on its way</h3>
+              <div className="mb-6"><Thread entries={[...(recording.answers[0] as Said[]).map((e) => ({ ...e, at_s: undefined })), { who: "helper", text: "I am reading the record.", kind: "quiet", facts: [], pending: true }]} facts={ENDED.facts} /></div>
+              <AskBox going={false} busy suggested={["What else did this release change?"]} onAsk={async () => undefined} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="mb-3">A limit is reached</h3>
+              <AskBox going={false} busy={false} error="20 questions a day are the most for one internet connection. The next one is possible in 3 hours." suggested={[]} onAsk={async () => undefined}>
+                <KeyField value="wrong" error="That is not the key of this guardian." onChange={() => undefined} />
+              </AskBox>
+            </div>
+          </div>
+        </Section>
+
+        <Section title="What was really wrong">
+          <div className="grid gap-x-8 gap-y-8 lg:grid-cols-2">
+            {JUDGED.map((x) => <div key={x.title} className="min-w-0"><h3 className="mb-3">{x.title}</h3><Judged found={x.found} /></div>)}
+          </div>
+        </Section>
+
+        <Section title="Replay controls">
+          <div className="space-y-4">
+            {([["Playing", 4, true], ["Stopped by hand", 4, false], ["At its end", 14, false]] as const).map(([title, at, playing]) => (
+              <div key={title}>
+                <h3 className="mb-2">{title}</h3>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-3"><ReplayControls label={`Time, ${title.toLowerCase()}`} at={at} end={14} place={at === 14 ? "1:21/1:21" : "0:31/1:21"} spoken="An example" playing={playing} onPlay={() => undefined} onMove={() => undefined} /></div>
+              </div>
+            ))}
+          </div>
         </Section>
 
         <Section title="Table">

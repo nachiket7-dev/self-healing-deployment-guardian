@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { faintText, headingProblems, openPage, playRelease, repeatedNames, runScenario, tabStops } from "./helpers";
+import { faintText, headingProblems, openPage, repeatedNames, runScenario, startRelease, tabStops } from "./helpers";
 
 /** What was said to a screen reader since the last call. */
 async function listen(page: Page) {
@@ -34,7 +34,12 @@ const PAGES: Record<string, (page: Page) => Promise<void>> = {
     await expect(page.getByRole("table")).toBeVisible();
   },
   "Release room": async (page) => {
-    await playRelease(page, "1.2");
+    await openPage(page, "Release room");
+    await expect(page.getByRole("button", { name: "Replay" })).toBeVisible({ timeout: 25_000 }); // the recording is over
+    await page.getByText("Why did only some books fail?").click();
+  },
+  "Live release": async (page) => {
+    await startRelease(page, "1.2");
     await expect(page.getByRole("group", { name: "How it stands" }).getByText("Taken back, recovered")).toBeVisible({ timeout: 15_000 });
     await page.getByText("Every check, with what").click();
   },
@@ -59,12 +64,12 @@ test("on every page, each stop of the Tab key has a name and a whole, visible ri
     titles.add(await page.title());
     if (name === "Run") await openPage(page, "Scenarios");
   }
-  expect(titles.size).toBe(6);
+  expect(titles.size).toBe(6); // the live room is the release room too
   for (const title of titles) expect(title).toMatch(/.+, Deployment Guardian$/);
 });
 
 test("an incident can be run, replayed and paused without a mouse, and focus is never lost", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/lab");
   await page.keyboard.press("Tab");
   await expect(focused(page)).toHaveText("Skip to the content");
   await page.keyboard.press("Enter");
@@ -98,7 +103,7 @@ test("an incident can be run, replayed and paused without a mouse, and focus is 
   for (let i = Number(stopped); i < 7; i++) await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Space");
-  await page.waitForFunction(() => Number(document.querySelector<HTMLInputElement>("#up-to")!.value) >= 10); // looks at every frame
+  await page.waitForFunction(() => Number(document.querySelector<HTMLInputElement>('input[type=range]')!.value) >= 10); // looks at every frame
   await page.keyboard.press("Space");
   await expect(focused(page)).toHaveText("Continue");
   const heard = (await said()).join(" | ");

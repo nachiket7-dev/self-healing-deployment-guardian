@@ -33,7 +33,7 @@ const wrap = (ui: React.ReactNode) => (
 );
 
 describe("sandbox banner", () => {
-  it.each([["/", /sandbox demo service/i], ["/release", /real releases of a small demo shop/i]])("is always on screen, and true for the page %s", (path, text) => {
+  it.each([["/", /real releases of a small demo shop/i], ["/lab", /sandbox demo service/i], ["/runs/1", /nothing here touches a real system/i]])("is always on screen, and true for the page %s", (path, text) => {
     render(<MemoryRouter initialEntries={[path]}><SandboxBanner /></MemoryRouter>);
     expect(screen.getByRole("complementary")).toHaveTextContent(text);
   });

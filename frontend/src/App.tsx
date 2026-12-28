@@ -1,5 +1,5 @@
 import { Suspense, lazy } from "react";
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { AppShell } from "./components/layout/AppShell";
 import { PageHeader } from "./components/ui/PageHeader";
@@ -16,16 +16,20 @@ const DesignSystemPage = import.meta.env.DEV ? lazy(async () => ({ default: (awa
 const NotFound = () => (
   <>
     <PageHeader title="Page not found" description="That address doesn't match a page here." />
-    <Link to="/">Go to scenarios</Link>
+    <Link to="/">Go to the release room</Link>
   </>
 );
+
+/** The release room had an address of its own before it became the first page. */
+const Moved = () => <Navigate to={{ pathname: "/", search: useLocation().search }} replace />;
 
 export function App() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route index element={<ScenariosPage />} />
-        <Route path="release" element={<ReleasePage />} />
+        <Route index element={<ReleasePage />} />
+        <Route path="release" element={<Moved />} />
+        <Route path="lab" element={<ScenariosPage />} />
         <Route path="runs/:id" element={<RunDetailPage />} />
         <Route path="incidents" element={<IncidentsPage />} />
         <Route path="evaluation" element={<EvaluationPage />} />

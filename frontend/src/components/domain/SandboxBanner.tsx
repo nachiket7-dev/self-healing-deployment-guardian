@@ -4,7 +4,7 @@ import { USE_MOCKS } from "@/lib/api";
 
 /** Always visible, and always true for the page it is on: the release room really deploys, the other pages never do. */
 export function SandboxBanner() {
-  const real = useLocation().pathname === "/release";
+  const real = useLocation().pathname === "/";
   return (
     <aside aria-label="About this demo" className="border-b border-rule bg-paper-3 text-sm text-ink-2">
       <div className="container py-1.5">

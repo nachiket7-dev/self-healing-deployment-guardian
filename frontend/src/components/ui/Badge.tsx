@@ -31,8 +31,12 @@ const STATE_TONE: Record<GuardState, Tone> = { healthy: "ok", suspect: "person",
 export const StateBadge = ({ state }: { state: GuardState }) => <Badge tone={STATE_TONE[state]}>{STATE_LABEL[state]}</Badge>;
 
 const RELEASE_TONE: Record<ReleaseOutcome, Tone> = { taken_back: "ok", kept: "ok", good: "ok", never_served: "neutral", stopped: "neutral", interrupted: "neutral", needs_person: "bad" };
-/** How a real release ended, or that it is still going, or that it waits for an answer. */
-export function ReleaseBadge({ outcome, waiting }: { outcome: ReleaseOutcome | null; waiting?: boolean }) {
+/** What a release without an end is doing: it goes on, it waits for this person or for somebody else, or it is only a recording. */
+export type ReleaseNow = "going" | "yours" | "theirs" | "recorded";
+const NOW: Record<ReleaseNow, [Tone, string]> = { going: ["cool", "Going on now"], yours: ["person", "Needs your answer"], theirs: ["person", "Waits for an answer"], recorded: ["neutral", "Recorded"] };
+
+/** How a real release ended, or what it is doing now. */
+export function ReleaseBadge({ outcome, now = "going" }: { outcome: ReleaseOutcome | null; now?: ReleaseNow }) {
   if (outcome) return <Badge tone={RELEASE_TONE[outcome]}>{RELEASE_OUTCOME[outcome]}</Badge>;
-  return waiting ? <Badge tone="person">Needs your answer</Badge> : <Badge tone="cool">Going on now</Badge>;
+  return <Badge tone={NOW[now][0]}>{NOW[now][1]}</Badge>;
 }

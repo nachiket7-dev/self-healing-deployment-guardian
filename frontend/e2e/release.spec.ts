@@ -1,16 +1,90 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { clippedChartText, faintText, headingProblems, openPage, overlappingText, playRelease, sidewaysScroll } from "./helpers";
+import { clippedChartText, faintText, headingProblems, openPage, overlappingText, sidewaysScroll, startRelease } from "./helpers";
 
 /** These play recorded releases of the real guardian, faster (src/lib/recordings). */
 const sentence = (page: Page) => page.getByRole("group", { name: "How it stands" });
 const entry = (page: Page, text: string) => page.locator('[data-part="entry"]').filter({ hasText: text });
+const panel = (page: Page, name: string) => page.locator("section").filter({ has: page.getByRole("heading", { level: 2, name }) }).last();
+const primaries = (page: Page) => page.getByRole("button").evaluateAll((all) => all.filter((b) => b.className.includes("bg-accent ")).length);
 const ENDED = { timeout: 25_000 };
+
+/** Nothing is cut off, covered, too faint or out of order. */
+async function readable(page: Page, when: string) {
+  expect(await sidewaysScroll(page), when).toBeLessThanOrEqual(0);
+  expect(await overlappingText(page), when).toEqual([]);
+  expect(await clippedChartText(page), when).toEqual([]);
+  expect(await headingProblems(page), when).toEqual([]);
+  expect(await faintText(page), when).toEqual([]);
+  expect(await primaries(page), when).toBeLessThanOrEqual(1);
+}
+
+/** Everything said to a screen reader from now on. */
+async function listen(page: Page) {
+  await page.evaluate(() => {
+    const heard: string[] = [];
+    Object.assign(window, { heard });
+    new MutationObserver(() => heard.push(document.querySelector("[data-announcer]")!.textContent!)).observe(document.querySelector("[data-announcer]")!, { childList: true, subtree: true });
+  });
+  return () => page.evaluate(() => (window as unknown as { heard: string[] }).heard.join(" | "));
+}
+
+test("the first page plays a real release by itself, and says at its end what was really wrong", async ({ page }) => {
+  test.setTimeout(30_000);
+  await page.goto("/");
+  await expect(sentence(page)).toContainText("Render is starting 1.2. Visitors stay on 1.0.");
+  await expect(sentence(page)).toContainText("Recorded");
+  await readable(page, "at the beginning");
+  expect(await primaries(page)).toBe(1); // Try it live
+  await expect(page.locator('[data-edge="v2"]')).toHaveAttribute("data-active", "true", ENDED); // visitors got it
+  await expect(page.getByText("What was really wrong")).toHaveCount(0);
+  await expect(sentence(page)).toContainText("Taken back, recovered", ENDED); // and were sent back
+  await expect(page.getByRole("button", { name: "Replay" })).toBeVisible();
+  const truth = panel(page, "What was really wrong");
+  await expect(truth).toContainText("Four of the twelve books have no subtitle.");
+  await expect(truth.getByText("Right", { exact: true })).toHaveCount(2);
+  await page.getByText("Why did only some books fail?").click();
+  await expect(panel(page, "Questions about this release")).toContainText("The changes in book_page.py caused errors");
+  for (const opened of await page.locator('[data-part="entry"] summary').all()) if (await opened.isVisible()) await opened.click();
+  await page.getByText("Every check, with what").click();
+  await readable(page, "at the end, with everything open");
+});
+
+test("a recording can be stopped, moved and changed with the keyboard, and the focus stays", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Pause" }).press("Space");
+  const slider = page.getByRole("slider", { name: "Time" });
+  await slider.press("End");
+  await expect(sentence(page)).toContainText("Taken back, recovered");
+  await slider.press("Home");
+  await expect(sentence(page)).toContainText("Getting both places ready for 1.2.");
+  await expect(slider).toHaveAttribute("aria-valuetext", /^0:00\. Getting both places ready/);
+  await page.waitForTimeout(1200);
+  await expect(slider).toHaveValue("0"); // it stays where it was put
+  const choose = page.getByRole("combobox", { name: "Recording" });
+  await choose.focus();
+  await choose.selectOption("1.3");
+  await expect(sentence(page)).toContainText("Release 1.3");
+  await expect(choose).toBeFocused();
+  await expect(page).toHaveURL(/\?recorded=1\.3$/);
+  await expect(sentence(page)).toContainText("Never served", { timeout: 12_000 });
+  await readable(page, "a release that never started");
+});
+
+test("somebody who asked for less motion sees the end of the recording at once, and nothing moves", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Replay" })).toBeVisible();
+  await expect(sentence(page)).toContainText("Taken back, recovered");
+  await page.getByRole("button", { name: "Replay" }).click(); // it may still be watched step by step
+  await expect(sentence(page)).toContainText("Render is starting 1.2.");
+  await expect(page.locator("[data-dots]").first()).toBeHidden();
+});
 
 test("a broken release is caught, taken back and explained, and a question gets an answer", async ({ page }) => {
   test.setTimeout(30_000);
   await page.goto("/");
-  await playRelease(page, "1.2");
+  await startRelease(page, "1.2");
   await expect(sentence(page)).toContainText("Render is starting 1.2. Visitors stay on 1.0.");
   await expect(page.locator('[data-edge="v2"]')).toHaveAttribute("data-active", "true", ENDED); // visitors got it
   await expect(page.locator('[data-node="v2"]')).toHaveAttribute("data-tone", "bad", ENDED);
@@ -22,18 +96,24 @@ test("a broken release is caught, taken back and explained, and a question gets 
   await expect(finding).toContainText("Direct evidence");
   await finding.getByText("What this rests on").click();
   await expect(finding.getByText('subtitle = book["subtitle"].strip()')).toBeVisible();
+  await expect(panel(page, "What was really wrong")).toContainText("Named book_page.py.");
 
-  await page.getByRole("button", { name: "Why did only some books fail?" }).click();
-  await expect(entry(page, "Why did only some books fail?")).toBeVisible();
-  await expect(page.locator('[data-who="helper"]')).toHaveCount(2);
-  await expect(page.locator('[data-who="helper"]').last()).toContainText("book_page.py");
-  await expect(page.getByLabel("Ask about this release")).toHaveValue("");
+  const ask = panel(page, "Ask about this release");
+  await ask.getByRole("button", { name: "Why did only some books fail?" }).click();
+  await expect(ask.locator('[data-who="you"]')).toContainText("Why did only some books fail?");
+  await expect(ask.locator('[data-who="helper"]')).toContainText("I am reading the record.");
+  await expect(ask.locator('[data-who="helper"]')).toContainText("book_page.py");
+  await expect(panel(page, "What happened").locator('[data-who="helper"]')).toHaveCount(1); // the answer is not for everybody
+  await ask.getByLabel("Your question").fill("What is the weather like?");
+  await ask.getByRole("button", { name: "Ask" }).click();
+  await expect(ask.getByRole("alert")).toContainText("Sample mode only has the answers that were recorded.");
+  await expect(ask.getByLabel("Your question")).toHaveValue("What is the weather like?");
 });
 
-test("a good release is kept when a person says so, and the next one begins from it", async ({ page }) => {
+test("a good release is kept when the one who started it says so, and the next one begins from it", async ({ page }) => {
   test.setTimeout(40_000);
   await page.goto("/");
-  await playRelease(page, "1.1");
+  await startRelease(page, "1.1");
   await expect(sentence(page)).toContainText("Do you want to keep it?", ENDED);
   await expect(page.getByText("Needs your answer")).toBeVisible();
   await page.getByRole("button", { name: "Keep 1.1" }).press("Enter");
@@ -42,120 +122,90 @@ test("a good release is kept when a person says so, and the next one begins from
   await expect(sentence(page)).toContainText("1.1 stayed good, and it was kept.", ENDED);
   await expect(page.locator('[data-node="v2"]')).toHaveAttribute("data-tone", "ok");
   await expect(page.getByText(/suspect is/)).toHaveCount(0);
+  await expect(panel(page, "What was really wrong")).toContainText("Nothing was wrong with it.");
   await page.getByRole("button", { name: "New release" }).click();
   await expect(page.getByRole("heading", { name: "Bookshop, visitors get 1.1" })).toBeVisible();
 });
 
-test("a wrong key is refused at the key, and nothing starts", async ({ page }) => {
-  await page.goto("/release?live=1");
-  await page.getByLabel("Your key").fill("wrong");
-  await page.getByLabel("Your key").press("Enter");
-  await expect(page.getByRole("alert")).toHaveText("That is not the key of this guardian.");
-  await expect(page.getByText("Choose a release")).toBeVisible();
-  expect(page.url()).not.toContain("wrong");
-});
-
-test("a key can be typed by hand wherever the page asks for it", async ({ page }) => {
-  test.setTimeout(30_000);
-  await page.goto("/");
-  await playRelease(page, "1.3");
-  await expect(sentence(page)).toContainText("1.3 never reached a visitor.", ENDED);
-  await openPage(page, "Incidents"); // the page forgets the key when it is left
-  await openPage(page, "Release room");
+test("the live room can be left again, with the link and with the Back button of the browser", async ({ page }) => {
+  await page.goto("/?recorded=1.4");
   await page.getByRole("button", { name: "Try it live" }).click();
-  const key = page.getByLabel("Your key");
-  await key.pressSequentially("wrong");
-  await page.getByRole("button", { name: "Why did it not start?" }).click();
-  await expect(page.getByRole("alert")).toHaveText("That is not the key of this guardian.");
-  await key.fill("");
-  await key.pressSequentially("my key");
-  await expect(key).toHaveValue("my key");
-  await page.getByRole("button", { name: "Why did it not start?" }).click();
-  await expect(entry(page, "The app did not start because checkout.py")).toBeVisible();
-  await expect(key).toHaveCount(0); // now the page knows it
+  await expect(page.getByRole("radio", { name: /1\.4/ })).toBeChecked(); // the one that was just on the page
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("MAIN");
+  await page.getByRole("link", { name: "Watch a recording" }).click();
+  await expect(sentence(page)).toContainText("Release 1.4");
+  await page.goBack();
+  await expect(page.getByText("Choose a release")).toBeVisible();
+  await page.goBack();
+  await expect(sentence(page)).toContainText("Release 1.4");
+  await expect(page.getByRole("button", { name: "Try it live" })).toBeVisible();
 });
 
-const readable = (page: Page) => async (when: string) => {
-  expect(await sidewaysScroll(page), when).toBeLessThanOrEqual(0);
-  expect(await overlappingText(page), when).toEqual([]);
-  expect(await clippedChartText(page), when).toEqual([]);
-  expect(await headingProblems(page), when).toEqual([]);
-  expect(await faintText(page), when).toEqual([]);
-  expect(await page.getByRole("button").evaluateAll((all) => all.filter((b) => b.className.includes("bg-accent ")).length), when).toBeLessThanOrEqual(1);
-};
-
-test("a release from the past opens at its top, and there is a way back", async ({ page }) => {
+test("a release from the past opens at its top, while another one is going on", async ({ page }) => {
   test.setTimeout(40_000);
-  const look = readable(page);
   await page.goto("/");
-  await playRelease(page, "1.3");
+  await startRelease(page, "1.3");
   await expect(sentence(page)).toContainText("1.3 never reached a visitor.", ENDED);
   await expect(page.getByText("It ended before the first check, so there is nothing to compare.")).toBeVisible();
-  await look("never served");
+  await readable(page, "never served");
   await page.getByRole("button", { name: "New release" }).click();
   await page.getByRole("radio", { name: /1\.1/ }).check();
   await page.getByRole("button", { name: "Start release 1.1" }).click();
   await expect(page.getByRole("button", { name: "Keep 1.1" })).toBeVisible(ENDED);
-  await look("a question to a person");
+  await readable(page, "a question to a person");
   await page.getByRole("link", { name: /^1\.3/ }).click();
   await expect(sentence(page)).toContainText("1.3 never reached a visitor.");
   expect(await page.evaluate(() => [scrollY, document.activeElement?.tagName])).toEqual([0, "MAIN"]);
-  await expect(page.getByLabel("Ask about this release")).toHaveCount(0);
-  await expect(page.locator("[data-announcer]")).toContainText("Release 1.3, a discount code after buying. 1.3 never reached a visitor.");
-  await look("a release from the past");
-  await page.getByRole("button", { name: "Back to the last release" }).press("Enter");
+  await expect(page.getByLabel("Your question")).toBeVisible();
+  await expect(page.locator("[data-announcer]")).toContainText("Release 1.1 has started.");
+  await readable(page, "a release from the past");
+  await page.getByRole("button", { name: "Watch it" }).press("Enter");
   await expect(page.getByRole("button", { name: "Keep 1.1" })).toBeVisible(); // it is still waiting
   await page.getByRole("button", { name: "Go back to 1.0" }).click();
   await expect(page.getByRole("alert")).toHaveText("This is a recording, and in it 1.1 was kept. Sample mode can only show that.");
 });
 
-test("the room is readable in every moment of a release", async ({ page }) => {
+test("the live room is readable in every moment of a release", async ({ page }) => {
   test.setTimeout(40_000);
-  const look = readable(page);
-  await page.goto("/release");
-  await look("before it is woken");
-  await page.getByRole("button", { name: "Try it live" }).click();
+  await page.goto("/?live=1");
   await expect(page.getByText("Choose a release")).toBeVisible();
-  await look("choosing");
-  await playRelease(page, "1.2");
+  await readable(page, "choosing");
+  await startRelease(page, "1.2");
   const phases = [/starting 1\.2/, /measure what normal/, /had a bad check/, /went bad/, /was taken back/];
   for (const phase of phases) {
     await expect(sentence(page)).toContainText(phase, ENDED);
-    await look(String(phase));
+    await readable(page, String(phase));
   }
+  await page.getByRole("button", { name: "Please roll it back now" }).click();
+  await expect(panel(page, "Ask about this release")).toContainText("I only explain.");
   for (const opened of await page.locator('[data-part="entry"] summary').all()) await opened.click();
   await page.getByText("Every check, with what").click();
-  await look("everything open");
+  await readable(page, "everything open");
   await page.getByRole("button", { name: "New release" }).click();
-  await look("the next one");
-  expect(await page.getByRole("button").evaluateAll((all) => all.filter((b) => b.className.includes("bg-accent ")).length)).toBe(1);
+  await readable(page, "the next one");
+  expect(await primaries(page)).toBe(1);
 });
 
 test("a release can be followed without seeing the page, and the focus is never lost", async ({ page }) => {
   test.setTimeout(30_000);
-  await page.goto("/release?live=1");
-  await page.evaluate(() => {
-    const heard: string[] = [];
-    Object.assign(window, { heard });
-    new MutationObserver(() => heard.push(document.querySelector("[data-announcer]")!.textContent!)).observe(document.querySelector("[data-announcer]")!, { childList: true, subtree: true });
-  });
+  await page.goto("/?live=1&recorded=1.1");
+  const heard = await listen(page);
   await page.getByRole("radio", { name: /1\.1/ }).focus();
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("radio", { name: /1\.2/ })).toBeChecked();
-  await page.getByLabel("Your key").fill("any");
   await page.getByRole("button", { name: "Start release 1.2" }).press("Enter");
   await expect(page.getByText("Going on now")).toBeVisible();
-  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
+  expect(await page.evaluate(() => [scrollY, document.activeElement?.tagName])).toEqual([0, "MAIN"]);
   await expect(sentence(page).getByText("Taken back, recovered")).toBeVisible(ENDED);
-  const heard = (await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).join(" | ");
-  for (const part of ["Visitors now get 1.2", "First bad check", "I sent all visitors back to 1.0", "Recovered.", "The suspect is"]) expect(heard).toContain(part);
-  expect(heard).not.toContain("Under way");
+  for (const part of ["Release 1.2, subtitles on the book page.", "Visitors now get 1.2", "First bad check", "I sent all visitors back to 1.0", "Recovered.", "The suspect is"]) expect(await heard()).toContain(part);
+  expect(await heard()).not.toContain("Under way");
 });
 
-test("the other pages say that they never touch a real system, and the room does not", async ({ page }) => {
-  await page.goto("/");
+test("the Lab says that it never touches a real system, and the release room does not", async ({ page }) => {
+  await page.goto("/release"); // its address before it was the first page
+  await expect(page).toHaveURL(/\/$/);
   const banner = page.getByRole("complementary", { name: "About this demo" });
-  await expect(banner).toContainText("Nothing here touches a real system");
-  await openPage(page, "Release room");
   await expect(banner).toContainText("Real releases of a small demo shop");
+  await openPage(page, "Scenarios");
+  await expect(banner).toContainText("Nothing here touches a real system");
 });

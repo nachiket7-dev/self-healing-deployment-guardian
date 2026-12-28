@@ -6,10 +6,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
 import { ApiError, USE_MOCKS, errorDetail } from "./api";
-import { isGoing, type Release, type Room } from "./release";
+import { isGoing, type Release, type Reply, type Room } from "./release";
 
 const ADDRESS: string = import.meta.env.VITE_GUARDIAN_URL ?? "";
-/** Without a guardian to talk to, mock mode plays back recorded releases. */
+/** Without a guardian to talk to, mock mode plays recorded releases as if there were one. */
 export const PLAYBACK = USE_MOCKS && !ADDRESS;
 /** Where visitors find the shop. The development server passes /guardian on, see vite.config.ts. */
 const BASE = ADDRESS || "/guardian";
@@ -25,7 +25,11 @@ const pace = PLAYBACK ? { going: 200, waking: 300, quiet: false as const } : { g
  *  so does the guardian until it has read its past releases. */
 export const isAway = (e: unknown) => e instanceof ApiError && [0, 502, 503, 504].includes(e.status);
 
-async function call<T>(method: "GET" | "POST", path: string, body?: unknown, key?: string): Promise<T> {
+const PATIENCE_MS = 20_000;
+/** The helper has 30 seconds, and says so if it did not manage. */
+const ANSWER_MS = 45_000;
+
+async function call<T>(method: "GET" | "POST", path: string, body?: unknown, key?: string, patience = PATIENCE_MS): Promise<T> {
   if (PLAYBACK) return (await import("./playback")).play<T>(method, path, body, key);
   let res: Response;
   try {
@@ -33,10 +37,10 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown, key
       method,
       headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(key ? { "X-Guardian-Key": key } : {}) },
       body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(patience),
     });
   } catch {
-    throw new ApiError(0, "The guardian does not answer.");
+    throw new ApiError(0, "The guardian does not answer. Its free server may have used up its hours for this month. The recordings are of real releases too.");
   }
   if (res.ok) return res.json() as Promise<T>;
   const detail = await res.json().then((j) => errorDetail(j.detail), () => `The guardian answered with an error (${res.status}).`);
@@ -47,6 +51,7 @@ const isBusy = (room: Room | undefined) => Boolean(room && (isGoing(room.release
 
 /** The room, read often while something is going on, now and then for a while after, and then no more until asked. */
 export function useRoom(enabled: boolean) {
+  const qc = useQueryClient();
   const since = useRef<number | null>(null); // when the guardian was last heard, or first called
   const quietFrom = useRef<number | null>(null); // when the page was opened, or something was last going on
   const query = useQuery({
@@ -55,9 +60,10 @@ export function useRoom(enabled: boolean) {
       since.current ??= Date.now();
       const room = await call<Room>("GET", "/room");
       // A new page is online at once, and the guardian only after somebody has updated it by hand.
-      if (!room.history) throw new ApiError(501, "The guardian is still older than this page and cannot work with it. Try again later.");
+      if (!room.limits) throw new ApiError(501, "The guardian is still older than this page and cannot work with it. Try again later.");
       since.current = Date.now();
       if (quietFrom.current === null || isBusy(room)) quietFrom.current = since.current;
+      if (room.release && !isBusy(room)) qc.setQueryData(["release", room.release.id], room.release); // it stays open when the next one starts
       return room;
     },
     enabled,
@@ -93,12 +99,39 @@ function useLost(room: Room | undefined): Release | null {
   return lost;
 }
 
+const TICKETS = "guardian-tickets";
+/** Whoever starts a release gets a ticket for it, and may answer for it. It stays in this tab, also after a reload. */
+const tickets: Record<string, string> = readTickets();
+
+function readTickets() {
+  try {
+    return JSON.parse(sessionStorage.getItem(TICKETS) ?? "{}") as Record<string, string>;
+  } catch {
+    return {}; // storage is switched off, so it lasts until a reload
+  }
+}
+
+function keepTicket(id: number, ticket: string) {
+  tickets[id] = ticket;
+  try {
+    sessionStorage.setItem(TICKETS, JSON.stringify(tickets));
+  } catch {
+    // the same
+  }
+}
+
+/** Whether this visitor started it. */
+export const isMine = (r: Pick<Release, "id">) => r.id in tickets;
+
 export function useStartRelease() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ version, key }: { version: string; key: string }) => call<Release>("POST", "/releases", { version }, key),
-    onSuccess: (release) => qc.setQueryData<Room>(["room"], (room) => room && { ...room, release }),
-    onError: (e) => void (isAway(e) && qc.invalidateQueries({ queryKey: ["room"] })), // it fell asleep: show that, and wait for it
+    mutationFn: ({ version, key }: { version: string; key: string }) => call<Release & { ticket: string }>("POST", "/releases", { version }, key),
+    onSuccess: ({ ticket, ...release }) => {
+      keepTicket(release.id, ticket);
+      qc.setQueryData<Room>(["room"], (room) => room && { ...room, release });
+    },
+    onError: () => qc.invalidateQueries({ queryKey: ["room"] }), // it fell asleep, or somebody else was quicker: show that
   });
 }
 
@@ -106,19 +139,15 @@ export function useStartRelease() {
 export function useDecide() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, question, keep, key }: { id: number; question: number; keep: boolean; key: string }) => call<Release>("POST", `/releases/${id}/decision`, { question, keep }, key),
+    mutationFn: ({ id, question, keep }: { id: number; question: number; keep: boolean }) => call<Release>("POST", `/releases/${id}/decision`, { question, keep, ticket: tickets[id] }),
     onSuccess: (release) => qc.setQueryData<Room>(["room"], (room) => room && { ...room, release }),
     onError: () => qc.invalidateQueries({ queryKey: ["room"] }),
   });
 }
 
 /** One release from the past. It does not change any more. */
-export const usePast = (id: number | null) => useQuery({ queryKey: ["release", id], queryFn: () => call<Release>("GET", `/releases/${id}`), enabled: id !== null, staleTime: Infinity });
+export const usePast = (id: number, enabled: boolean) => useQuery({ queryKey: ["release", id], queryFn: () => call<Release>("GET", `/releases/${id}`), enabled, staleTime: Infinity });
 
-export function useAsk() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, text, key }: { id: number; text: string; key: string }) => call<{ asked: boolean }>("POST", `/releases/${id}/questions`, { text }, key),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["room"] }),
-  });
-}
+/** The answer comes back to this visitor only, and is not kept anywhere else. */
+export const useAsk = () =>
+  useMutation({ mutationFn: ({ id, text, key }: { id: number; text: string; key: string }) => call<Reply>("POST", `/releases/${id}/questions`, { text }, key, ANSWER_MS) });

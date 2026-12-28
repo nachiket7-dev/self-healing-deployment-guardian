@@ -11,6 +11,7 @@ export default defineConfig(({ mode }) => ({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {
     port: 5173,
+    fs: { allow: [".", "../apps"] }, // the answer sheet of the sample app, see src/lib/truth.ts
     // The FastAPI backend runs on :8000. Requests to /api go there during development.
     // /guardian goes to the online guardian on this computer: scripts/local_online.py.
     proxy: {

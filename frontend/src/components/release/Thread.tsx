@@ -1,8 +1,10 @@
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/cn";
-import { clock, type Entry, type Fact } from "@/lib/release";
+import { clock, type Entry, type Fact, type Reply } from "@/lib/release";
 
-const WHO: Record<Entry["who"], string> = { guardian: "Guardian", helper: "Helper, an AI", you: "You" };
+/** One thing that was said. An answer that only this visitor sees has no time of its own. */
+export type Said = Reply & Partial<Pick<Entry, "at_s" | "basis" | "pending">>;
+
 const DOT: Partial<Record<Entry["kind"], string>> = { warning: "bg-accent", ask: "bg-accent", bad: "bg-bad", good: "bg-ok", switch: "bg-cool" };
 /** How far an explanation can be trusted, decided by code and never by the AI. */
 const BASIS: Record<NonNullable<Entry["basis"]>, string> = {
@@ -36,17 +38,18 @@ function Evidence({ fact }: { fact: Fact }) {
  * Everything that was said about a release, in order. The guardian writes from fixed rules. The helper is an AI, and is
  * told apart by its name and a dashed line. What a sentence rests on opens under it.
  */
-export function Thread({ entries, facts }: { entries: Entry[]; facts: Record<string, Fact> }) {
+export function Thread({ entries, facts, you = "You" }: { entries: Said[]; facts: Record<string, Fact>; /** Who the person in it is, for whoever reads it. */ you?: string }) {
+  const names: Record<Entry["who"], string> = { guardian: "Guardian", helper: "Helper, an AI", you };
   return (
     <ol className="m-0 list-none p-0">
-      {entries.map((e) => {
+      {entries.map((e, i) => {
         const shown = e.facts.flatMap((k) => (facts[k] ? [facts[k]] : []));
         return (
-          <li key={e.seq} data-part="entry" data-who={e.who} className={cn("relative border-l pb-5 pl-5 last:pb-0", e.who === "helper" ? "border-dashed border-field" : "border-rule-2")}>
+          <li key={i} data-part="entry" data-who={e.who} className={cn("relative border-l pb-5 pl-5 last:pb-0", e.who === "helper" ? "border-dashed border-field" : "border-rule-2")}>
             <span aria-hidden="true" className={cn("absolute top-2 -left-[4.5px] size-2 rounded-full", DOT[e.kind] ?? "bg-muted", e.pending && "animate-pulse")} />
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-              <span className="font-medium text-ink-2">{WHO[e.who]}</span>
-              <span className="num font-outlier">{clock(e.at_s)}</span>
+              <span className="font-medium text-ink-2">{names[e.who]}</span>
+              {e.at_s !== undefined && <span className="num font-outlier">{clock(e.at_s)}</span>}
               {e.basis && <Badge>{BASIS[e.basis]}</Badge>}
             </p>
             <p className={cn("mt-0.5 max-w-[65ch] break-words", e.pending || e.kind === "quiet" ? "text-ink-2" : "text-ink")}>
