@@ -1,13 +1,15 @@
 """The online guardian on your own computer, with a stand-in for Render. No account is needed.
 
-    backend/.venv/bin/python scripts/local_online.py            # then: cd frontend && npm run dev, and open /release
+    backend/.venv/bin/python scripts/local_online.py            # then: cd frontend && npm run dev
     backend/.venv/bin/python scripts/local_online.py --asleep   # both places sleep first, like on Render
     curl -X POST http://127.0.0.1:8101/restart                  # restart only the guardian, as Render does sometimes
 
-It offers the few Render calls that the guardian uses, and runs the real bookshop as processes. The key for starting a
-release is GUARDIAN_KEY from your .env file. If the Cloudflare values are there too, the real AI answers. A restart
-makes the guardian forget its releases, unless it has a database: put DATABASE_URL=postgresql://... before the command.
-(One in your .env file is not used, because it belongs to the guardian that is online.)"""
+It offers the few Render calls that the guardian uses, and runs the real bookshop as processes. If the two Cloudflare
+values are in your .env file, the real AI answers. GUARDIAN_KEY there is the owner's key, which lifts the limits for
+visitors (python3 trials/keys.py makes one). A restart makes the guardian forget its releases, unless it has a
+database: put DATABASE_URL=postgresql://... before the command. (One in your .env file is not used, because it belongs
+to the guardian that is online.) Here a visitor may call itself what it likes, for example with
+curl -H "CF-Connecting-IP: 203.0.113.7"."""
 
 from __future__ import annotations
 
@@ -162,16 +164,13 @@ def front(name: str) -> FastAPI:
 
 async def main() -> None:
     keys = load_keys()
-    key = os.getenv("GUARDIAN_KEY") or keys.get("GUARDIAN_KEY")
-    if not key:
-        sys.exit("There is no key yet. Make one with: python3 trials/keys.py")
     os.environ.update(
-        GUARDIAN_KEY=key,
+        GUARDIAN_KEY=os.getenv("GUARDIAN_KEY") or keys.get("GUARDIAN_KEY") or secrets.token_hex(16),  # one that nobody knows
         CLOUDFLARE_ACCOUNT_ID=keys.get("CLOUDFLARE_ACCOUNT_ID", ""),
         CLOUDFLARE_API_TOKEN=keys.get("CLOUDFLARE_API_TOKEN", ""),
         RENDER_API=f"http://127.0.0.1:{RENDER}",
         RENDER_API_KEY="none",
-        GUARDIAN_PAGE=os.getenv("GUARDIAN_PAGE", "http://localhost:5173/release"),
+        GUARDIAN_PAGE=os.getenv("GUARDIAN_PAGE", "http://localhost:5173/"),
     )
     apps = [(api, RENDER), *((front(n), port) for n, port in PORTS.items())]
     servers = [uvicorn.Server(uvicorn.Config(a, port=port, log_level="warning")) for a, port in apps]
@@ -180,7 +179,7 @@ async def main() -> None:
             deploys[name] = "update_in_progress"
             await start(name, shop.first, name, 0)
         start_guardian()
-        print(f"Guardian on http://127.0.0.1:{FIRST}. The page: cd frontend && npm run dev, then open /release")
+        print(f"Guardian on http://127.0.0.1:{FIRST}. The page: cd frontend && npm run dev")
         await asyncio.gather(*(s.serve() for s in servers))
     finally:
         for proc in (guardian, *(proc for proc, _ in current.values())):

@@ -158,21 +158,27 @@ def test_without_the_ai_the_rules_still_explain():
 
 def test_a_question_during_the_watch_is_answered_from_the_record_without_the_ai():
     r, model = record(BROKEN, phase="watching"), FakeModel()
-    asyncio.run(Helper(model, STEPS).answer(r, "How is it going?"))
-    assert model.shown == [] and [e.who for e in r.thread] == ["you", "guardian"]
+    said = asyncio.run(Helper(model, STEPS).answer(r, "How is it going?"))
+    assert model.shown == [] and said.who == "guardian" and "Visitors are on 1.0" in said.text
 
 
 def test_a_question_while_a_person_is_asked_says_so():
     r = record(phase="deciding", version="1.1")
     r.question = Question(1, 99)
-    asyncio.run(Helper(FakeModel(), STEPS).answer(r, "How is it going?"))
-    assert "I wait for your answer whether to keep it" in r.thread[-1].text
+    said = asyncio.run(Helper(FakeModel(), STEPS).answer(r, "How is it going?"))
+    assert "I wait for an answer whether to keep it" in said.text
 
 
-def test_a_question_afterwards_goes_to_the_ai():
-    r = record(BROKEN)
-    asyncio.run(Helper(FakeModel(text="Because 3 of 10 books have none."), STEPS).answer(r, "Why only some?"))
-    assert [e.who for e in r.thread] == ["you", "helper"] and r.thread[-1].facts == ["c1", "l1"]
+def test_a_question_afterwards_goes_to_the_ai_and_leaves_nothing_in_the_record():
+    r, model = record(BROKEN), FakeModel(text="Because 3 of 10 books have none.")
+    said = asyncio.run(Helper(model, STEPS).answer(r, "Why only some?"))
+    assert (said.who, said.text, said.facts) == ("helper", "Because 3 of 10 books have none.", ["c1", "l1"])
+    assert model.shown == ["Why only some?"] and r.thread == []
+
+
+def test_a_question_without_the_ai_gets_the_reason():
+    said = asyncio.run(Helper(None, STEPS).answer(record(BROKEN), "Why only some?"))
+    assert (said.who, said.kind) == ("helper", "quiet") and "The AI is not connected" in said.text
 
 
 # -- the AI itself -----------------------------------------------------------------------------------------------------

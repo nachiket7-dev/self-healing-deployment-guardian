@@ -3,9 +3,9 @@
     backend/.venv/bin/python scripts/record_release.py http://127.0.0.1:8100 1.2 "Why did only some books fail?"
     backend/.venv/bin/python scripts/record_release.py http://127.0.0.1:8100 1.1 --keep
 
-The page plays these files back when it runs without a guardian (`npm run dev:mock`). With --keep or --back the guardian
-gets that answer when it asks whether to keep the version. A question after the version is asked once the release has
-ended. Nothing in a recording is written by hand."""
+The page plays these files to everyone who arrives, and answers with them when it runs without a guardian (`npm run
+dev:mock`). With --keep or --back the guardian gets that answer when it asks whether to keep the version. A question
+after the version is asked once the release has ended. Nothing in a recording is written by hand."""
 
 from __future__ import annotations
 
@@ -63,18 +63,16 @@ def main(base: str, version: str, *more: str) -> None:
         web.post("/api/releases", json={"version": version}).raise_for_status()
         last = follow(lambda r: r["phase"] == "ended")
         answers = []
-        for question in questions:
-            asked = len(last["thread"])
-            web.post(f"/api/releases/{last['id']}/questions", json={"text": question}).raise_for_status()
-            last = follow(lambda r, n=asked: len(r["thread"]) == n + 2 and not r["thread"][-1]["pending"])
-            answers.append(last["thread"][-2:])
+        for question in questions:  # the answer comes back to the one who asked, and to nobody else
+            reply = web.post(f"/api/releases/{last['id']}/questions", json={"text": question}, timeout=60)
+            asked = {"who": "you", "text": question, "kind": "question", "facts": []}
+            answers.append([asked, reply.raise_for_status().json()])
         after = look()
-    ended = next(i for i, f in enumerate(frames) if f["phase"] == "ended")
     kept = ("version", "title", "from_version", "started_at", "check_s", "windows", "facts")
     release = {k: last[k] for k in kept}
     OUT.mkdir(exist_ok=True)
     path = OUT / f"{last['from_version']}-{version}.json"
-    saved = {"room": before, "after": after, "release": release, "frames": frames[: ended + 1], "answers": answers}
+    saved = {"room": before, "after": after, "release": release, "frames": frames, "answers": answers}
     path.write_text(json.dumps(saved, ensure_ascii=False, indent=1) + "\n")
     print(f"{last['outcome']}, {len(last['windows'])} checks, {len(frames)} frames, saved {path.relative_to(ROOT)}")
 

@@ -30,6 +30,7 @@ STEPS = ReleaseConfig(
     deploy_timeout_s=2,
     log_timeout_s=0.3,
     helper_timeout_s=0.5,
+    room_s=0.02,
 )
 # What 1.3 prints on Render, shortened. test_online_crash.py checks that the real one says the same.
 CRASH = """Traceback (most recent call last):

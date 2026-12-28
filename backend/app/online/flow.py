@@ -11,7 +11,7 @@ import time
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from statistics import median
 
 import httpx
@@ -31,7 +31,7 @@ from ..domain.routes import Routes, Sample, Samples, route_baselines
 from ..domain.state_machine import State
 from .catalog import App, Call
 from .crash import last_words
-from .places import Places
+from .places import Closed, Places
 from .record import Answer, Check, Early, Entry, Question, Record, clean
 from .slots import FINISHED, HostError, Slots
 from .store import Memory, Saved, Store, StoreError
@@ -106,6 +106,19 @@ class Releases:
     def trouble(self) -> str | None:
         """With the database, in words for the page."""
         return self._unsaved or self._unread
+
+    @property
+    def left(self) -> int:
+        """How many releases may still begin today. The owner's count too, because they use the same free hours."""
+        since = datetime.now(UTC) - timedelta(days=1)
+        return max(0, self.steps.releases_a_day - sum(r.started > since for r in self.all))
+
+    @property
+    def next_at(self) -> datetime | None:
+        """When there is room again, if today's releases are used up."""
+        if self.left:
+            return None
+        return self.all[self.steps.releases_a_day - 1].started + timedelta(days=1)
 
     def plan(self, version: str) -> list[str]:
         """What will happen, before anyone agrees to it. The numbers are the ones the rules use."""
@@ -403,7 +416,7 @@ class Releases:
         async def visitor() -> str | None:
             try:
                 return (await self.places.visit("GET", "/")).headers.get("x-version")
-            except (httpx.HTTPError, TimeoutError):
+            except (httpx.HTTPError, TimeoutError, Closed):
                 return None
 
         asked = [later(k, call, role) for k, call in enumerate(calls) for role in roles]

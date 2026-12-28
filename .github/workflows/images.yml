@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [apps/**, backend/app/domain/**, backend/app/online/**, backend/app/api/security.py, backend/Dockerfile.online, .github/workflows/images.yml]
+    paths: [apps/**, backend/app/domain/**, backend/app/online/**, backend/app/api/security.py, backend/Dockerfile.online*, .github/workflows/images.yml]
 
 permissions:
   contents: read
@@ -45,7 +45,10 @@ jobs:
           docker logs 1.3 2>&1 | grep "ImportError: cannot import name 'DISCOUNT_CODE'"
           docker exec guardian python -c "import asyncpg, certifi"
           curl -fsS localhost:8000/api/room | grep '"release":null'
-          test "$(code -X POST -H 'content-type: application/json' -d '{"version":"1.1"}' localhost:8000/api/releases)" = 401
+          start() { code -X POST -H 'content-type: application/json' -d '{"version":"1.1"}' "$@" localhost:8000/api/releases; }
+          test "$(start -H 'X-Guardian-Key: wrong') $(start -H 'Origin: https://evil.test')" = "401 403"
+          curl -s -H 'accept: text/html' localhost:8000/shop/ | grep "waking up"
+          test "$(docker exec guardian ls /srv/apps/bookshop)" = "$(printf 'Dockerfile\napp.json\nbase\nreleases')"  # not truth.json
       - name: Keep them
         run: |
           for release in 1.0 1.1 1.2 1.3 1.4; do docker push "$REGISTRY/guardian-trial-slot:bookshop-$release"; done

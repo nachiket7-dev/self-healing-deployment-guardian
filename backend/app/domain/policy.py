@@ -78,10 +78,20 @@ class ReleaseConfig:
     live_answers: int = 3  # answers in a row from the new version before it counts as up
     log_timeout_s: float = 20.0  # Render needs about 3 s to show what a version printed before it stopped
     helper_timeout_s: float = 30.0  # after this the rules' explanation stands on its own
-    questions: int = 20  # for each release, because the free AI has a daily limit
     question_length: int = 300
+    request_bytes: int = 4000  # a question of that length fits, whatever letters it is written in
+    room_s: float = 1.0  # the page is worked out again after this, once for everybody who watches
     history: int = 20  # past releases on the page; the database keeps the older ones too
     load_tries: int = 3  # to read them after a start; then the guardian goes on without them, and says so
+
+    # What a visitor may do without the key. The free services have limits too: docs/VISION_PLAN.md says how these fit.
+    releases_each: int = 5  # by one visitor in a day
+    releases_a_day: int = (
+        20  # by everybody together. Counted from the past releases, so not more than `history`
+    )
+    questions_each: int = 20
+    questions_a_day: int = 200
+    pages_a_minute: int = 60  # of the app, for one visitor
 
 
 # The rules a person may try other values for on the tuning page, and the range that makes sense for each.

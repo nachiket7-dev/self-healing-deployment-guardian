@@ -5,6 +5,7 @@ Facts are worked out from this record when they are asked for. Nothing here deci
 from __future__ import annotations
 
 import re
+import secrets
 import time
 from collections import Counter
 from collections.abc import Iterable
@@ -70,6 +71,16 @@ class Entry:
 
 
 @dataclass(frozen=True)
+class Reply:
+    """An answer for the one who asked. What a stranger types is not shown to others and not saved."""
+
+    who: Literal["guardian", "helper"]
+    text: str
+    kind: str = "answer"
+    facts: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
 class Early:
     """Something that went wrong before any visitor was sent to the new version."""
 
@@ -115,6 +126,8 @@ class Record:
     question: Question | None = None
     slot: str | None = None  # where the new version runs, if someone kept it
     past: dict | None = None  # what was saved, for a release from before the last restart
+    # Whoever started it gets this, and may answer for it. It is not shown to others and not saved.
+    ticket: str = field(default_factory=lambda: secrets.token_urlsafe(16), repr=False)
     _t0: float = field(default_factory=time.monotonic)
     _said: int = 0
 

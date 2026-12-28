@@ -1,7 +1,7 @@
 """The guardian that is on the internet: one app, two places on Render, and the release room's calls.
 
-Anyone may look. Starting a release, keeping it and asking a question need the key until visitors get limits of their
-own (stage 3 of docs/VISION_PLAN.md). The simulator, its reset and its live runs are not part of this server.
+Anyone may look, start a release, answer for the one they started, and ask questions, all within limits (visitors.py).
+The owner's key lifts the limits. The simulator, its reset and its live runs are not part of this server.
 
     uvicorn app.online.server:from_env --factory"""
 
@@ -12,27 +12,31 @@ import os
 import secrets
 import time
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from ..api.security import refuse_other_sites
 from ..domain.policy import PolicyConfig, ReleaseConfig
+from .asleep import WAKING, closed
 from .catalog import App, load
 from .flow import Refused, Releases
 from .helper import Helper, Model
+from .packed import Packed, Shared
+from .places import Closed
 from .record import Record, clean
 from .slots import HostError, Slots
 from .store import Memory, Postgres, Store
+from .visitors import MINUTE, REAL_ADDRESS, Limit, SmallRequests, TooMany, Visitors
 
 APP = "bookshop"
 PASSED_ON = ("content-type", "cache-control", "x-version")  # of the shop's answer, to its visitor
-WAKING = "Still waking up. Try again in half a minute."
 
 
 @dataclass(frozen=True)
@@ -69,6 +73,7 @@ class StartIn(BaseModel):
 class DecisionIn(BaseModel):
     question: int  # the one that is being answered: an answer to an older one must not count
     keep: bool
+    ticket: str = Field("", max_length=64)  # from the one who started the release
 
 
 class QuestionIn(BaseModel):
@@ -106,6 +111,10 @@ def create_app(
     started = time.monotonic()
     store = store or (Postgres(settings.database, boot) if settings.database else Memory())
     releases = Releases(app, slots or slots_for(app, settings), web, cfg, steps, helper.explain, store)
+    visitors = Visitors()
+    a_release = Limit("releases", steps.releases_each)
+    a_question = Limit("questions", steps.questions_each, steps.questions_a_day)
+    a_page = Limit("pages", steps.pages_a_minute, within_s=MINUTE)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -121,7 +130,7 @@ def create_app(
         openapi_url=None,
         dependencies=[Depends(refuse_other_sites)],
     )
-    api.state.settings, api.state.releases = settings, releases
+    api.state.settings, api.state.releases, api.state.helper = settings, releases, helper
     api.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.cors_origins),
@@ -129,29 +138,43 @@ def create_app(
         allow_headers=["Content-Type", "X-Guardian-Key"],
         max_age=600,
     )
-    # An open page asks every 1.5 seconds, and a free server may send 5 GB a month. This makes it an eighth.
-    api.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=4)
+    api.add_middleware(
+        GZipMiddleware, minimum_size=1000, compresslevel=4
+    )  # what `packed.py` has not packed yet
+    api.add_middleware(SmallRequests, most=steps.request_bytes)
 
     async def awake() -> None:
         """Before the past was read it is not known which version was kept, and nobody may get a wrong one."""
         if not releases.ready:
             raise HTTPException(503, WAKING)
 
-    def locked(x_guardian_key: str = Header("")) -> None:
-        if not hmac.compare_digest(x_guardian_key.encode(), settings.key.encode()):
+    def owner(x_guardian_key: str = Header("")) -> bool:
+        """Whoever has the key has no limits. A wrong one is refused, so that nobody believes theirs was accepted."""
+        if x_guardian_key and not hmac.compare_digest(x_guardian_key.encode(), settings.key.encode()):
             raise HTTPException(401, "That is not the key of this guardian.")
+        return bool(x_guardian_key)
 
     @api.get("/")
     def home() -> RedirectResponse:
         return RedirectResponse(settings.page)
 
+    @api.get("/robots.txt")
+    def robots() -> PlainTextResponse:
+        """A search engine that follows the links of the shop would wake all three services, again and again."""
+        return PlainTextResponse("User-agent: *\nDisallow: /\n")
+
     @api.get("/health")
-    def health() -> dict:
-        return {"version": "guardian", "up_s": round(time.monotonic() - started, 1)}
+    def health(request: Request) -> dict:
+        up_s = round(time.monotonic() - started, 1)
+        return {"version": "guardian", "up_s": up_s, "knows_visitors_apart": REAL_ADDRESS in request.headers}
 
     @api.exception_handler(Refused)
     async def refused(_: Request, why: Refused) -> JSONResponse:
         return JSONResponse({"detail": str(why)}, 409)
+
+    @api.exception_handler(TooMany)
+    async def too_many(_: Request, why: TooMany) -> JSONResponse:
+        return JSONResponse({"detail": str(why)}, 429, {"Retry-After": str(why.wait_s)})
 
     def found(number: int) -> Record:
         for r in releases.all:
@@ -159,9 +182,8 @@ def create_app(
                 return r
         raise HTTPException(404, "That release is not in the guardian's memory.")
 
-    @api.get("/api/room", dependencies=[Depends(awake)])
-    def room() -> dict:
-        """Everything the release room shows: the app, its releases with their plans, the last one and the past ones."""
+    def everything() -> dict:
+        """What the release room shows: the app, its releases with their plans, the last one and the past ones."""
         return {
             "boot": boot,
             "app": {"name": app.name, "about": app.about, "serving": releases.serving},
@@ -179,6 +201,11 @@ def create_app(
             ],
             "release": releases.last.shown() if releases.last else None,
             "watch_windows": steps.watch_windows,
+            "limits": {
+                "releases": steps.releases_a_day,
+                "left": releases.left,
+                "next_at": releases.next_at.isoformat(timespec="seconds") if releases.next_at else None,
+            },
             "history": {
                 "lasting": store.lasting,
                 "trouble": releases.trouble,
@@ -197,50 +224,71 @@ def create_app(
             },
         }
 
-    @api.get("/api/releases/{number}", dependencies=[Depends(awake)])
-    def one(number: int) -> dict:
-        """A release from the past, as it was shown then."""
-        return found(number).shown()
+    shared = Shared(everything, steps.room_s)
 
-    @api.post("/api/releases", status_code=201, dependencies=[Depends(locked)])
-    async def start(body: StartIn) -> dict:
+    @api.get("/api/room", dependencies=[Depends(awake)])
+    async def room(request: Request) -> Response:
+        return shared.get().answer(request)
+
+    @api.get("/api/releases/{number}", dependencies=[Depends(awake)])
+    async def one(number: int, request: Request) -> Response:
+        """A release from the past, as it was shown then."""
+        return Packed(found(number).shown()).answer(request)
+
+    @api.post("/api/releases", status_code=201)
+    async def start(body: StartIn, request: Request, is_owner: bool = Depends(owner)) -> dict:
         if body.version not in app.releases:
             raise HTTPException(404, f"{app.name} has no release {body.version}.")
-        return releases.start(body.version).shown()
+        who = visitors.who(request)
+        if not is_owner:
+            visitors.check(a_release, who)
+            if free := releases.next_at:
+                rule = a_release.rule(steps.releases_a_day, "everybody together")
+                raise TooMany(rule, (free - datetime.now(UTC)).total_seconds())
+        r = releases.start(body.version)
+        if not is_owner:
+            visitors.count(a_release, who)
+        shared.forget()
+        return r.shown() | {"ticket": r.ticket}
 
-    @api.post("/api/releases/{number}/decision", dependencies=[Depends(locked)])
-    async def decision(number: int, body: DecisionIn) -> dict:
-        """Keep the new version, or go back to the old one."""
-        return releases.decide(number, body.question, body.keep).shown()
-
-    @api.post("/api/releases/{number}/questions", status_code=202, dependencies=[Depends(locked)])
-    async def question(number: int, body: QuestionIn) -> dict:
+    @api.post("/api/releases/{number}/decision")
+    async def decision(number: int, body: DecisionIn, is_owner: bool = Depends(owner)) -> dict:
+        """Keep the new version, or go back to the old one. That is for the one who started the release."""
         r = found(number)
-        if r is not releases.last:
-            raise HTTPException(409, "I answer questions about the last release only.")
-        if sum(e.kind == "question" for e in r.thread) >= steps.questions:
-            raise HTTPException(429, f"That was question {steps.questions}, the most for one release.")
-        if any(e.who == "helper" and e.pending for e in r.thread):
-            raise HTTPException(409, "The helper is still busy with the last answer.")
+        if r.question and not is_owner and not hmac.compare_digest(body.ticket.encode(), r.ticket.encode()):
+            raise HTTPException(403, "Only the one who started this release can answer that.")
+        releases.decide(number, body.question, body.keep)
+        shared.forget()
+        return r.shown()
+
+    @api.post("/api/releases/{number}/questions")
+    async def question(
+        number: int, body: QuestionIn, request: Request, is_owner: bool = Depends(owner)
+    ) -> dict:
+        """Answers the one who asks, and nobody else. The question is not kept."""
+        r = found(number)
         if not (text := clean(body.text, steps.question_length)):
             raise HTTPException(422, "There is no question in that.")
+        if not is_owner:
+            visitors.check(a_question, who := visitors.who(request))
+            visitors.count(a_question, who)
+        return asdict(await helper.answer(r, text))
 
-        async def answer() -> None:
-            await helper.answer(r, text)
-            releases.save(r)
-
-        releases.spawn(answer())
-        return {"asked": True}
-
-    @api.api_route("/shop/{path:path}", methods=["GET", "POST"], dependencies=[Depends(awake)])
+    @api.api_route("/shop/{path:path}", methods=["GET", "POST"])
     async def shop(path: str, request: Request) -> Response:
         """The app as a visitor sees it, from whichever version is serving. Nothing private is passed on to it."""
+        if not releases.ready:
+            return closed(request)
+        visitors.check(a_page, who := visitors.who(request))
+        visitors.count(a_page, who)
         try:
             res = await releases.places.visit(request.method, f"/{path}")
+        except Closed as err:
+            return closed(request, str(err))
         except (httpx.HTTPError, TimeoutError, HostError):
-            raise HTTPException(503, WAKING) from None
+            return closed(request)
         if res.status_code == 502:  # Render itself says that while a place is asleep
-            raise HTTPException(503, WAKING)
+            return closed(request)
         return Response(
             res.content, res.status_code, {k: res.headers[k] for k in PASSED_ON if k in res.headers}
         )

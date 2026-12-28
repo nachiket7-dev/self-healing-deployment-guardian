@@ -16,6 +16,10 @@ from .slots import SLOTS, Slots
 now = time.monotonic
 
 
+class Closed(Exception):
+    """Nobody can visit now, and waiting does not change that. The text says why."""
+
+
 class Places:
     def __init__(self, slots: Slots, web: httpx.AsyncClient, serving: str, answer_within_s: float):
         self.slots, self.web, self.answer_within_s = slots, web, answer_within_s
@@ -49,10 +53,7 @@ class Places:
         if (other := await self.version_in(free)) is None:
             return httpx.Response(502)  # what Render says too while a place is asleep
         if other != self.serving:
-            why = (
-                f"Closed for the moment: {self.serving} is not running. The next release puts it back first."
-            )
-            return httpx.Response(503, json={"detail": why})
+            raise Closed(f"{self.serving} is not running right now. The next release puts it back first.")
         if self.slot[RELEASE_VERSION] == free:  # unless another visit has just done it
             self.trade()
         return await self._pass_on(method, path)

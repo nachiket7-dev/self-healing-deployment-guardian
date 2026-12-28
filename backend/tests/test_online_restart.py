@@ -12,6 +12,7 @@ import pytest
 
 from app.online.flow import Refused, Releases
 from app.online.helper import Helper
+from app.online.places import Closed
 from app.online.record import Record
 from app.online.store import Postgres, Saved, StoreError
 from tests.online import FAST, SHOP, STEPS, FakeModel, FakeSlots, Shelf, follow, guardian, keep, said, usual
@@ -64,8 +65,8 @@ def test_a_restart_changes_nothing_about_what_was_kept_and_what_was_recorded():
         assert after.serving == "1.1" and [r.outcome for r in after.all] == ["taken_back", "kept"]
         assert (await after.places.visit("GET", "/")).headers["x-version"] == "1.1"
         assert after.last.shown() == broken.shown()
-        await Helper(FakeModel(), STEPS).answer(after.last, "Why did only some books fail?")
-        assert after.last.thread[-1].text == "Some books have no subtitle."  # it can still be asked about
+        said = await Helper(FakeModel(), STEPS).answer(after.last, "Why did only some books fail?")
+        assert said.text == "Some books have no subtitle."  # it can still be asked about
         third = await follow(after, after.start("1.0"), keep)
         assert third.outcome == "kept" and after.serving == "1.0"
         await after.close()
@@ -181,8 +182,8 @@ def test_nobody_gets_a_version_that_the_guardian_does_not_vouch_for():
     async def go():
         slots = FakeSlots(a="1.2", b="1.1")
         releases = await guardian(slots)
-        res = await releases.places.visit("GET", "/books/3")
-        assert res.status_code == 503 and "1.0 is not running" in res.text
+        with pytest.raises(Closed, match="1.0 is not running"):
+            await releases.places.visit("GET", "/books/3")
         r = await follow(releases, releases.start("1.1"), keep)  # which puts 1.0 back first
         assert r.outcome == "kept" and slots.deployed[0] == ("a", "1.0")
         assert (await releases.places.visit("GET", "/books/3")).headers["x-version"] == "1.1"

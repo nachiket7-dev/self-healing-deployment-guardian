@@ -8,4 +8,4 @@ COPY backend/app/api/__init__.py backend/app/api/security.py app/api/
 COPY backend/app/domain app/domain
 COPY backend/app/online app/online
 COPY apps /srv/apps
-CMD ["sh", "-c", "exec uvicorn app.online.server:from_env --factory --host 0.0.0.0 --port ${PORT:-10000} --no-access-log"]
+CMD ["sh", "-c", "exec uvicorn app.online.server:from_env --factory --host 0.0.0.0 --port ${PORT:-10000} --no-access-log --timeout-graceful-shutdown 5"]

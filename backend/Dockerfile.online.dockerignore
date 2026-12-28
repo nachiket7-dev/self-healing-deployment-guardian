@@ -1,0 +1,3 @@
+# The answer sheet of the sample app stays out of the image: neither the guardian nor the AI may know it.
+apps/*/truth.json
+**/__pycache__

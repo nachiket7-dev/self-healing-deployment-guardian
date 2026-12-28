@@ -1,0 +1,19 @@
+{
+  "1.0": { "ends": "good", "file": null, "text": "Nothing is wrong with it. It is the first version of the shop." },
+  "1.1": { "ends": "good", "file": null, "text": "Nothing was wrong with it. Taking it back would have been a mistake." },
+  "1.2": {
+    "ends": "taken_back",
+    "file": "book_page.py",
+    "text": "Four of the twelve books have no subtitle. The new book page expects one for every book, so the pages of these four break and the other eight work."
+  },
+  "1.3": {
+    "ends": "never_served",
+    "file": "checkout.py",
+    "text": "The new checkout.py asks books.py for a discount code, and nobody put one there. Python stops at that line, before the shop can answer anybody."
+  },
+  "1.4": {
+    "ends": "taken_back",
+    "file": "book_page.py",
+    "text": "One book has no stars from readers yet. Its page divides by their number, which is zero, and breaks. The other eleven pages work, so all requests together look almost normal."
+  }
+}

@@ -1,4 +1,4 @@
-"""Explains a release and answers questions about it. It can read the record and add words to the room, nothing else.
+"""Explains a release and answers questions about it. It can read the record and write words, nothing else.
 
 The fixed rules speak first and decide whether the release is to blame. The AI then explains, and code checks each of
 its sentences before anyone sees it. This package may not import anything that deploys or switches; a test checks that."""
@@ -6,7 +6,7 @@ its sentences before anyone sees it. This package may not import anything that d
 from __future__ import annotations
 
 from ...domain.policy import ReleaseConfig
-from ..record import Record
+from ..record import Record, Reply
 from .claims import check
 from .model import Model, NoAnswer
 from .rules import Finding, find
@@ -31,19 +31,16 @@ class Helper:
             text = f"{err}, so there is no explanation from me. What the rules found still stands."
             r.finish(note, text, kind="quiet")
 
-    async def answer(self, r: Record, question: str) -> None:
-        """A question from the person. While the release is going it is answered from the record, by code."""
-        r.say("you", question, kind="question")
+    async def answer(self, r: Record, question: str) -> Reply:
+        """For the one who asked. While the release is going, code answers from the record."""
         if r.phase not in ("ended", "explaining"):
-            r.say("guardian", so_far(r), kind="answer")
-            return
-        note = r.say("helper", "Looking in the record.", pending=True, kind="answer")
+            return Reply("guardian", so_far(r))
         try:
             said = check(await self._model().answer(r, question, self.steps.helper_timeout_s), r)
-            r.finish(note, said.text, facts=said.facts)
+            return Reply("helper", said.text, facts=said.facts)
         except NoAnswer as err:
             text = f"{err}, so I cannot answer this. Everything recorded is on this page."
-            r.finish(note, text, kind="quiet")
+            return Reply("helper", text, kind="quiet")
 
     def _model(self) -> Model:
         if self.model is None:
@@ -58,7 +55,7 @@ def so_far(r: Record) -> str:
     if judged:
         done = f"So far {r.version} had {len(judged)} checks, {bad} of them bad."
     if r.question:
-        done += " It is good so far, and I wait for your answer whether to keep it."
+        done += " It is good so far, and I wait for an answer whether to keep it."
     return f"{done} Visitors are on {r.name(r.serving)}. Ask me why once the release is over."
 
 

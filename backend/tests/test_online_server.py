@@ -9,19 +9,25 @@ import shutil
 import subprocess
 import sys
 import time
-from datetime import UTC, datetime
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
 import pytest
+from fastapi import Request
 from fastapi.testclient import TestClient
 
 from app.domain.policy import ReleaseConfig
+from app.online.asleep import LOOKS
 from app.online.catalog import APPS, App, load
+from app.online.helper import find
+from app.online.helper.model import story
 from app.online.server import OnlineSettings, asker, create_app, slots_for
 from app.online.slots import IMAGE, HostError, Slots
 from app.online.store import Memory
-from tests.online import FAST, SHOP, STEPS, FakeModel, FakeSlots
+from app.online.visitors import Visitors, how_long
+from tests.online import CRASH, FAST, SHOP, STEPS, FakeModel, FakeSlots, Shelf, run, usual
 
 KEY = {"X-Guardian-Key": "test-key"}
 SETTINGS = OnlineSettings(
@@ -44,10 +50,31 @@ def server():
         yield client
 
 
+def start(client, version="1.3", **headers):
+    return client.post("/api/releases", json={"version": version}, headers=headers)
+
+
 def begin(client, version) -> int:
-    started = client.post("/api/releases", json={"version": version}, headers=KEY)
+    started = start(client, version)
     assert started.status_code == 201
     return started.json()["id"]
+
+
+def visitor(number) -> dict:
+    """Somebody else, as Cloudflare names them. These addresses are kept free for examples."""
+    return {"CF-Connecting-IP": f"203.0.113.{number}"}
+
+
+def opened(store=None, **limits) -> TestClient:
+    """A guardian with other limits. Use it with `with`."""
+    slots = FakeSlots(never=("1.3",))
+    parts = {"slots": slots, "web": slots.web(), "model": FakeModel(), "store": store or Memory()}
+    app = create_app(SETTINGS, **parts, cfg=FAST, steps=replace(STEPS, log_timeout_s=0, **limits))
+    return TestClient(app, base_url="https://guardian.test")
+
+
+def over(client) -> dict:
+    return wait_for(client, lambda r: r["phase"] == "ended")
 
 
 def wait_for(client, done, seconds=15):
@@ -69,35 +96,37 @@ def test_the_whole_story_over_the_api(server):
         "1.4",
     ]
     begin(server, "1.2")
-    assert server.post("/api/releases", json={"version": "1.1"}, headers=KEY).status_code == 409
-    ended = wait_for(server, lambda r: r["phase"] == "ended")
+    assert start(server, "1.1").status_code == start(server, "1.1", **KEY).status_code == 409  # one at a time
+    ended = over(server)
     assert (ended["outcome"], ended["serving"]) == ("taken_back", "1.0")
     for entry in ended["thread"]:
         assert set(entry["facts"]) <= ended["facts"].keys()
     states = [w["state"] for w in ended["windows"]]
     assert states == ["healthy"] * 4 + ["suspect"] * 2 + ["rollback"] + ["verifying"] * 2 + ["resolved"]
-    asked = server.post(
-        f"/api/releases/{ended['id']}/questions", json={"text": "Why  only\nsome?"}, headers=KEY
-    )
-    assert asked.status_code == 202
-    last = wait_for(server, lambda r: r["thread"][-1]["kind"] == "answer" and not r["thread"][-1]["pending"])
-    assert [e["text"] for e in last["thread"][-2:]] == ["Why only some?", "Some books have no subtitle."]
+    said = server.post(f"/api/releases/{ended['id']}/questions", json={"text": "Why  only\nsome?"}).json()
+    assert (said["who"], said["text"]) == ("helper", "Some books have no subtitle.")
+    assert set(said["facts"]) <= ended["facts"].keys()
 
 
-def test_keeping_a_version_over_the_api(server):
-    number = begin(server, "1.1")
+def test_only_the_one_who_started_a_release_may_answer_for_it(server):
+    started = start(server, "1.1").json()
+    number, ticket = started["id"], started["ticket"]
     asked = wait_for(server, lambda r: r["question"])
 
-    def decide(keep, question):
-        body = {"question": question, "keep": keep}
-        return server.post(f"/api/releases/{number}/decision", json=body, headers=KEY)
+    def decide(keep, question, ticket="", **headers):
+        body = {"question": question, "keep": keep, "ticket": ticket}
+        return server.post(f"/api/releases/{number}/decision", json=body, headers=headers)
 
+    question = asked["question"]["id"]
     assert asked["phase"] == "deciding" and 0 < asked["question"]["left_s"] <= STEPS.decide_windows * 0.2
-    wrong = decide(True, asked["question"]["id"] + 1)
+    for other in ("", "x", ticket[:-1]):
+        res = decide(False, question, other)
+        assert res.status_code == 403 and "the one who started" in res.json()["detail"]
+    wrong = decide(True, question + 1, ticket)
     assert wrong.status_code == 409 and "no longer open" in wrong.json()["detail"]
-    assert decide(True, asked["question"]["id"]).json()["question"]["answered"]
-    assert decide(False, asked["question"]["id"]).status_code == 409
-    ended = wait_for(server, lambda r: r["phase"] == "ended")
+    assert decide(True, question, ticket).json()["question"]["answered"]
+    assert decide(False, question, ticket).status_code == 409
+    ended = over(server)
     assert (ended["outcome"], ended["serving"], ended["question"]) == ("kept", "1.1", None)
 
     room = server.get("/api/room").json()
@@ -108,9 +137,17 @@ def test_keeping_a_version_over_the_api(server):
     assert server.get("/shop/").headers["x-version"] == "1.1"
 
 
+def test_the_owner_may_answer_too(server):
+    number = begin(server, "1.1")
+    question = wait_for(server, lambda r: r["question"])["question"]["id"]
+    body = {"question": question, "keep": False}
+    assert server.post(f"/api/releases/{number}/decision", json=body, headers=KEY).status_code == 200
+    assert over(server)["outcome"] == "good"
+
+
 def test_past_releases_can_be_looked_at_again(server):
     number = begin(server, "1.3")
-    ended = wait_for(server, lambda r: r["phase"] == "ended")
+    ended = over(server)
     history = server.get("/api/room").json()["history"]
     assert not history["lasting"] and history["trouble"] is None
     [past] = history["releases"]
@@ -119,8 +156,8 @@ def test_past_releases_can_be_looked_at_again(server):
     assert server.get("/api/releases/1").status_code == 404
 
 
-def test_looking_is_open_and_changing_needs_the_key(server):
-    assert server.get("/api/room").status_code == 200
+def test_a_wrong_key_is_refused_although_none_is_needed(server):
+    """Or the owner would believe that it was accepted, until a limit is reached."""
     changing = [
         (method, route.path)
         for route in server.app.routes
@@ -129,11 +166,162 @@ def test_looking_is_open_and_changing_needs_the_key(server):
     ]
     assert len(changing) == 3
     for method, path in changing:
-        url = path.replace("{number}", "1")
         body = {"version": "1.1", "text": "x", "question": 1, "keep": True}
-        for headers in ({}, {"X-Guardian-Key": ""}, {"X-Guardian-Key": "test-kez"}):
-            assert server.request(method, url, json=body, headers=headers).status_code == 401
+        url, wrong = path.replace("{number}", "1"), {"X-Guardian-Key": "test-kez"}
+        assert server.request(method, url, json=body, headers=wrong).status_code == 401
     assert server.get("/api/room").json()["release"] is None
+
+
+# -- limits for visitors -----------------------------------------------------------------------------------------------
+def test_one_visitor_may_start_only_so_many_releases_a_day():
+    with opened(releases_each=2) as client:
+        assert start(client, **visitor(1)).status_code == 201
+        assert start(client, **visitor(1)).status_code == 409  # refused, so it does not count
+        over(client)
+        assert start(client, **visitor(1)).status_code == 201
+        over(client)
+        full = start(client, **visitor(1))
+        assert full.status_code == 429 and 86_000 < int(full.headers["retry-after"]) <= 86_400
+        assert full.json()["detail"] == (
+            "2 releases a day are the most for one internet connection. The next one is possible in 24 hours."
+        )
+        assert start(client, **visitor(1), **KEY).status_code == 201  # the owner has no limits
+        over(client)
+        assert start(client, **visitor(2)).status_code == 201
+
+
+def test_everybody_together_may_start_only_so_many_and_a_restart_does_not_change_that():
+    shelf = Shelf()
+    with opened(shelf, releases_a_day=2) as client:
+        assert client.get("/api/room").json()["limits"] == {"releases": 2, "left": 2, "next_at": None}
+        begin(client, "1.3")
+        over(client)
+        assert client.get("/api/room").json()["limits"]["left"] == 1
+        assert start(client, **KEY).status_code == 201  # it uses the same free hours, so it counts
+        over(client)
+    with opened(shelf, releases_a_day=2) as client:
+        limits = client.get("/api/room").json()["limits"]
+        again = datetime.fromisoformat(limits["next_at"]) - datetime.now(UTC)
+        assert limits["left"] == 0 and 86_000 < again.total_seconds() < 86_400
+        full = start(client, **visitor(9))
+        assert full.status_code == 429 and full.json()["detail"].startswith(
+            "2 releases a day are the most for every"
+        )
+        assert start(client, **KEY).status_code == 201
+
+
+def test_a_release_of_yesterday_no_longer_counts():
+    shelf, day = Shelf(), timedelta(days=1)
+    with opened(shelf, releases_a_day=1, room_s=0) as client:
+        begin(client, "1.3")
+        over(client)
+        client.app.state.releases.last.started -= day
+        assert client.get("/api/room").json()["limits"]["left"] == 1 and start(client).status_code == 201
+
+
+def test_the_count_for_everybody_fits_what_is_remembered():
+    assert ReleaseConfig().releases_a_day <= ReleaseConfig().history
+
+
+def test_questions_are_limited_and_the_helper_is_not_even_asked():
+    with opened(questions_each=2, questions_a_day=3) as client:
+        number, model = begin(client, "1.2"), client.app.state.helper.model
+        over(client)
+
+        def ask(who, text="Why?", release=number, **more):
+            url = f"/api/releases/{release}/questions"
+            return client.post(url, json={"text": text}, headers=visitor(who) | more)
+
+        assert [ask(1, t).status_code for t in ("", "x" * 301, " \u0000\n")] == [422, 422, 422]  # not counted
+        assert ask(1, release=2).status_code == 404
+        assert [ask(who).status_code for who in (1, 1, 1, 2, 2)] == [200, 200, 429, 200, 429]
+        assert "one internet connection" in ask(1).json()["detail"]
+        assert "everybody together" in ask(3).json()["detail"]
+        assert model.shown.count("Why?") == 3
+        assert ask(1, **KEY).status_code == 200
+
+
+def test_what_a_visitor_asks_is_shown_to_nobody_else_and_not_saved():
+    shelf = Shelf()
+    with opened(shelf) as client:
+        number = begin(client, "1.2")
+        url, words = f"/api/releases/{number}/questions", "Did my friend break it?"
+        assert client.post(url, json={"text": words}).json()["who"] == "guardian"  # while it is going
+        ended = over(client)
+        assert client.post(url, json={"text": words}).json()["who"] == "helper"
+        assert client.get(f"/api/releases/{number}").json() == ended
+        assert words not in client.get("/api/room").text
+    assert words not in str(shelf.rows)
+
+
+def test_the_ticket_is_given_to_the_one_who_started_and_to_nobody_else():
+    shelf = Shelf()
+    with opened(shelf) as client:
+        ticket = start(client).json()["ticket"]
+        assert len(ticket) > 20 and ticket != start(client, **KEY).json().get("ticket")
+        ended = over(client)
+        for seen in (client.get("/api/room").text, client.get(f"/api/releases/{ended['id']}").text):
+            assert ticket not in seen and "ticket" not in seen
+    assert ticket not in str(shelf.rows)
+
+
+def test_who_a_visitor_is():
+    visitors, seen = Visitors(), {}
+
+    def who(address=None, **headers):
+        head = [(k.replace("_", "-").encode(), v.encode()) for k, v in headers.items()]
+        head += [(b"cf-connecting-ip", address.encode())] if address else []
+        return visitors.who(Request({"type": "http", "headers": head, "client": ("10.0.0.1", 1)}))
+
+    seen = who("203.0.113.5")
+    assert seen == who("203.0.113.5") == who("::ffff:203.0.113.5") != who("203.0.113.6")
+    assert who("2001:db8:1:2::1") == who("2001:db8:1:2:9::9") != who("2001:db8:1:3::1")  # one home, two homes
+    assert who() == who(x_forwarded_for="1.2.3.4") == who(true_client_ip="1.2.3.4")  # those can be made up
+    assert (
+        "203" not in seen
+        and Visitors().who(Request({"type": "http", "headers": [], "client": None})) != who()
+    )
+
+
+@pytest.mark.parametrize(
+    "seconds, words",
+    [(0.5, "a moment"), (41.2, "42 seconds"), (200, "4 minutes"), (5400, "2 hours"), (86400, "24 hours")],
+)
+def test_how_long_to_wait_is_never_said_too_short(seconds, words):
+    assert how_long(seconds) == words
+
+
+def test_a_visitor_cannot_make_the_shop_look_slow_by_asking_for_page_after_page():
+    with opened(pages_a_minute=3) as client:
+        assert [client.get("/shop/", headers=visitor(1)).status_code for _ in range(4)] == [
+            200,
+            200,
+            200,
+            429,
+        ]
+        assert client.get("/shop/", headers=visitor(2)).status_code == 200
+
+
+def test_a_large_request_is_not_read(server):
+    def pieces():
+        for _ in range(50):
+            yield b"x" * 1000
+
+    for body in (b"x" * 5000, pieces()):  # with and without its size written on it
+        res = server.post("/api/releases", content=body, headers={"content-type": "application/json"})
+        assert res.status_code == 413
+    longest = {"text": "\U0001f600" * ReleaseConfig.question_length}
+    assert len(json.dumps(longest)) < ReleaseConfig.request_bytes
+    assert server.post("/api/releases/1/questions", json=longest).status_code == 404  # it was read
+
+
+def test_search_engines_are_asked_not_to_wake_it(server):
+    assert server.get("/robots.txt").text == "User-agent: *\nDisallow: /\n"
+
+
+def test_it_says_whether_it_can_tell_visitors_apart(server):
+    assert not server.get("/health").json()["knows_visitors_apart"]
+    assert server.get("/health", headers=visitor(1)).json()["knows_visitors_apart"]
 
 
 def test_other_websites_are_refused_even_with_the_key(server):
@@ -155,12 +343,32 @@ def test_the_shop_is_what_the_serving_version_answers(server):
     assert bought.status_code == 200 and "Thank you" in bought.text
 
 
-def test_a_sleeping_shop_says_so():
+BROWSER = {"Accept": "text/html,application/xhtml+xml"}
+
+
+def test_a_sleeping_shop_says_so_and_looks_again_by_itself():
     slots = FakeSlots(a=None)
     parts = {"slots": slots, "web": slots.web(), "store": Memory()}
     with TestClient(create_app(SETTINGS, **parts, cfg=FAST, steps=STEPS)) as client:
-        asleep = client.get("/shop/")  # Render itself answers 502 here, and that says nothing to a visitor
-        assert asleep.status_code == 503 and "waking up" in asleep.text
+        asleep = client.get(
+            "/shop/books/3", headers=BROWSER
+        )  # Render itself answers 502 here, and nothing else
+        assert asleep.status_code == 503 and "waking up" in asleep.text and "retry-after" in asleep.headers
+        again = re.search(r'http-equiv="refresh" content="5;url=(.*?)"', asleep.text).group(1)
+        assert again == "?looked=1"
+        assert "?looked=2" in client.get(f"/shop/books/3{again}", headers=BROWSER).text
+        for looked in (LOOKS, 999):  # a forgotten tab must not keep it awake for ever
+            late = client.get(f"/shop/?looked={looked}", headers=BROWSER).text
+            assert "stopped looking" in late and "refresh" not in late
+        assert "?looked=1" in client.get("/shop/?looked=x9999", headers=BROWSER).text
+        order = client.post("/shop/checkout", headers=BROWSER)
+        assert order.status_code == 503 and "was not sent" in order.text and "refresh" not in order.text
+        assert "waking up" in client.get("/shop/").json()["detail"]  # a program
+
+        slots.running["b"] = "1.2"  # the only one there, and nobody vouches for it
+        slots.running["a"] = "1.4"
+        shut = client.get("/shop/", headers=BROWSER)
+        assert shut.status_code == 503 and "1.0 is not running" in shut.text and "refresh" not in shut.text
 
         async def refuse(*_, **__):
             raise httpx.ConnectError("no")
@@ -187,9 +395,35 @@ def test_the_shop_and_the_room_open_once_it_is_known_which_version_was_kept():
 
 
 def test_the_room_is_sent_small_because_free_traffic_is_limited(server):
-    res = server.get("/api/room", headers={"Accept-Encoding": "gzip"})
-    assert res.headers["content-encoding"] == "gzip" and res.json()["app"]["serving"] == "1.0"
-    assert int(res.headers["content-length"]) < len(res.content) / 2
+    plain = server.get("/api/room", headers={"Accept-Encoding": "identity"})
+    small = server.get("/api/room", headers={"Accept-Encoding": "gzip"})
+    assert small.headers["content-encoding"] == "gzip" and "content-encoding" not in plain.headers
+    assert small.json() == plain.json() and small.json()["app"]["serving"] == "1.0"
+    assert int(small.headers["content-length"]) < len(plain.content) / 2
+
+
+def test_a_page_that_has_the_room_already_is_only_told_so(server):
+    first = server.get("/api/room")
+    for tag in (first.headers["etag"], f"W/{first.headers['etag']}"):
+        again = server.get("/api/room", headers={"If-None-Match": tag})
+        assert (
+            again.status_code == 304 and not again.content and again.headers["etag"] == first.headers["etag"]
+        )
+    begin(server, "1.2")
+    changed = server.get("/api/room", headers={"If-None-Match": first.headers["etag"]})
+    assert changed.status_code == 200 and changed.json()["release"]["version"] == "1.2"
+
+
+def test_the_room_is_worked_out_once_for_everybody_who_watches():
+    with opened(room_s=30) as client:
+        plans, releases = [], client.app.state.releases
+        plan = releases.plan
+        releases.plan = lambda version: plans.append(version) or plan(version)
+        for who in range(20):
+            assert client.get("/api/room", headers=visitor(who)).status_code == 200
+        assert plans == ["1.1", "1.2", "1.3", "1.4"]
+        number = begin(client, "1.3")  # and yet whoever changes something sees it at once
+        assert client.get("/api/room").json()["release"]["id"] == number and len(plans) == 8
 
 
 @pytest.mark.parametrize("path", ["//evil.test/x", "/@evil.test", "/..%2f..%2fetc", "/http://evil.test"])
@@ -211,21 +445,9 @@ def test_the_simulator_and_its_reset_are_not_here(server, path):
     assert server.get(path).status_code == 404 and server.post(path, headers=KEY).status_code in (404, 405)
 
 
-def test_questions_are_limited(server):
-    number = begin(server, "1.1")
-
-    def ask(text, release=number):
-        url = f"/api/releases/{release}/questions"
-        return server.post(url, json={"text": text}, headers=KEY).status_code
-
-    assert (ask(""), ask("x" * 301), ask(" \u0000\n")) == (422, 422, 422)
-    assert [ask("How is it going?") for _ in range(STEPS.questions + 1)] == [202] * STEPS.questions + [429]
-    assert ask("x", release=2) == 404
-
-
 def test_no_key_ever_leaves_the_server(server):
     begin(server, "1.2")
-    wait_for(server, lambda r: r["phase"] == "ended")
+    over(server)
     text = server.get("/api/room").text
     for secret in (SETTINGS.key, SETTINGS.render_key, SETTINGS.ai_token, "db-password"):
         assert secret not in text
@@ -390,6 +612,40 @@ def test_an_app_that_describes_itself_wrongly_is_refused(tmp_path, wrong, why):
     (folder / "app.json").write_text(json.dumps(about | {"releases": releases} | wrong))
     with pytest.raises(ValueError, match=why):
         App(folder)
+
+
+# -- the answer sheet --------------------------------------------------------------------------------------------------
+TRUTH = json.loads((APPS / "bookshop/truth.json").read_text())
+
+
+def test_the_answer_sheet_covers_every_release_and_names_only_files_that_it_changes():
+    assert [*TRUTH] == [*SHOP.releases]
+    for version, truth in TRUTH.items():
+        assert (truth["file"] is None) == (truth["ends"] == "good")
+        assert truth["file"] is None or truth["file"] in SHOP.releases[version]["changes"]
+
+
+@pytest.mark.parametrize("version", [v for v in TRUTH if v != "1.0"])
+def test_the_answer_sheet_is_true(version):
+    """The error comes from the file it names, in a real run of the real shop."""
+    slots = FakeSlots(never=("1.3",))
+    slots.words = CRASH if version == "1.3" else []
+    _, r = run(version, slots, steps=replace(STEPS, watch_windows=10))
+    truth, found = TRUTH[version], find(r)
+    assert r.outcome == truth["ends"]
+    changed = {f.key: f.title.split(":")[0] for f in r.facts() if f.kind == "change"}
+    assert changed.get(found.suspect) == truth["file"]
+
+
+def test_the_guardian_and_the_ai_never_get_the_answer_sheet():
+    for file in (ROOT / "backend/app").rglob("*.py"):
+        assert "truth.json" not in file.read_text(), file.name
+    _, r = usual("1.2")
+    seen = story(r) + json.dumps(r.shown())
+    for truth in TRUTH.values():
+        assert not any(sentence.strip() in seen for sentence in truth["text"].split(".") if sentence.strip())
+    ignored = (ROOT / "backend/Dockerfile.online.dockerignore").read_text().split("\n")
+    assert "apps/*/truth.json" in ignored
 
 
 def test_an_image_is_built_for_every_version():
