@@ -11,7 +11,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from ...domain.policy import p95
@@ -31,6 +31,7 @@ class Finding:
     text: str
     suspect: str | None = None  # the name of a change, such as c1
     facts: tuple[str, ...] = ()
+    blames: bool = False  # something is wrong with the release, also if it is not known which change did it
 
 
 def worse_by(old: list[Answer], new: list[Answer]) -> float:
@@ -48,6 +49,21 @@ def words(text: str) -> set[str]:
 
 
 def find(r: Record) -> Finding:
+    finding = _find(r)
+    return replace(finding, text=finding.text + _again(r)) if finding.blames else finding
+
+
+def _again(r: Record) -> str:
+    """What it tells that this release was made because another one went wrong."""
+    before = r.after or {}
+    if before.get("outcome") not in ("taken_back", "never_served"):
+        return ""
+    if before["version"] == r.version:
+        return " It went wrong the last time too."
+    return f" It went wrong without the change in {r.without['file']} too, so that change alone is not the trouble."
+
+
+def _find(r: Record) -> Finding:
     facts = r.facts()
     logs = [f for f in facts if f.kind == "log"]
     own = [f for f in logs if f.title.startswith(f"{r.version}: ")]
@@ -96,7 +112,7 @@ def _suspect(
                 if r.outcome == "never_served"
                 else "had no such errors on the same requests."
             )
-            return Finding("direct", said, named.key, (named.key, *shown))
+            return Finding("direct", said, named.key, (named.key, *shown), blames=True)
 
     score = {f.key: len(words(f.title) & words(clues)) for f in changes}
     best = max(score.values(), default=0)
@@ -107,9 +123,9 @@ def _suspect(
             f"The suspect is the change in {file}: “{text}”. It fits what went wrong ({trouble}), but nothing recorded "
             "shows it directly."
         )
-        return Finding("indirect", said, leaders[0].key, (leaders[0].key, *shown))
+        return Finding("indirect", said, leaders[0].key, (leaders[0].key, *shown), blames=True)
     said = f"Something is wrong with {r.version}: {trouble}. I cannot tell which of its changes did it."
-    return Finding("not_sure", said, facts=shown)
+    return Finding("not_sure", said, facts=shown, blames=True)
 
 
 def _named_in_errors(changes: list[Fact], own: list[Fact]) -> Fact | None:

@@ -1,4 +1,4 @@
-"""Everything a release leaves behind: each test request, each check, and what was said about them.
+"""Everything a release leaves behind: each test request, each check, what was said about them, and who decided what.
 
 Facts are worked out from this record when they are asked for. Nothing here decides anything."""
 
@@ -20,6 +20,7 @@ from ..domain.router import RELEASE_VERSION, STABLE_VERSION
 from ..domain.routes import Trouble
 from .catalog import App
 
+Person = Literal["visitor", "owner"]  # nothing else about a person is written down
 SECRET = re.compile(
     r"(?i)\b(bearer\s+\S+|(?:api[_-]?key|password|passwd|secret|token)\s*[=:]\s*\S+|[a-z0-9_-]{32,})"
 )
@@ -98,6 +99,31 @@ class Question:
     keep: bool | None = None  # the answer
 
 
+@dataclass
+class Suggestion:
+    """A next step that a person can say yes or no to, once. Fixed rules wrote it, also if the AI chose it."""
+
+    id: int  # its entry in the thread
+    who: Literal["guardian", "helper"]
+    advice: Literal["release", "stay"]  # what was suggested. The person may do the other
+    step: str  # what a yes does: "release 1.2 again without the change in book_page.py"
+    version: str  # the one version that a yes releases
+    why: str = ""  # the reason for what was suggested
+    plan: list[str] = field(default_factory=list)  # what will happen after a yes
+    answer: Literal["yes", "no", "expired"] | None = None
+    led_to: int | None = None  # the release that a yes started
+
+
+@dataclass(frozen=True)
+class Decided:
+    """One step of a release, and who decided on it. The helper is never one of these: an AI decides nothing here."""
+
+    at_s: float
+    who: Person | Literal["guardian"]
+    what: str
+    why: str = ""
+
+
 @dataclass(frozen=True)
 class Fact:
     """Something that was recorded, with a short name so that a sentence can point to it."""
@@ -124,6 +150,9 @@ class Record:
     thread: list[Entry] = field(default_factory=list)
     serving: str = STABLE_VERSION
     question: Question | None = None
+    suggestion: Suggestion | None = None
+    decided: list[Decided] = field(default_factory=list)
+    after: dict | None = None  # the release whose suggestion led to this one: its number, version and outcome
     slot: str | None = None  # where the new version runs, if someone kept it
     past: dict | None = None  # what was saved, for a release from before the last restart
     # Whoever started it gets this, and may answer for it. It is not shown to others and not saved.
@@ -140,6 +169,11 @@ class Record:
         r.phase, r.outcome, r.started, r.past = shown["phase"], shown["outcome"], started, shown
         r.thread = [Entry(**entry | {"pending": False}) for entry in shown["thread"]]
         r.serving = RELEASE_VERSION if shown["serving"] == r.version else STABLE_VERSION
+        # An older guardian saved nothing of what follows.
+        r.decided = [Decided(**d) for d in shown.get("decided", [])]
+        r.after = shown.get("after")
+        if made := shown.get("suggestion"):  # nobody can prove any more that it was made to them
+            r.suggestion = Suggestion(**made | {"answer": made["answer"] or "expired"})
         r._t0, r._said = time.monotonic() - ago, 1 + max((e.seq for e in r.thread), default=-1)
         return r
 
@@ -158,6 +192,9 @@ class Record:
         self.thread.remove(entry)
         self.thread.append(entry)
 
+    def decide(self, who: Person | Literal["guardian"], what: str, why: str = "") -> None:
+        self.decided.append(Decided(self._now(), who, what, why))
+
     def _now(self) -> float:
         return round(time.monotonic() - self._t0, 1)
 
@@ -166,7 +203,12 @@ class Record:
 
     @property
     def title(self) -> str:
-        return self.past["title"] if self.past else self.app.releases[self.version]["title"]
+        return self.past["title"] if self.past else self.app.versions[self.version]["title"]
+
+    @property
+    def without(self) -> dict | None:
+        """The release that this one is without one of its changes, and the file that was left as it was."""
+        return self.past.get("without") if self.past else self.app.versions[self.version].get("without")
 
     # -- facts -----------------------------------------------------------------------------------------------------
     def compared(self) -> list[Check]:
@@ -235,11 +277,15 @@ class Record:
             "id": self.id,
             "version": self.version,
             "title": self.title,
+            "without": self.without,
+            "after": self.after,
             "from_version": self.old,
             "serving": self.name(self.serving),
             "phase": self.phase,
             "outcome": self.outcome,
             "question": {"id": q.id, "left_s": left, "answered": q.keep is not None} if q else None,
+            "suggestion": asdict(self.suggestion) if self.suggestion else None,
+            "decided": [asdict(d) for d in self.decided],
             "started_at": self.started.isoformat(timespec="seconds"),
             "check_s": self.every_s,
             "windows": self.past["windows"] if self.past else [self._window(c) for c in self.checks],

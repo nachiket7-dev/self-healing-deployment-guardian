@@ -166,9 +166,9 @@ def test_a_wrong_key_is_refused_although_none_is_needed(server):
         for method in getattr(route, "methods", None) or ()
         if method not in ("GET", "HEAD") and route.path != "/shop/{path:path}"
     ]
-    assert len(changing) == 3
+    assert len(changing) == 4
     for method, path in changing:
-        body = {"version": "1.1", "text": "x", "question": 1, "keep": True}
+        body = {"version": "1.1", "text": "x", "question": 1, "keep": True, "suggestion": 1, "accept": True}
         url, wrong = path.replace("{number}", "1"), {"X-Guardian-Key": "test-kez"}
         assert server.request(method, url, json=body, headers=wrong).status_code == 401
     assert server.get("/api/room").json()["release"] is None
@@ -581,7 +581,7 @@ def test_a_missing_service_is_named():
 @pytest.mark.parametrize("key", [p.name for p in APPS.iterdir() if p.is_dir()])
 def test_every_app_says_truly_what_its_releases_change(key):
     app = load(key)
-    for version in app.releases:  # it refuses a description that does not match the files
+    for version in app.versions:  # it refuses a description that does not match the files
         for change in app.changes(version, app.first):
             assert change.diff
             places = sum(
@@ -609,10 +609,15 @@ def test_changes_are_told_from_the_version_that_visitors_have():
     [
         ({"limits": {"breach_windows": 99}}, "may not set"),
         ({"releases": [{"version": "1.1", "title": "x", "changes": {"app.py": "x"}}]}, "changes"),
+        (
+            {"releases": [SHOP.releases["1.1"], {**SHOP.releases["1.1"], "version": "1.1a"}]},
+            "may be called 1.1a",
+        ),
     ],
 )
 def test_an_app_that_describes_itself_wrongly_is_refused(tmp_path, wrong, why):
     folder = shutil.copytree(APPS / "bookshop", tmp_path / "shop")
+    shutil.copytree(folder / "releases/1.1", folder / "releases/1.1a")
     about = json.loads((folder / "app.json").read_text())
     releases = [about["releases"][0], *wrong.pop("releases", [])]
     (folder / "app.json").write_text(json.dumps(about | {"releases": releases} | wrong))
@@ -654,10 +659,43 @@ def test_the_guardian_and_the_ai_never_get_the_answer_sheet():
     assert "apps/*/truth.json" in ignored
 
 
+# -- the images --------------------------------------------------------------------------------------------------------
+def listed() -> list[list[str]]:
+    """What images.yml builds: the version, its release, and the file that is left out. It runs without any library."""
+    command = [sys.executable, "-S", "-m", "app.online.catalog", "bookshop"]
+    out = subprocess.run(command, cwd=ROOT / "backend", capture_output=True, text=True, check=True).stdout
+    return [line.split() for line in out.splitlines()]
+
+
 def test_an_image_is_built_for_every_version():
     workflow = (ROOT / ".github/workflows/images.yml").read_text()
-    built = re.search(r"for release in ([\d. ]+); do", workflow).group(1).split()
-    assert built == [*SHOP.releases]
+    assert "python3 -m app.online.catalog bookshop" in workflow
+    assert [version for version, *_ in listed()] == [*SHOP.versions]
+
+
+def in_the_image(version: str, release: str, without: str | None = None) -> dict[str, str]:
+    """Follows the Dockerfile's ARG and COPY lines by hand."""
+    shop, given, files = APPS / "bookshop", {"RELEASE": release, "VERSION": version}, {}
+    if without:
+        given["WITHOUT"] = without
+    for line in (shop / "Dockerfile").read_text().splitlines():
+        word, _, rest = line.partition(" ")
+        if word == "ARG" and "=" in rest:
+            given.setdefault(*rest.split("="))
+        elif word == "COPY":
+            source, target = re.sub(r"\$(\w+)", lambda name: given[name[1]], rest).split()
+            assert target == "./"
+            path = shop / source
+            files |= {f.name: f.read_text() for f in (path.iterdir() if path.is_dir() else [path])}
+        elif word == "ENV":
+            assert rest == "VERSION=$VERSION"
+    return files
+
+
+def test_each_image_holds_exactly_the_files_that_the_guardian_shows():
+    for version, release, *without in listed():
+        files = in_the_image(version, release, *without)
+        assert {n: text for n, text in files.items() if not n.endswith(".txt")} == SHOP.files(version)
 
 
 def test_a_connection_that_was_idle_is_not_used_again():

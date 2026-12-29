@@ -64,6 +64,8 @@ def test_a_restart_changes_nothing_about_what_was_kept_and_what_was_recorded():
         after = await guardian(slots, shelf)
         assert after.serving == "1.1" and [r.outcome for r in after.all] == ["taken_back", "kept"]
         assert (await after.places.visit("GET", "/")).headers["x-version"] == "1.1"
+        assert broken.suggestion.answer is None and after.last.suggestion.answer == "expired"
+        broken.suggestion.answer = "expired"  # the one thing that a restart does change
         assert after.last.shown() == broken.shown()
         said = await Helper(FakeModel(), STEPS).answer(after.last, "Why did only some books fail?")
         assert said.text == "Some books have no subtitle."  # it can still be asked about

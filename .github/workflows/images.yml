@@ -24,32 +24,43 @@ jobs:
       - run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: The bookshop, once for each release
+      - name: Which versions of the bookshop there are  # each release, and each release without one of its changes
+        run: python3 -m app.online.catalog bookshop > "$RUNNER_TEMP/versions" && cat "$RUNNER_TEMP/versions"
+        working-directory: backend
+      - name: The bookshop, once for each version
         run: |
-          for release in 1.0 1.1 1.2 1.3 1.4; do
-            docker build --label "$SOURCE" --build-arg RELEASE=$release -t "$REGISTRY/guardian-trial-slot:bookshop-$release" apps/bookshop
-          done
+          while read -r version release without; do
+            docker build --label "$SOURCE" --build-arg RELEASE=$release --build-arg VERSION=$version \
+              ${without:+--build-arg WITHOUT=$without} -t "$REGISTRY/guardian-trial-slot:bookshop-$version" apps/bookshop
+          done < "$RUNNER_TEMP/versions"
       - name: The guardian
         run: docker build --label "$SOURCE" -f backend/Dockerfile.online -t "$REGISTRY/guardian-trial:latest" .
       - name: Check that each image does what it should
         run: |
-          shop() { docker run -d --name "$1" -p "$2":10000 "$REGISTRY/guardian-trial-slot:bookshop-$1"; }
-          for n in 0 1 2 3 4; do shop "1.$n" "801$n"; done
+          while read -r version _; do
+            docker run -d --name "$version" -p 10000 "$REGISTRY/guardian-trial-slot:bookshop-$version"
+          done < "$RUNNER_TEMP/versions"
           docker run -d --name guardian -p 8000:10000 -e GUARDIAN_KEY=x -e RENDER_API_KEY=x "$REGISTRY/guardian-trial:latest"
-          sleep 6
+          at() { docker port "$1" 10000 | head -1; }
+          up() { curl -fsS --retry 30 --retry-delay 1 --retry-all-errors "$1"; }  # they all start at the same time
+          while read -r version _; do
+            case $version in 1.3|1.3b) ;; *) up "$(at "$version")/health" | grep "\"$version\"";; esac
+          done < "$RUNNER_TEMP/versions"
+          test "$(timeout 30 docker wait 1.3 1.3b | xargs)" = "1 1"  # these two can never start
           code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
-          for n in 0 1 2 4; do curl -fsS "localhost:801$n/health" | grep "\"1.$n\""; done
-          test "$(code localhost:8010/books/3) $(code localhost:8011/books/3) $(code localhost:8012/books/3)" = "200 200 500"
-          test "$(code localhost:8014/books/6) $(code localhost:8014/books/7)" = "200 500"
-          test "$(docker inspect -f '{{.State.ExitCode}}' 1.3)" = 1
+          book() { n=$1; shift; for version in "$@"; do code "$(at "$version")/books/$n"; echo; done | xargs; }
+          test "$(book 3 1.0 1.1 1.2 1.2a 1.2b 1.2c 1.3a)" = "200 200 500 200 500 500 200"
+          test "$(book 7 1.0 1.4 1.4a 1.4c) $(book 6 1.4)" = "200 500 200 500 200"
           docker logs 1.3 2>&1 | grep "ImportError: cannot import name 'DISCOUNT_CODE'"
           docker exec guardian python -c "import asyncpg, certifi"
-          curl -fsS localhost:8000/api/room | grep '"release":null'
+          up localhost:8000/api/room | grep '"release":null'
           start() { code -X POST -H 'content-type: application/json' -d '{"version":"1.1"}' "$@" localhost:8000/api/releases; }
           test "$(start -H 'X-Guardian-Key: wrong') $(start -H 'Origin: https://evil.test')" = "401 403"
           curl -s -H 'accept: text/html' localhost:8000/shop/ | grep "waking up"
           test "$(docker exec guardian ls /srv/apps/bookshop)" = "$(printf 'Dockerfile\napp.json\nbase\nreleases')"  # not truth.json
       - name: Keep them
         run: |
-          for release in 1.0 1.1 1.2 1.3 1.4; do docker push "$REGISTRY/guardian-trial-slot:bookshop-$release"; done
+          while read -r version _; do
+            docker push "$REGISTRY/guardian-trial-slot:bookshop-$version"
+          done < "$RUNNER_TEMP/versions"
           docker push "$REGISTRY/guardian-trial:latest"

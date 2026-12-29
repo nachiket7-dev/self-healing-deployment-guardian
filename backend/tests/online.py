@@ -22,7 +22,9 @@ from app.online.slots import SLOTS
 from app.online.store import Saved
 
 SHOP = load("bookshop")
-FAST = replace(PolicyConfig(), window_seconds=0.2)  # only the clock is faster; every limit stays the real one
+# Only the clock is faster; every limit stays the real one. So let one release run at a time: two are a lot of work for a
+# slow computer, and then the old version looks slow too.
+FAST = replace(PolicyConfig(), window_seconds=0.2)
 STEPS = ReleaseConfig(
     watch_windows=8,
     decide_windows=5,
@@ -119,13 +121,21 @@ class FakeModel:
     """Says what a test tells it to, and keeps what it was shown."""
 
     def __init__(self, **reply):
-        self.reply = {"suspect": "c1", "facts": ["c1", "l1"], "text": "Some books have no subtitle."} | reply
+        self.reply = {
+            "suspect": "c1",
+            "facts": ["c1", "l1"],
+            "text": "Some books have no subtitle.",
+            "next": "n1",
+            "why": "The other changes had no errors.",
+        } | reply
         self.shown: list[str] = []
+        self.given: list[list[str]] = []  # the steps that it could choose from
 
-    async def explain(self, r, finding, limit_s):
+    async def explain(self, r, finding, given, limit_s):
         from app.online.helper.model import story
 
         self.shown.append(story(r))
+        self.given.append([option.text for option in given])
         return self.reply
 
     async def answer(self, r, question, limit_s):

@@ -32,7 +32,7 @@ from ..domain.state_machine import State
 from .catalog import App, Call
 from .crash import last_words
 from .places import Closed, Places
-from .record import Answer, Check, Early, Entry, Question, Record, clean
+from .record import Answer, Check, Early, Entry, Person, Question, Record, Suggestion, clean
 from .slots import FINISHED, HostError, Slots
 from .store import Memory, Saved, Store, StoreError
 
@@ -138,21 +138,28 @@ class Releases:
             f"{_minutes(self.steps.decide_windows * cfg.window_seconds)}, visitors go back to {old}.",
         ]
 
-    def start(self, version: str) -> Record:
+    def start(self, version: str, by: Person = "visitor", after: Record | None = None) -> Record:
+        """`after` is the release whose suggestion somebody is saying yes to."""
         if not self.ready:
             raise Refused("I am still reading which releases there were. Try again in a few seconds.")
         if self.busy:
             raise Refused(f"Release {self.last.version} is still going. Wait for it to end.")
         if version == self.serving:
             raise Refused(f"Visitors already get {version}.")
-        r = Record(self.app, version, self.serving, self.cfg.window_seconds)
+        r, why = Record(self.app, version, self.serving, self.cfg.window_seconds), ""
+        if after:
+            r.after = {"id": after.id, "version": after.version, "outcome": after.outcome}
+            why = f"A yes to the suggestion after release {after.version}."
+        elif self.last:
+            self._close_suggestion(self.last)
         self.all = [r, *self.all][: self.steps.history]
         r.say("you", f"Started release {version}, {r.title[0].lower()}{r.title[1:]}.", kind="started")
+        r.decide(by, f"Release {version}", why)
         self.save(r)
         self.spawn(self._run(r))
         return r
 
-    def decide(self, number: int, question: int, keep: bool) -> Record:
+    def decide(self, number: int, question: int, keep: bool, by: Person = "visitor") -> Record:
         """The answer to "keep it, or not?". It counts once, and only while nothing has changed since the question."""
         r = self.last
         if r is None or r.id != number or r.question is None or r.question.id != question:
@@ -160,8 +167,47 @@ class Releases:
         if r.question.keep is not None:
             raise Refused("That question was already answered.")
         r.question.keep = keep
-        r.say("you", f"Keep {r.version}." if keep else f"Go back to {r.old}.", kind="decided")
+        answer = f"Keep {r.version}" if keep else f"Go back to {r.old}"
+        r.say("you", f"{answer}.", kind="decided")
+        r.decide(by, answer)
         return r
+
+    def suggested(self, number: int, suggestion: int) -> tuple[Record, Suggestion]:
+        """The suggestion with this number, if it can still be answered."""
+        r = next((r for r in self.all if r.id == number), None)
+        if r is None or r.suggestion is None or r.suggestion.id != suggestion:
+            raise Refused("There is no such suggestion.")
+        if r.suggestion.answer in ("yes", "no"):
+            raise Refused("That suggestion was already answered.")
+        if r.suggestion.answer or r is not self.last:
+            raise Refused(
+                "That suggestion does not count any more. Another release was started since, or I was restarted."
+            )
+        return r, r.suggestion
+
+    def answer(self, number: int, suggestion: int, yes: bool, by: Person = "visitor") -> Record:
+        """A yes or no to what was suggested. It counts once. A yes starts the one release that was suggested, and
+        nothing else. Returns that one, or after a no the one that it was said to."""
+        r, s = self.suggested(number, suggestion)
+        # If the start is refused, nothing was answered yet. Nothing is waited for in between, so no second yes fits in.
+        then = self.start(s.version, by, after=r) if yes else r
+        s.answer, s.led_to = ("yes", then.id) if yes else ("no", None)
+        whose = "the AI" if s.who == "helper" else "a fixed rule"
+        agreed = yes == (s.advice == "release")
+        r.say("you", f"Yes, {s.step}." if yes else f"No, stay on {r.old}.", kind="decided")
+        r.decide(
+            by,
+            f"{s.step[0].upper()}{s.step[1:]}" if yes else f"Stay on {r.old}",
+            f"As {whose} suggested." if agreed else f"Against what {whose} suggested.",
+        )
+        self.save(r)
+        return then
+
+    def _close_suggestion(self, r: Record) -> None:
+        """It was made before the release that begins now, and that one may change what it was based on."""
+        if r.suggestion and r.suggestion.answer is None:
+            r.suggestion.answer = "expired"
+            self.save(r)
 
     def spawn(self, work) -> None:
         task = asyncio.create_task(work)
@@ -192,7 +238,7 @@ class Releases:
             except (KeyError, TypeError, ValueError):  # saved by an older guardian that did it differently
                 continue
             r.slot = saved.slot
-            if r.outcome == "kept" and not kept and r.version in self.app.releases:
+            if r.outcome == "kept" and not kept and r.version in self.app.versions:
                 kept, self.places.serving = True, r.version
                 if r.slot != self.places.slot[STABLE_VERSION]:
                     self.places.trade()
@@ -243,6 +289,7 @@ class Releases:
         text = "I was restarted before I had said everything about this release."
         if r.outcome is None:
             r.outcome = "interrupted"
+            r.decide("guardian", "End the release without a result", "I was restarted in the middle of it.")
             text = (
                 f"I was restarted in the middle of this release, so it has no result. Whether {r.version} is good is "
                 f"not known. {where}"
@@ -257,9 +304,11 @@ class Releases:
             await self._prepare(r)
             if await self._deploy_new(r):
                 await self._watch(r, *await self._learn(r))
-            if self.explain and r.outcome in ("taken_back", "needs_person", "never_served"):
+            if self.explain and r.outcome in ("taken_back", "needs_person", "never_served", "good"):
                 self._enter(r, "explaining")
                 await self.explain(r)
+                if r.suggestion:
+                    r.suggestion.plan = self.plan(r.suggestion.version)
         except asyncio.CancelledError:
             self._cut_off(r)
             raise
@@ -285,6 +334,7 @@ class Releases:
             r.outcome = "stopped"
             text = f"{why} The release ends here, without a result. {_where_visitors_are(r)}"
             r.say("guardian", text, kind="bad")
+            r.decide("guardian", "End the release without a result", why)
 
     def _send_visitors(self, r: Record, role: str) -> None:
         if self.places.router.active != role:
@@ -312,6 +362,7 @@ class Releases:
             places.trade()  # it runs in the other place
             return
         note = r.say("guardian", f"{r.old} is not in its place, so I put it back first.", pending=True)
+        r.decide("guardian", f"Put {r.old} back in its place", "It was not running there.")
         took = await self._deploy(r.old, STABLE_VERSION)
         r.finish(note, f"{r.old} was not in its place, so I put it back first. That took {took:.0f} s.")
 
@@ -343,6 +394,7 @@ class Releases:
         except Stopped as err:
             r.outcome = "never_served"
             r.finish(note, f"{err} No visitor was ever sent to it.", kind="bad")
+            r.decide("guardian", f"Send nobody to {new}", str(err))
             await self._read_last_words(r, since)
             return False
         r.finish(
@@ -386,6 +438,7 @@ class Releases:
         if also := [e for e in r.early if e.role == STABLE_VERSION]:
             text += f" {r.old} had trouble too: {also[0].note}."
         r.say("guardian", text, kind="bad", facts=[f"l{i + 1}" for i in range(len(r.early))])
+        r.decide("guardian", f"Send nobody to {r.version}", "It failed its first try.")
         return False
 
     # -- measuring -------------------------------------------------------------------------------------------------
@@ -462,6 +515,7 @@ class Releases:
         self._enter(r, "watching")
         text = f"Visitors now get {r.version}. {r.old} keeps running beside it, ready to take over."
         r.say("guardian", text, kind="switch")
+        r.decide("guardian", f"Send visitors to {r.version}", "It runs, and it passed its first try.")
         first, recovering = len(r.checks), None
         while guardian.state not in (State.RESOLVED, State.UNRESOLVED):
             if r.serving == RELEASE_VERSION and self._settled(r, first, guardian.state == State.HEALTHY):
@@ -495,6 +549,9 @@ class Releases:
                         if q.keep
                         else " My question has to wait."
                     )
+                    if q.keep:
+                        why = "The first check after the yes was bad."
+                        r.decide("guardian", f"Do not keep {r.version} yet", why)
                     r.question = None
                     self._enter(r, "watching")
             elif event.kind == "cleared":
@@ -532,6 +589,7 @@ class Releases:
         many = f"{len(bad)} bad checks" + (" in a row" if len(bad) == self.cfg.breach_windows else "")
         text = f"{many}. I sent all visitors back to {r.old}. You do not need to do anything."
         r.say("guardian", text, kind="bad", facts=bad)
+        r.decide("guardian", f"Send everyone back to {r.old}", f"{many}.")
         return r.say("guardian", f"Checking that {r.old} is well.", pending=True)
 
     def _after_going_back(self, r: Record, guardian: Guardian, note: Entry) -> None:
@@ -539,12 +597,14 @@ class Releases:
         facts = [f"k{c.index}" for c in r.checks[-self.cfg.verify_windows :]]
         if guardian.state == State.RESOLVED and seen == old:
             r.outcome = "taken_back"
-            text = f"Recovered. {old} passed {self.cfg.verify_windows} good checks in a row, and a visitor gets {old} again."
-            return r.finish(note, text, kind="good", facts=facts)
+            why = f"{old} passed {self.cfg.verify_windows} good checks in a row, and a visitor gets {old} again."
+            r.decide("guardian", "Call it recovered", why)
+            return r.finish(note, f"Recovered. {why}", kind="good", facts=facts)
         r.outcome = "needs_person"
         why = f"{old} passed its checks, but a visitor got {seen or 'no answer'}."
         if guardian.state != State.RESOLVED:
             why = f"{old} is not well either, so {r.version} is probably not to blame."
+        r.decide("guardian", "Call for a person", why)
         r.finish(note, f"Unresolved, needs a person. {why}", kind="bad", facts=facts)
 
     # -- keep it, or not? --------------------------------------------------------------------------------------------
@@ -558,9 +618,9 @@ class Releases:
         elif q and q.keep and well:
             self._keep(r)
         elif done >= until:
-            self._put_back(
-                r, "because nobody answered in time" if q else "because the time to decide is over", well
-            )
+            why = "nobody answered in time" if q else "the time to decide is over"
+            r.decide("guardian", f"Go back to {r.old}", f"{why[0].upper()}{why[1:]}.")
+            self._put_back(r, f"because {why}", well)
         else:
             if well and done >= enough and q is None:
                 self._ask_person(r, until)
@@ -570,8 +630,8 @@ class Releases:
     def _ask_person(self, r: Record, until: int) -> None:
         left = _minutes((until - len(r.checks)) * self.cfg.window_seconds)
         text = (
-            f"{_how_it_did(r)}. Do you want to keep it? I go on watching. Without an answer within {left}, visitors go "
-            f"back to {r.old}."
+            f"{_how_it_did(r)}.{_what_that_tells(r)} Do you want to keep it? I go on watching. Without an answer within "
+            f"{left}, visitors go back to {r.old}."
         )
         entry = r.say("guardian", text, kind="ask", facts=[f"k{c.index}" for c in r.checks[-3:]])
         r.question = Question(entry.seq, until)
@@ -605,6 +665,17 @@ def _how_it_did(r: Record) -> str:
     if all(judged):
         return f"{r.version} was good in all {len(judged)} checks"
     return f"{r.version} was good in {sum(judged)} of {len(judged)} checks, which is within the rules"
+
+
+def _what_that_tells(r: Record) -> str:
+    """A release that somebody was advised to make is also an experiment: this time only one thing was different."""
+    before = r.after or {}
+    if before.get("outcome") not in ("taken_back", "never_served"):
+        return ""
+    if before["version"] == r.version:
+        return " It went wrong the last time, so that was probably not its fault."
+    file = r.without["file"]
+    return f" It is {before['version']} without the change in {file}, so that change was very likely the trouble."
 
 
 def _samples(check: Check, role: str) -> Samples:

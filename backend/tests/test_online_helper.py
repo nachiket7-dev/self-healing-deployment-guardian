@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import json
 from pathlib import Path
 
 import httpx
@@ -11,7 +12,7 @@ import pytest
 
 from app.domain.policy import Window
 from app.online import helper as package
-from app.online.helper import Helper, find
+from app.online.helper import Finding, Helper, find
 from app.online.helper.claims import check
 from app.online.helper.model import Model, NoAnswer, story
 from app.online.record import Answer, Check, Early, Question, Record, clean
@@ -121,10 +122,106 @@ def test_a_sentence_with_a_figure_that_was_never_recorded_is_left_out():
 
 
 @pytest.mark.parametrize(
-    "claim", ["The problem is resolved.", "This is the root cause.", "I have fixed it.", "I rolled it back."]
+    "claim",
+    [
+        "The problem is resolved.",
+        "This is the root cause.",
+        "I have fixed it.",
+        "I rolled it back.",
+        "I will now release it again.",
+        "I've already sent everyone back.",
+        "The owner has approved it.",
+    ],
 )
 def test_the_helper_may_not_claim_what_it_did_not_do(claim):
     assert claim not in checked(f"Some books have no subtitle. {claim}").text
+
+
+@pytest.mark.parametrize(
+    "made_up",
+    [
+        "The file cache_layer.py is missing.",
+        "/books/99 fails too.",
+        "It is a TimeoutError.",
+        "load_all is slow.",
+    ],
+)
+def test_a_sentence_with_a_name_that_was_never_recorded_is_left_out(made_up):
+    said = checked(
+        f"book_page.py reads a subtitle that is not there. {made_up} That gives an AttributeError."
+    )
+    assert said.text.startswith(
+        "book_page.py reads a subtitle that is not there. That gives an AttributeError."
+    )
+    assert "left out a sentence" in said.text
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        "See https://evil.test.",
+        "Look at www.evil.test today.",
+        "Write to help@evil.test.",
+        "Type your key here.",
+        "It needs the password.",
+    ],
+)
+def test_the_ai_sends_nobody_anywhere_and_asks_for_no_key(call):
+    assert call not in checked(f"Some books have no subtitle. {call}").text
+
+
+@pytest.mark.parametrize(
+    "praise", ["The release is fine.", "1.2 works correctly.", "The new version is now healthy."]
+)
+def test_a_release_that_went_wrong_is_never_called_good(praise):
+    assert praise not in checked(f"Some books have no subtitle. {praise}").text
+    good = record()
+    good.outcome = "good"
+    assert check({"facts": [], "text": praise}, good).text == praise
+
+
+@pytest.mark.parametrize("facts", [(), ("m77",), ("c1", "c2")])
+def test_an_explanation_that_points_to_nothing_that_went_wrong_is_not_shown(facts):
+    with pytest.raises(NoAnswer, match="pointed to nothing|did not point to anything"):
+        checked("Some books have no subtitle.", facts=facts)
+
+
+def test_a_guess_needs_evidence_too():
+    with pytest.raises(NoAnswer, match="pointed to nothing"):
+        checked("Perhaps the longer cache.", suspect="c3", facts=(), new={"GET /": (5, 20, "500 oops")})
+
+
+def test_an_explanation_of_another_change_than_the_suspect_is_not_shown():
+    with pytest.raises(NoAnswer, match="something else"):
+        checked("The new text in checkout.py makes some pages fail.")
+    both = "book_page.py reads a subtitle that some books lack. The text in checkout.py has nothing to do with it."
+    assert checked(both).text == both
+
+
+RECORDINGS = Path(__file__).resolve().parents[2] / "frontend/src/lib/recordings"
+
+
+def test_everything_that_the_real_ai_has_said_on_render_still_gets_through():
+    checked_so_far = 0
+    for file in RECORDINGS.glob("*.json"):
+        whole = json.loads(file.read_text())
+        shown = {
+            "id": 1,
+            "title": "",
+            **whole["release"],
+            **whole["frames"][-1],
+            "facts": whole["release"]["facts"],
+        }
+        r = Record.from_past(SHOP, shown | {"check_s": 5})
+        found = next((e for e in r.thread if e.kind == "finding"), None)
+        finding = found and Finding(found.basis, found.text, found.facts[0], tuple(found.facts), True)
+        said = [(e.text, e.facts, finding) for e in r.thread if e.who == "helper" and e.kind == "note"]
+        said += [(a["text"], a["facts"], None) for _, a in whole["answers"]]
+        for text, facts, rules in said:
+            reply = {"suspect": rules.suspect if rules else "", "facts": facts, "text": text}
+            assert check(reply, r, rules).text == text
+            checked_so_far += 1
+    assert checked_so_far >= 16
 
 
 def test_nothing_is_shown_when_no_sentence_holds():
@@ -152,8 +249,12 @@ def test_the_ai_may_guess_only_where_the_rules_are_not_sure():
 def test_without_the_ai_the_rules_still_explain():
     r = record(BROKEN)
     asyncio.run(Helper(None, STEPS).explain(r))
-    assert [e.kind for e in r.thread] == ["finding", "quiet"]
-    assert "AI is not connected" in r.thread[-1].text and not r.thread[-1].pending
+    assert [(e.who, e.kind) for e in r.thread] == [
+        ("guardian", "finding"),
+        ("helper", "quiet"),
+        ("guardian", "suggestion"),
+    ]
+    assert "AI is not connected" in r.thread[1].text and not r.thread[1].pending
 
 
 def test_a_question_during_the_watch_is_answered_from_the_record_without_the_ai():

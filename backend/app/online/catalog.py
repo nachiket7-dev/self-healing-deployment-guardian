@@ -1,15 +1,20 @@
 """The apps this guardian may release, read from the `apps/` folder of this repository.
 
 An app is a base and a few releases. A release is the base with some files replaced, so what a release changed is
-worked out from the files themselves and cannot drift from what really runs."""
+worked out from the files themselves and cannot drift from what really runs. Each release also exists without one of
+its changes, so that a broken one can be tried again without the change that broke it.
+
+    python3 -m app.online.catalog bookshop      # every version there is an image of, for images.yml"""
 
 from __future__ import annotations
 
 import difflib
 import json
+import sys
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
+from string import ascii_lowercase
 
 from ..domain.policy import PER_APP
 
@@ -42,19 +47,44 @@ class App:
         self.first: str = about["serving"]  # what visitors get until someone keeps another version
         self.limits: dict[str, float] = about.get("limits", {})
         self.requests: list[dict] = about["requests"]
-        self.releases: dict[str, dict] = {r["version"]: r for r in about["releases"]}
+        self.releases: dict[str, dict] = {r["version"]: r for r in about["releases"]}  # to choose from
         if unknown := self.limits.keys() - set(PER_APP):
             raise ValueError(f"{self.name} may not set {sorted(unknown)} for itself.")
-        self._files = {version: self._read(version) for version in self.releases}
+        base = self._read("base")
+        self._files = {version: base | self._read(f"releases/{version}") for version in self.releases}
+        self.versions = dict(self.releases)  # everything that can be deployed
         for version in self.releases:
+            self._add_without_one_change(version, base)
+        for version in self.versions:
             self._must_be_true(version)
 
-    def _read(self, version: str) -> dict[str, str]:
-        folders = (self.folder / "base", self.folder / "releases" / version)
-        return {p.name: p.read_text() for f in folders for p in sorted(f.iterdir()) if p.suffix != ".txt"}
+    def _read(self, folder: str) -> dict[str, str]:
+        return {p.name: p.read_text() for p in sorted((self.folder / folder).iterdir()) if p.suffix != ".txt"}
+
+    def _add_without_one_change(self, version: str, base: dict[str, str]) -> None:
+        """1.2a is 1.2 without the first change that app.json lists for it, 1.2b without the second. A file that the
+        release brought along cannot be left out, because its other files count on it. Nor can its only change."""
+        changes = self.releases[version]["changes"]
+        for letter, file in zip(ascii_lowercase, changes, strict=False):
+            if file not in base or len(changes) == 1:
+                continue
+            name = f"{version}{letter}"
+            if name in self.releases:
+                raise ValueError(f"No release may be called {name}: that is {version} without one change.")
+            self._files[name] = self._files[version] | {file: base[file]}
+            self.versions[name] = {
+                "title": f"{version} without the change in {file}",
+                "changes": {other: text for other, text in changes.items() if other != file},
+                "without": {"version": version, "file": file},
+            }
+
+    def without(self, version: str, file: str) -> str | None:
+        """The same version without its change in this file, if there is one."""
+        left_out = {"version": version, "file": file}
+        return next((v for v, about in self.versions.items() if about.get("without") == left_out), None)
 
     def _must_be_true(self, version: str) -> None:
-        described = self.releases[version]["changes"].keys()
+        described = self.versions[version]["changes"].keys()
         if (changed := _changed(self.files(self.first), self.files(version))) != described:
             raise ValueError(
                 f"app.json describes {sorted(described)}, but {version} changes {sorted(changed)}."
@@ -62,7 +92,7 @@ class App:
 
     def files(self, version: str) -> dict[str, str]:
         """The source of a version, put together the way its image is."""
-        if version not in self.releases:
+        if version not in self.versions:
             raise ValueError(f"{self.name} has no version {version}.")
         return self._files[version]
 
@@ -70,7 +100,7 @@ class App:
         """What changes for someone who has the version `since`. That one's own changes are not in this version, so
         they are taken back, and that can break something too."""
         old, new = self.files(since), self.files(version)
-        ours, theirs = self.releases[version]["changes"], self.releases[since]["changes"]
+        ours, theirs = self.versions[version]["changes"], self.versions[since]["changes"]
         made = []
         for name in dict.fromkeys((*ours, *theirs)):
             if old.get(name) == new.get(name):
@@ -121,3 +151,9 @@ def _diff(old: str, new: str) -> tuple[str, ...]:
 
 def load(key: str) -> App:
     return App(APPS / key)
+
+
+if __name__ == "__main__":
+    for version, about in load(sys.argv[1]).versions.items():
+        left_out = about.get("without", {"version": version, "file": ""})
+        print(version, left_out["version"], left_out["file"])

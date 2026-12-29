@@ -64,7 +64,7 @@ def test_the_suspect_is_the_file_that_the_errors_name():
     assert facts[finding.facts[0]].title.startswith("book_page.py")
     log = next(f for f in facts.values() if f.kind == "log")
     assert "AttributeError" in log.title and "/books/3, /books/6, /books/9, /books/12" in log.lines[0]
-    assert r.thread[-1].who == "helper" and r.thread[-1].basis == "reading"
+    assert r.thread[-2].who == "helper" and r.thread[-2].basis == "reading"  # the last one is its suggestion
 
 
 def test_without_an_answer_the_old_version_is_put_back():
@@ -73,7 +73,7 @@ def test_without_an_answer_the_old_version_is_put_back():
     assert releases.places.router.history == ["v1", "v2", "v1"]
     assert "1.1 was good in all 8 checks. Do you want to keep it?" in said(r, "ask")[0]
     assert len(r.checks) == FAST.baseline_windows + STEPS.watch_windows + STEPS.decide_windows
-    assert "nobody answered in time. 1.1 was good in all 13 checks" in said(r)[-1] and not said(r, "finding")
+    assert "nobody answered in time. 1.1 was good in all 13 checks" in said(r)[-2] and not said(r, "finding")
 
 
 def test_a_kept_version_is_what_visitors_get_and_what_a_later_release_goes_back_to():
@@ -112,6 +112,23 @@ def test_no_visitor_lands_between_two_versions_while_one_is_kept():
 
     run("1.1", meanwhile=visit_and_keep)
     assert {v for outcome, v, _ in got if outcome == "kept"} <= {"1.1"} and {s for *_, s in got} == {200}
+
+
+def test_a_visit_under_way_at_the_moment_of_a_switch_is_not_told_that_the_shop_is_closed():
+    async def go():
+        slots = FakeSlots(b="1.2")
+        slots.instead["b"] = answers(200, "1.2", wait_s=0.05)
+        releases = await guardian(slots)
+        places = releases.places
+        places.router.switch("v2")
+        visit = asyncio.create_task(places.visit("GET", "/"))
+        await asyncio.sleep(0.02)
+        places.router.switch("v1")
+        assert (await visit).headers["x-version"] == "1.2"  # it was sent there before the switch
+        assert (await places.visit("GET", "/")).headers["x-version"] == "1.0"
+        await releases.close()
+
+    asyncio.run(go())
 
 
 def test_a_person_can_send_visitors_back():
@@ -200,7 +217,7 @@ def test_a_version_that_never_starts_is_never_served_and_explained():
     # It mentions books.py, which changed too. What counts is the line that the error came from.
     finding = next(e for e in r.thread if e.kind == "finding")
     assert finding.basis == "direct" and "checkout.py" in finding.text and "books.py" not in finding.text
-    assert r.thread[-1].who == "helper"
+    assert r.thread[-2].who == "helper" and r.thread[-2].basis == "reading"
 
 
 def test_a_lost_answer_about_what_it_printed_does_not_end_the_search():

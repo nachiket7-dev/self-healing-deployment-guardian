@@ -44,8 +44,9 @@ class Places:
         """What a visitor gets: the answer of whichever version the router points at."""
         if not self.slots.urls:
             await self.slots.find()
-        res = await self._pass_on(method, path)
-        if self.router.active != STABLE_VERSION or res.headers.get("x-version", self.serving) == self.serving:
+        role, serving = self.router.active, self.serving  # both can change while the answer is on its way
+        res = await self._pass_on(role, method, path)
+        if role != STABLE_VERSION or res.headers.get("x-version", serving) == serving:
             return res
         # Another version runs there. That happens if a restart made the guardian forget what was kept. It may be the
         # broken one of the last release, so nobody gets it.
@@ -56,13 +57,11 @@ class Places:
             raise Closed(f"{self.serving} is not running right now. The next release puts it back first.")
         if self.slot[RELEASE_VERSION] == free:  # unless another visit has just done it
             self.trade()
-        return await self._pass_on(method, path)
+        return await self._pass_on(self.router.active, method, path)
 
-    async def _pass_on(self, method: str, path: str) -> httpx.Response:
+    async def _pass_on(self, role: str, method: str, path: str) -> httpx.Response:
         async with asyncio.timeout(self.answer_within_s):
-            return await self.web.request(
-                method, httpx.URL(self.url(self.router.active)).copy_with(path=path)
-            )
+            return await self.web.request(method, httpx.URL(self.url(role)).copy_with(path=path))
 
     async def version_in(self, slot: str, wait_s: float = 5) -> str | None:
         """Which version answers there right now. None while nothing does: a waking service answers 502."""
