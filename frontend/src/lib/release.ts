@@ -33,7 +33,7 @@ export interface Entry {
   who: "guardian" | "helper" | "you";
   text: string;
   at_s: number;
-  kind: "note" | "started" | "switch" | "warning" | "bad" | "good" | "ask" | "decided" | "finding" | "question" | "answer" | "quiet";
+  kind: "note" | "started" | "switch" | "warning" | "bad" | "good" | "ask" | "decided" | "finding" | "suggestion" | "question" | "answer" | "quiet";
   facts: string[];
   basis: "direct" | "indirect" | "not_sure" | "reading" | "guess" | null;
   pending: boolean;
@@ -47,6 +47,33 @@ export interface Fact {
   kind: "change" | "measured" | "log" | "check";
   title: string;
   lines: string[];
+}
+
+/** A next step that the person who started a release can say yes or no to, once. */
+export interface Suggestion {
+  id: number;
+  who: "guardian" | "helper";
+  /** What was suggested. The person may do the other. */
+  advice: "release" | "stay";
+  /** What a yes does: "release 1.2 again without the change in book_page.py". */
+  step: string;
+  /** The one version that a yes releases. */
+  version: string;
+  why: string;
+  /** What will happen after a yes, written by the guardian. */
+  plan: string[];
+  /** Expired: another release was started, or the guardian was restarted. */
+  answer: "yes" | "no" | "expired" | null;
+  /** The release that a yes started. */
+  led_to: number | null;
+}
+
+/** One step of a release, and who decided on it. An AI is never one of them. */
+export interface Decided {
+  at_s: number;
+  who: "guardian" | "visitor" | "owner";
+  what: string;
+  why: string;
 }
 
 export interface Release {
@@ -64,12 +91,20 @@ export interface Release {
   windows: ReleaseCheck[];
   thread: Entry[];
   facts: Record<string, Fact>;
+  // An older guardian did not send or save what follows.
+  /** The release that this one is without one of its changes. */
+  without?: { version: string; file: string } | null;
+  /** The release whose suggestion led to this one. */
+  after?: { id: number; version: string; outcome: ReleaseOutcome } | null;
+  suggestion?: Suggestion | null;
+  decided?: Decided[];
 }
 
-/** One moment of a recorded release. It names how many checks and which facts there were by then. */
-export interface Frame extends Pick<Release, "phase" | "outcome" | "serving" | "question" | "thread"> {
+/** One moment of a recorded release. It names how many checks and decisions and which facts there were by then. */
+export interface Frame extends Pick<Release, "phase" | "outcome" | "serving" | "question" | "suggestion" | "thread"> {
   at_s: number;
   windows: number;
+  decided?: number;
   facts: string[];
 }
 

@@ -9,12 +9,14 @@ import { Announcer } from "@/lib/announce";
 import { RECORDED, loadRecorded, momentOf, secondsOf, type Recording } from "@/lib/recording";
 import badFile from "@/lib/recordings/1.0-1.2.json";
 import goodFile from "@/lib/recordings/1.0-1.1.json";
+import suggestedFile from "@/lib/recordings/rehearsed/1.0-1.2.json";
+import followedFile from "@/lib/recordings/rehearsed/1.0-1.2a.json";
 import { clock, describeCheck, describeRelease, isGoing, type Release, type Room } from "@/lib/release";
 import { QUIET_LIMIT_MS, WAKE_LIMIT_MS } from "@/lib/room";
 import { compare } from "@/lib/truth";
 import { ReleasePage } from "@/pages/ReleasePage";
 
-const [bad, good] = [badFile, goodFile] as unknown as Recording[];
+const [bad, good, suggested, followed] = [badFile, goodFile, suggestedFile, followedFile] as unknown as Recording[];
 /** Every moment of a recorded release, as the page got it. */
 const moments = (recording: Recording) => recording.frames.map((f) => momentOf(recording, f.at_s, 1));
 const BAD = moments(bad);
@@ -143,6 +145,13 @@ describe("what was really wrong", () => {
   it("says so when the guardian or the rules were wrong", () => {
     expect(compare({ ...last, version: "1.1" })).toMatchObject({ guardian: { text: "Took it back.", right: false }, rules: { text: "Named book_page.py.", right: false } });
     expect(compare({ ...last, outcome: "kept", thread: [] })).toMatchObject({ guardian: { text: "Called it good.", right: false }, rules: { text: "Blamed nothing.", right: false }, helper: null });
+  });
+  it("knows that a version without the change that broke it is a good one, and without another change is not", () => {
+    const kept = moments(followed).at(-1)!;
+    expect(kept.without).toEqual({ version: "1.2", file: "book_page.py" });
+    expect(compare(kept)).toMatchObject({ truth: expect.stringMatching(/^Nothing was wrong with it\. The change in book_page\.py is what broke 1\.2/), guardian: { text: "Called it good.", right: true }, rules: { right: true } });
+    const other = { ...last, version: "1.2b", without: { version: "1.2", file: "checkout.py" } };
+    expect(compare(other)).toMatchObject({ truth: compare(last)!.truth, guardian: { text: "Took it back.", right: true }, rules: { text: "Named book_page.py.", right: true } });
   });
   it("does not call a doubt right or wrong, and makes no claim about a release without a result", () => {
     const doubt = last.thread.map((e) => (e.kind === "finding" ? { ...e, basis: "not_sure" as const } : e));
@@ -490,6 +499,177 @@ describe("the live room", () => {
     expect(page().queryByText(/restarted in the middle of this release/)).toBeNull();
     expect(screen.getByText("Choose a release")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^1\.2/ })).toBeInTheDocument();
+  });
+
+  describe("after a release", () => {
+    const over = { ...moments(suggested).filter((r) => r.suggestion && !r.suggestion.answer).at(-1)!, id: 71 };
+    const next = { ...moments(followed)[3], id: 72, after: { id: 71, version: "1.2", outcome: "taken_back" as const } };
+    const suggestion = over.suggestion!;
+    const group = () => screen.queryByRole("group", { name: "What to do next" });
+    const buttons = () => within(group()!).getAllByRole("button").map((b) => b.textContent);
+    const primaries = () => screen.getAllByRole("button").filter((b) => b.className.includes("bg-accent ")).map((b) => b.textContent);
+    let now: Release | null;
+    let past: Record<number, Release>;
+    let answer: (body: { accept: boolean }) => Response;
+
+    /** The room of the one who started release 71, which is over. */
+    async function mine(release: Release = over) {
+      now = null;
+      past = {};
+      answers.mockImplementation((url, init) => {
+        if (init.method === "GET") return json(url.endsWith("/room") ? room(now) : past[Number(url.split("/").at(-1))] ?? now);
+        if (url.endsWith("/releases")) return json({ ...(now = { ...BAD[at("deploying")], id: 71 }), ticket: "the-ticket" }, 201);
+        return answer(JSON.parse(String(init.body)));
+      });
+      await live();
+      press("Start release 1.2");
+      await pass(300);
+      now = release;
+      await pass(2000);
+    }
+
+    it("offers what was suggested, and a yes leads to the release that it starts", async () => {
+      await mine();
+      expect(buttons()).toEqual(["Release 1.2a", "Stay on 1.0"]);
+      expect(primaries()).toEqual(["Release 1.2a"]);
+      expect(screen.getByText(/^The helper, an AI, suggests:/)).toHaveTextContent(`release 1.2 again without the change in book_page.py, as 1.2a. ${suggestion.why}`);
+      fireEvent.click(screen.getByText("What will happen if you release 1.2a"));
+      expect(screen.getByText(suggestion.plan[0])).toBeVisible();
+      answer = () => {
+        past[71] = { ...over, suggestion: { ...suggestion, answer: "yes", led_to: 72 } };
+        return json({ ...(now = next), ticket: "the-next-ticket" });
+      };
+      press("Release 1.2a");
+      await pass(500);
+      expect(posts().at(-1)).toEqual({ url: "/guardian/api/releases/71/suggestion", body: { suggestion: suggestion.id, accept: true, ticket: "the-ticket" }, key: null });
+      expect(address().get("release")).toBe("72");
+      expect(screen.getByRole("group", { name: "How it stands" })).toHaveTextContent("Release 1.2a, 1.2 without the change in book_page.py");
+      expect(group()).toBeNull();
+      // Both ways lead to the other one, and the first one now says what the answer was.
+      fireEvent.click(screen.getByRole("link", { name: "Open release 1.2" }));
+      await pass(500);
+      expect(address().get("release")).toBe("71");
+      expect(group()).toBeNull();
+      fireEvent.click(screen.getByRole("link", { name: "Open release 1.2a" }));
+      await pass(500);
+      expect(address().get("release")).toBe("72");
+      expect(address().toString() + document.body.innerHTML).not.toContain("ticket");
+    });
+
+    it("lets the one who started it stay, and offers a new release after that", async () => {
+      await mine();
+      answer = () => json((now = { ...over, suggestion: { ...suggestion, answer: "no" } }));
+      press("Stay on 1.0");
+      await pass(500);
+      expect(posts().at(-1)!.body).toMatchObject({ accept: false });
+      expect(group()).toBeNull();
+      expect(address().get("release")).toBe("71");
+      expect(primaries()).toEqual(["New release"]);
+      expect(document.body).not.toHaveFocus();
+    });
+
+    it("makes staying the first choice where that was suggested, and keeps the other way open", async () => {
+      await mine({ ...over, suggestion: { ...suggestion, advice: "stay" } });
+      expect(buttons()).toEqual(["Stay on 1.0", "Release 1.2a"]);
+      expect(primaries()).toEqual(["Stay on 1.0"]);
+      expect(screen.getByText(/^The helper, an AI, suggests to stay on 1\.0\./)).toHaveTextContent("You can also release 1.2 again without the change in book_page.py, as 1.2a.");
+    });
+
+    it("says that it is the same version again where nothing is left out", async () => {
+      await mine({ ...over, suggestion: { ...suggestion, who: "guardian", step: "release 1.2 again", version: "1.2" } });
+      expect(buttons()).toEqual(["Release 1.2 again", "Stay on 1.0"]);
+      expect(screen.getByText(/^The guardian suggests: release 1\.2 again\./)).toBeInTheDocument();
+    });
+
+    it("tells others what was suggested, but gives them no buttons", async () => {
+      answers.mockImplementation(() => json(room({ ...over, id: 73 })));
+      await live("/?live=1&release=73");
+      expect(screen.getByText(/^My suggestion: release 1\.2 again without/)).toBeInTheDocument();
+      expect(group()).toBeNull();
+      expect(primaries()).toEqual(["New release"]);
+      answers.mockImplementation(() => json(room({ ...over, id: 73, suggestion: { ...suggestion, answer: "expired" } })));
+      await pass(16_000);
+      expect(screen.queryByText(/cannot be answered any more/)).toBeNull(); // they never could
+    });
+
+    it("shows the answer to those who watched as well, once they open that release again", async () => {
+      now = { ...over, id: 75 };
+      answers.mockImplementation((url) => json(url.endsWith("/room") ? room(now) : past[Number(url.split("/").at(-1))]));
+      await live("/?live=1&release=75");
+      expect(screen.queryByRole("link", { name: "Open release 1.2a" })).toBeNull();
+      past = { 75: { ...moments(suggested).at(-1)!, id: 75, suggestion: { ...suggestion, answer: "yes", led_to: 76 } } };
+      now = { ...next, id: 76, after: { ...next.after, id: 75 } };
+      await pass(16_000); // the room, and then the release
+      await pass(300);
+      expect(address().get("release")).toBe("75");
+      expect(screen.getByText("As the AI suggested.")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Open release 1.2a" })).toBeInTheDocument();
+      expect(screen.queryByText("You")).toBeNull();
+    });
+
+    it("says why an answer came too late, and asks for the key where a limit is reached", async () => {
+      await mine();
+      answer = () => json({ detail: "5 releases a day are the most for one internet connection. The next one is possible in 3 hours." }, 429);
+      press("Release 1.2a");
+      await pass(300);
+      expect(screen.getByRole("alert")).toHaveTextContent(/5 releases a day/);
+      fireEvent.change(screen.getByLabelText("The owner’s key"), { target: { value: "my-key" } });
+      answer = () => json({ detail: "That suggestion does not count any more. Another release was started since, or I was restarted." }, 409);
+      press("Release 1.2a");
+      await pass(300);
+      expect(posts().at(-1)!.key).toBe("my-key");
+      expect(screen.getByRole("alert")).toHaveTextContent(/does not count any more/);
+    });
+
+    it("takes the buttons away once another release has begun or the guardian was restarted, and says which it was", async () => {
+      const said = () => screen.queryByText(/cannot be answered any more/)?.textContent;
+      await mine();
+      expect(said()).toBeUndefined();
+      screen.getByRole("button", { name: "Release 1.2a" }).focus();
+      now = { ...BAD[at("learning")], id: 74, version: "1.4" };
+      past[71] = { ...over, suggestion: { ...suggestion, answer: "expired" } };
+      await pass(16_000); // the room, and then the release
+      await pass(300);
+      expect(address().get("release")).toBe("71");
+      expect(group()).toBeNull();
+      expect(said()).toBe("Another release was started since, so what was suggested cannot be answered any more.");
+      expect(document.body).not.toHaveFocus();
+      now = past[71];
+      await pass(16_000);
+      expect(group()).toBeNull();
+      expect(said()).toBe("The guardian was restarted, so what was suggested cannot be answered any more.");
+    });
+
+    it("says it as well when a guardian without a database has forgotten the release", async () => {
+      await mine();
+      now = null;
+      await pass(16_000);
+      expect(address().get("release")).toBe("71");
+      expect(group()).toBeNull();
+      expect(screen.getByText("The guardian was restarted, so what was suggested cannot be answered any more.")).toBeInTheDocument();
+    });
+
+    it("does not call an answer too late while the page has yet to hear that it counted", async () => {
+      await mine();
+      const others = answers.getMockImplementation()!;
+      answers.mockImplementation((url, init) => (url.endsWith("/releases/71") ? json({ detail: "Not now." }, 503) : others(url, init)));
+      answer = () => json({ ...(now = next), ticket: "the-next-ticket" });
+      press("Release 1.2a");
+      await pass(500);
+      fireEvent.click(screen.getByRole("link", { name: "Open release 1.2" }));
+      await pass(500);
+      expect(address().get("release")).toBe("71");
+      expect(group()).toBeNull();
+      expect(screen.queryByText(/cannot be answered any more/)).toBeNull();
+    });
+
+    it("has nothing to offer with a guardian that is still older than this page", async () => {
+      const { suggestion: _, decided: __, without: ___, after: ____, ...older } = over;
+      await mine(older);
+      expect(group()).toBeNull();
+      expect(screen.queryByText("Who decided what")).toBeNull();
+      expect(primaries()).toEqual(["New release"]);
+    });
   });
 
   it("shows an answer to the one who asked, under what was asked before", async () => {

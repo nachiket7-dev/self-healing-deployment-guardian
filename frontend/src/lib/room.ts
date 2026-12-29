@@ -62,6 +62,8 @@ export function useRoom(enabled: boolean) {
       // A new page is online at once, and the guardian only after somebody has updated it by hand.
       if (!room.limits) throw new ApiError(501, "The guardian is still older than this page and cannot work with it. Try again later.");
       since.current = Date.now();
+      const before = qc.getQueryData<Room>(["room"])?.release;
+      if (before && before.id !== room.release?.id) void qc.invalidateQueries({ queryKey: ["release", before.id] }); // what was suggested after it is answered now, or has expired
       if (quietFrom.current === null || isBusy(room)) quietFrom.current = since.current;
       if (room.release && !isBusy(room)) qc.setQueryData(["release", room.release.id], room.release); // it stays open when the next one starts
       return room;
@@ -145,7 +147,25 @@ export function useDecide() {
   });
 }
 
-/** One release from the past. It does not change any more. */
+/**
+ * A yes or no to what was suggested after a release. A yes starts the next one, which comes back with a ticket of its
+ * own. It is refused if another release has begun since, or if the guardian was restarted.
+ */
+export function useAnswer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, suggestion, accept, key }: { id: number; suggestion: number; accept: boolean; key: string }) =>
+      call<Release & { ticket?: string }>("POST", `/releases/${id}/suggestion`, { suggestion, accept, ticket: tickets[id] }, key),
+    onSuccess: ({ ticket, ...release }, { id }) => {
+      if (ticket) keepTicket(release.id, ticket);
+      void qc.invalidateQueries({ queryKey: ["release", id] }); // it now says what the answer was
+      qc.setQueryData<Room>(["room"], (room) => room && { ...room, release });
+    },
+    onError: () => qc.invalidateQueries({ queryKey: ["room"] }),
+  });
+}
+
+/** One release from the past. It does not change any more, except that its suggestion is answered. */
 export const usePast = (id: number, enabled: boolean) => useQuery({ queryKey: ["release", id], queryFn: () => call<Release>("GET", `/releases/${id}`), enabled, staleTime: Infinity });
 
 /** The answer comes back to this visitor only, and is not kept anywhere else. */

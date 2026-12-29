@@ -99,11 +99,13 @@ test("a broken release is caught, taken back and explained, and a question gets 
   await expect(panel(page, "What was really wrong")).toContainText("Named book_page.py.");
 
   const ask = panel(page, "Ask about this release");
+  const byTheHelper = panel(page, "What happened").locator('[data-who="helper"]');
+  await expect(byTheHelper).toHaveCount(2); // what it made of it, and what it suggests
   await ask.getByRole("button", { name: "Why did only some books fail?" }).click();
   await expect(ask.locator('[data-who="you"]')).toContainText("Why did only some books fail?");
   await expect(ask.locator('[data-who="helper"]')).toContainText("I am reading the record.");
   await expect(ask.locator('[data-who="helper"]')).toContainText("book_page.py");
-  await expect(panel(page, "What happened").locator('[data-who="helper"]')).toHaveCount(1); // the answer is not for everybody
+  await expect(byTheHelper).toHaveCount(2); // the answer is not for everybody
   await ask.getByLabel("Your question").fill("What is the weather like?");
   await ask.getByRole("button", { name: "Ask" }).click();
   await expect(ask.getByRole("alert")).toContainText("Sample mode only has the answers that were recorded.");
@@ -125,6 +127,53 @@ test("a good release is kept when the one who started it says so, and the next o
   await expect(panel(page, "What was really wrong")).toContainText("Nothing was wrong with it.");
   await page.getByRole("button", { name: "New release" }).click();
   await expect(page.getByRole("heading", { name: "Bookshop, visitors get 1.1" })).toBeVisible();
+});
+
+test("what was suggested is one press away, and everything that was decided is written down", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto("/");
+  await startRelease(page, "1.2");
+  const next = page.getByRole("group", { name: "What to do next" });
+  await expect(next.getByRole("button")).toHaveText(["Release 1.2a", "Stay on 1.0"], ENDED);
+  await page.getByText("What will happen if you release 1.2a").click();
+  await expect(page.getByText("I start 1.2a beside 1.0")).toBeVisible();
+  await readable(page, "a suggestion");
+  await next.getByRole("button", { name: "Release 1.2a" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Release 1.2a, 1.2 without the change in book_page.py" })).toBeVisible();
+  expect(await page.evaluate(() => [scrollY, document.activeElement?.tagName])).toEqual([0, "MAIN"]);
+  await expect(sentence(page)).toContainText("Do you want to keep it?", ENDED);
+  await page.getByRole("button", { name: "Keep 1.2a" }).click();
+  await expect(sentence(page)).toContainText("1.2a stayed good, and it was kept.", ENDED);
+  await expect(next).toHaveCount(0); // it is where it should be
+  await expect(panel(page, "What was really wrong")).toContainText("The change in book_page.py is what broke 1.2");
+  const steps = panel(page, "Who decided what").locator('[data-part="decided"]');
+  await expect(steps).toHaveCount(3);
+  await expect(steps.first()).toContainText(/^You.*Release 1\.2a.*suggestion after release 1\.2/);
+  await expect(steps.nth(1)).toContainText(/^Guardian.*Send visitors to 1\.2a/);
+  await expect(steps.last()).toContainText(/^You.*Keep 1\.2a/);
+  await readable(page, "the release that followed");
+
+  await page.getByRole("link", { name: "Open release 1.2", exact: true }).click();
+  await expect(sentence(page)).toContainText("1.2 was taken back.");
+  await expect(next).toHaveCount(0); // it counts once
+  await expect(steps.last()).toContainText(/^You.*Release 1\.2 again without the change in book_page\.py.*As the AI suggested\./);
+  await readable(page, "the release before");
+  await page.getByRole("link", { name: "Open release 1.2a" }).click();
+  await expect(sentence(page)).toContainText("1.2a stayed good, and it was kept.");
+});
+
+test("a suggestion can be declined, and then nothing happens", async ({ page }) => {
+  test.setTimeout(30_000);
+  await page.goto("/");
+  await startRelease(page, "1.3");
+  const next = page.getByRole("group", { name: "What to do next" });
+  await expect(next).toBeVisible(ENDED);
+  await next.getByRole("button", { name: "Stay on 1.0" }).press("Enter");
+  await expect(next).toHaveCount(0);
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
+  await expect(panel(page, "Who decided what").locator('[data-part="decided"]').last()).toContainText(/^You.*Stay on 1\.0/);
+  await expect(page.getByRole("heading", { name: "Bookshop, visitors get 1.0" })).toBeVisible();
+  expect(await primaries(page)).toBe(1); // New release
 });
 
 test("the live room can be left again, with the link and with the Back button of the browser", async ({ page }) => {

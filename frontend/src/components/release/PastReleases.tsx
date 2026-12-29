@@ -1,20 +1,16 @@
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import { ReleaseBadge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/DataState";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
 import { formatOwnTime } from "@/lib/format";
 import type { History } from "@/lib/release";
+import { useLinkTo } from "@/lib/useUrlState";
 
 /** Every release that is over, the newest first. Each opens in the same view as the last one. */
 export function PastReleases({ history, open }: { history: History; open?: number }) {
-  const [params] = useSearchParams();
+  const linkTo = useLinkTo("release");
   const all = history.releases;
-  const address = (id: number) => {
-    const to = new URLSearchParams(params);
-    to.set("release", String(id));
-    return { search: to.toString() };
-  };
   return (
     <>
       {history.trouble && <p role="alert" className="mb-4 max-w-[80ch] text-bad">{history.trouble}</p>}
@@ -34,7 +30,7 @@ export function PastReleases({ history, open }: { history: History; open?: numbe
             {all.map((r, i) => (
               <TR key={r.id} data-part="row">
                 <TD head>
-                  <Link to={address(r.id)} aria-current={r.id === open || undefined} className="inline-block py-1 aria-[current]:font-medium">
+                  <Link to={linkTo(r.id)} aria-current={r.id === open || undefined} className="inline-block py-1 aria-[current]:font-medium">
                     <span className="num">{r.version}</span>, {r.title.toLowerCase()}
                     <span className="visually-hidden">{`, ${formatOwnTime(r.started_at)}, ${i + 1} of ${all.length}`}</span>
                   </Link>

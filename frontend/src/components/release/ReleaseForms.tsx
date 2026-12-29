@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { formatOwnTime } from "@/lib/format";
-import { clock, type Limits, type Offer, type Release } from "@/lib/release";
+import { clock, type Limits, type Offer, type Release, type Suggestion } from "@/lib/release";
 
 interface KeyFieldProps {
   value: string;
@@ -81,9 +81,7 @@ export function StartRelease({ offers, first, limits, busy, error, onStart, chil
       </fieldset>
       <div className="min-w-0">
         <h3 className="mb-2">What will happen</h3>
-        <ol className="m-0 max-w-[65ch] list-decimal space-y-2 pl-5 text-ink-2">
-          {offer.plan.map((step) => <li key={step}>{step}</li>)}
-        </ol>
+        <Plan steps={offer.plan} />
         <p className="mt-6 max-w-[65ch] text-sm text-ink-2">
           {left > 0 ? (
             <><span className="num font-outlier">{left}</span> of today’s <span className="num font-outlier">{releases}</span> releases are left. Everybody shares them, because the servers are free ones.</>
@@ -100,6 +98,12 @@ export function StartRelease({ offers, first, limits, busy, error, onStart, chil
     </form>
   );
 }
+
+const Plan = ({ steps }: { steps: string[] }) => (
+  <ol className="m-0 max-w-[65ch] list-decimal space-y-2 pl-5 text-ink-2">
+    {steps.map((step) => <li key={step}>{step}</li>)}
+  </ol>
+);
 
 interface KeepProps {
   release: Pick<Release, "version" | "from_version" | "question">;
@@ -126,6 +130,47 @@ export function KeepQuestion({ release: r, busy, error, onAnswer }: KeepProps) {
 export const WithoutAnswer = ({ release: r }: Pick<KeepProps, "release">) => (
   <>Without an answer, visitors go back to <span className="num">{r.from_version}</span> in <span className="num font-outlier">{clock(r.question?.left_s ?? 0)}</span>.</>
 );
+
+interface NextStepProps {
+  release: Pick<Release, "version" | "from_version">;
+  suggestion: Suggestion;
+  busy: boolean;
+  error?: string;
+  onAnswer: (accept: boolean) => void;
+  /** The key field, once a limit is reached. */
+  children?: ReactNode;
+}
+
+/**
+ * What was suggested once a release is over, for the one who started it. The step and its plan are the guardian's words,
+ * also when the AI chose it, and the two buttons can do nothing else. What was suggested is the primary.
+ */
+export function NextStep({ release: r, suggestion: s, busy, error, onAnswer, children }: NextStepProps) {
+  const staying = s.advice === "stay";
+  const same = s.version === r.version;
+  const step = same ? s.step : `${s.step}, as ${s.version}`;
+  const buttons = [
+    <Button key="yes" variant={staying ? "secondary" : "primary"} busy={busy} onClick={() => onAnswer(true)}>Release {s.version}{same && " again"}</Button>,
+    <Button key="no" variant={staying ? "primary" : "secondary"} busy={busy} onClick={() => onAnswer(false)}>Stay on {r.from_version}</Button>,
+  ];
+  return (
+    <div className="mb-6 space-y-4">
+      <p className="max-w-[60ch] break-words">
+        {s.who === "helper" ? "The helper, an AI, suggests" : "The guardian suggests"}
+        {staying ? ` to stay on ${r.from_version}. ${s.why} You can also ${step}.` : `: ${step}. ${s.why}`}
+      </p>
+      <div role="group" aria-label="What to do next" className="flex flex-wrap items-center gap-x-3 gap-y-2">{staying ? buttons.reverse() : buttons}</div>
+      <p role={error ? "alert" : undefined} className={error ? "text-sm text-bad" : "text-sm text-muted"}>
+        {error ?? "Nothing happens until you answer, and your answer counts once."}
+      </p>
+      {children}
+      <details>
+        <summary className="inline-flex cursor-pointer items-center text-sm text-ink-2 underline underline-offset-4 pointer-coarse:h-11">What will happen if you release {s.version}</summary>
+        <div className="mt-2 text-sm"><Plan steps={s.plan} /></div>
+      </details>
+    </div>
+  );
+}
 
 interface AskProps {
   going: boolean;
@@ -174,7 +219,7 @@ export function AskBox({ going, busy, error, suggested, onAsk, children }: AskPr
           <Button type="submit" busy={busy}>Ask</Button>
         </div>
         <p id="note-question" role={error ? "alert" : undefined} className={error ? "mt-1.5 text-sm text-bad" : "mt-1.5 text-sm text-muted"}>
-          {error ?? (going ? "While the release is going, the guardian answers from the record. The AI joins afterwards." : "The helper is a small free AI at Cloudflare. It explains and never acts, and it can be wrong. Only you see its answers. Leave out anything private.")}
+          {error ?? (going ? "While the release is going, the guardian answers from the record. The AI joins afterwards." : "The helper is a small free AI at Cloudflare. It never acts, and it can be wrong. Only you see its answers. Leave out anything private.")}
         </p>
       </div>
       {!going && suggested.length > 0 && (

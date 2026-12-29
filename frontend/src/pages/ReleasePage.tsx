@@ -70,7 +70,7 @@ export function ReleasePage() {
     <div ref={page}>
       <PageHeader
         title="Release room"
-        description="A guardian puts a new version of a shop online for real, and takes it back by itself if it turns bad. An AI explains why."
+        description="A guardian puts a new version of a shop online for real, and takes it back by itself if it turns bad. An AI explains why and suggests what to do next, and you decide."
         actions={room ? (
           <div className="flex flex-wrap gap-x-5 text-sm">
             {SHOP && !query.isError && <a href={SHOP} target="_blank" rel="noreferrer" className="inline-flex items-center pointer-coarse:h-11">Open the bookshop<span className="visually-hidden">, in a new tab</span></a>}

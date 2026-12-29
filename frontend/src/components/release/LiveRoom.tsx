@@ -7,11 +7,11 @@ import { SkeletonRows } from "@/components/ui/Skeleton";
 import { announce, handOver } from "@/lib/announce";
 import { ApiError } from "@/lib/api";
 import { isGoing, type Release, type Room } from "@/lib/release";
-import { isAway, isMine, useAsk, useDecide, usePast, useStartRelease } from "@/lib/room";
+import { isAway, isMine, useAnswer, useAsk, useDecide, usePast, useStartRelease } from "@/lib/room";
 import { useSpoken } from "@/lib/spoken";
-import { useUrlState } from "@/lib/useUrlState";
+import { useLinkTo, useUrlState } from "@/lib/useUrlState";
 import { PastReleases } from "./PastReleases";
-import { AskBox, KeepQuestion, KeyField, StartRelease, WithoutAnswer } from "./ReleaseForms";
+import { AskBox, KeepQuestion, KeyField, NextStep, StartRelease, WithoutAnswer } from "./ReleaseForms";
 import { ReleaseView } from "./ReleaseView";
 import { Thread, type Said } from "./Thread";
 
@@ -62,11 +62,41 @@ function Ask({ release: r }: { release: Release }) {
   );
 }
 
-/** One release, going on or over, with what a person can do about it. */
-function OneRelease({ release: r, watch }: { release: Release; watch: number }) {
+/** Whether this visitor can still answer what was suggested after a release. Only the last one counts. */
+const isOpen = (r: Release | null) => !!r?.suggestion && !r.suggestion.answer && !isGoing(r) && isMine(r);
+
+/** What was suggested, with its two answers. A yes leads to the release that it starts. */
+function Suggested({ release: r, onStarted }: { release: Release; onStarted: (id: number) => void }) {
+  const answer = useAnswer();
+  const { key, field, problem } = useKey(answer);
+  const send = (accept: boolean) =>
+    answer.mutateAsync({ id: r.id, suggestion: r.suggestion!.id, accept, key }).then(
+      (then) => then.id !== r.id && onStarted(then.id),
+      () => {}, // it is said under the buttons
+    );
+  return (
+    <NextStep release={r} suggestion={r.suggestion!} busy={answer.isPending} error={isAway(problem) ? "The guardian had fallen asleep. Try again once it is awake." : problem?.message} onAnswer={send}>
+      {field}
+    </NextStep>
+  );
+}
+
+/** Why what was suggested has no buttons any more. Without a database the guardian forgets the whole release when it is restarted. */
+function tooLate({ suggestion }: Release, last: Release | null, newer: boolean): string | null {
+  if (suggestion?.answer !== "expired" && !(suggestion?.answer === null && !last)) return null;
+  return `${newer ? "Another release was started since" : "The guardian was restarted"}, so what was suggested cannot be answered any more.`;
+}
+
+/** One release, going on or over, with what a person can do about it. `last` is the last one that the guardian knows. */
+function OneRelease({ release: r, last, watch }: { release: Release; last: Release | null; watch: number }) {
   const mine = isMine(r);
+  const newer = !!last && last.id !== r.id;
+  const late = mine && tooLate(r, last, newer);
   const decide = useDecide();
   const deciding = !!r.question && !r.question.answered;
+  const [, setAddress] = useUrlState("release");
+  const linkTo = useLinkTo("release");
+  const { after, suggestion } = r;
   useSpoken(r, watch, { mine });
   return (
     <ReleaseView
@@ -74,11 +104,15 @@ function OneRelease({ release: r, watch }: { release: Release; watch: number }) 
       watch={watch}
       mine={mine}
       now={!deciding ? "going" : mine ? "yours" : "theirs"}
-      question={deciding && (mine ? (
+      question={deciding ? (mine ? (
         <KeepQuestion release={r} busy={decide.isPending} error={decide.error?.message} onAnswer={(keep) => decide.mutate({ id: r.id, question: r.question!.id, keep })} />
       ) : (
         <p className="mb-6 text-sm text-muted"><WithoutAnswer release={r} /></p>
-      ))}
+      )) : last && !newer && isOpen(r) ? (
+        <Suggested release={r} onStarted={(id) => setAddress(String(id))} />
+      ) : late && <p className="mb-6 max-w-[60ch] text-sm text-muted">{late}</p>}
+      before={after ? { to: linkTo(after.id), version: after.version } : undefined}
+      next={suggestion?.led_to ? { to: linkTo(suggestion.led_to), version: suggestion.version } : undefined}
     >
       <Ask release={r} />
     </ReleaseView>
@@ -86,10 +120,11 @@ function OneRelease({ release: r, watch }: { release: Release; watch: number }) 
 }
 
 /** The release that is open. While it goes on it comes with the room, and later it is fetched once. */
-function OpenRelease({ id, now, watch }: { id: number; now: Release | null; watch: number }) {
+function OpenRelease({ id, last, watch }: { id: number; last: Release | null; watch: number }) {
+  const now = last?.id === id ? last : null;
   const past = usePast(id, !now);
   const release = now ?? past.data;
-  if (release) return <OneRelease release={release} watch={watch} />;
+  if (release) return <OneRelease release={release} last={last} watch={watch} />;
   if (past.isError) return <Panel title="This release is not there"><ErrorState error={past.error} onRetry={() => past.refetch()} /></Panel>;
   return <DataState query={past} skeleton={<SkeletonRows rows={6} label="Loading a past release" />}>{() => null}</DataState>;
 }
@@ -135,11 +170,13 @@ export function LiveRoom({ room, lost, first }: Props) {
     scrollTo(0, 0);
   }, [open, reset]);
 
-  // What was pressed goes away when a question is answered, and the focus with it.
-  const answered = last?.question?.answered;
+  // The buttons go away once this visitor has answered, or once it is too late for that, and the focus with them.
+  const asked = !!last && isMine(last) && (last.question?.answered === false || isOpen(last));
+  const before = useRef(asked);
   useEffect(() => {
-    if (answered && document.activeElement === document.body) handOver(content.current!);
-  }, [answered]);
+    if (before.current && !asked && document.activeElement === document.body) handOver(content.current!);
+    before.current = asked;
+  }, [asked]);
 
   return (
     <div ref={content} className="space-y-6">
@@ -151,7 +188,7 @@ export function LiveRoom({ room, lost, first }: Props) {
       <Panel
         title={`${room.app.name}, visitors get ${going ? last!.serving : room.app.serving}`}
         description={open === null ? room.app.about : undefined}
-        action={elsewhere ? <Button variant="primary" onClick={() => setAddress(String(elsewhere.id))}>Watch it</Button> : !going && open !== null && <Button variant="primary" onClick={() => setAddress("")}>New release</Button>}
+        action={elsewhere ? <Button variant="primary" onClick={() => setAddress(String(elsewhere.id))}>Watch it</Button> : !going && open !== null && <Button variant={open === last?.id && isOpen(last) ? "secondary" : "primary"} onClick={() => setAddress("")}>New release</Button>}
       >
         {elsewhere ? (
           <p>Release <span className="num">{elsewhere.version}</span> is going on right now.</p>
@@ -173,7 +210,7 @@ export function LiveRoom({ room, lost, first }: Props) {
           <p className="text-ink-2">There is no other version to release.</p>
         )}
       </Panel>
-      {open !== null && <OpenRelease key={open} id={open} now={last?.id === open ? last : null} watch={room.watch_windows} />}
+      {open !== null && <OpenRelease key={open} id={open} last={last} watch={room.watch_windows} />}
       <Panel title="Past releases">
         <PastReleases history={room.history} open={open ?? undefined} />
       </Panel>

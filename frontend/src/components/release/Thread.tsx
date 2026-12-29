@@ -5,7 +5,7 @@ import { clock, type Entry, type Fact, type Reply } from "@/lib/release";
 /** One thing that was said. An answer that only this visitor sees has no time of its own. */
 export type Said = Reply & Partial<Pick<Entry, "at_s" | "basis" | "pending">>;
 
-const DOT: Partial<Record<Entry["kind"], string>> = { warning: "bg-accent", ask: "bg-accent", bad: "bg-bad", good: "bg-ok", switch: "bg-cool" };
+const DOT: Partial<Record<Entry["kind"], string>> = { warning: "bg-accent", ask: "bg-accent", suggestion: "bg-accent", bad: "bg-bad", good: "bg-ok", switch: "bg-cool" };
 /** How far an explanation can be trusted, decided by code and never by the AI. */
 const BASIS: Record<NonNullable<Entry["basis"]>, string> = {
   direct: "Direct evidence",

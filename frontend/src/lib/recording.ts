@@ -11,7 +11,7 @@ export interface Recording {
   /** What the page showed around the release, before it and after it. */
   room: Around;
   after: Around;
-  release: Pick<Release, "version" | "title" | "from_version" | "started_at" | "windows" | "facts">;
+  release: Pick<Release, "version" | "title" | "from_version" | "started_at" | "windows" | "facts" | "without" | "after" | "decided">;
   frames: Frame[];
   answers: [Reply, Reply][];
 }
@@ -36,6 +36,7 @@ export const secondsOf = (recording: Recording) => recording.frames.at(-1)!.at_s
 
 /** The release as it was after so many seconds. */
 export function momentOf({ release, frames }: Recording, seconds: number, id = 0): Release {
-  const { at_s: _, windows, facts, ...frame } = frames.filter((f) => f.at_s <= seconds).at(-1) ?? frames[0];
-  return { ...release, ...frame, id, windows: release.windows.slice(0, windows), facts: Object.fromEntries(facts.map((k): [string, Fact] => [k, release.facts[k]])) };
+  const { at_s: _, windows, decided, facts, ...frame } = frames.filter((f) => f.at_s <= seconds).at(-1) ?? frames[0];
+  const soFar = { windows: release.windows.slice(0, windows), decided: release.decided?.slice(0, decided) };
+  return { ...release, ...frame, id, ...soFar, facts: Object.fromEntries(facts.map((k): [string, Fact] => [k, release.facts[k]])) };
 }

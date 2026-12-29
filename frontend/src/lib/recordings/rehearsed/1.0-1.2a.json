@@ -1,0 +1,4146 @@
+{
+ "room": {
+  "app": {
+   "name": "Bookshop",
+   "about": "A small shop with twelve books. It stores nothing, so any version can be replaced at any time.",
+   "serving": "1.0"
+  },
+  "releases": [
+   {
+    "version": "1.1",
+    "title": "Cheapest books first",
+    "changes": [
+     {
+      "file": "books.py",
+      "text": "The list of books is sorted by price instead of title"
+     },
+     {
+      "file": "app.py",
+      "text": "The home page says that the cheapest books come first"
+     }
+    ],
+    "plan": [
+     "I start 1.1 beside 1.0, try each of the 4 kinds of test request on it once, and measure 1.0 for 20 seconds to learn what normal looks like. Visitors stay on 1.0.",
+     "Then visitors get 1.1. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.0 without asking, and check that 1.0 is well.",
+     "If 1.1 stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.0."
+    ]
+   },
+   {
+    "version": "1.2",
+    "title": "Subtitles on the book page",
+    "changes": [
+     {
+      "file": "book_page.py",
+      "text": "The page of a book shows its subtitle"
+     },
+     {
+      "file": "checkout.py",
+      "text": "A friendlier thank-you text"
+     },
+     {
+      "file": "settings.json",
+      "text": "Pages are cached for 120 seconds instead of 60"
+     }
+    ],
+    "plan": [
+     "I start 1.2 beside 1.0, try each of the 4 kinds of test request on it once, and measure 1.0 for 20 seconds to learn what normal looks like. Visitors stay on 1.0.",
+     "Then visitors get 1.2. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.0 without asking, and check that 1.0 is well.",
+     "If 1.2 stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.0."
+    ]
+   },
+   {
+    "version": "1.3",
+    "title": "A discount code after buying",
+    "changes": [
+     {
+      "file": "checkout.py",
+      "text": "The thank-you page shows a code for 10% off the next order"
+     },
+     {
+      "file": "books.py",
+      "text": "“Salt” costs 12 euro instead of 14"
+     }
+    ],
+    "plan": [
+     "I start 1.3 beside 1.0, try each of the 4 kinds of test request on it once, and measure 1.0 for 20 seconds to learn what normal looks like. Visitors stay on 1.0.",
+     "Then visitors get 1.3. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.0 without asking, and check that 1.0 is well.",
+     "If 1.3 stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.0."
+    ]
+   },
+   {
+    "version": "1.4",
+    "title": "Stars from readers",
+    "changes": [
+     {
+      "file": "book_page.py",
+      "text": "The page of a book shows how many stars readers gave it"
+     },
+     {
+      "file": "ratings.py",
+      "text": "New: the stars for each book"
+     },
+     {
+      "file": "checkout.py",
+      "text": "The thank-you page links back to the books"
+     }
+    ],
+    "plan": [
+     "I start 1.4 beside 1.0, try each of the 4 kinds of test request on it once, and measure 1.0 for 20 seconds to learn what normal looks like. Visitors stay on 1.0.",
+     "Then visitors get 1.4. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.0 without asking, and check that 1.0 is well.",
+     "If 1.4 stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.0."
+    ]
+   }
+  ],
+  "watch_windows": 24
+ },
+ "after": {
+  "app": {
+   "name": "Bookshop",
+   "about": "A small shop with twelve books. It stores nothing, so any version can be replaced at any time.",
+   "serving": "1.2a"
+  },
+  "releases": [
+   {
+    "version": "1.0",
+    "title": "The first version",
+    "changes": [
+     {
+      "file": "checkout.py",
+      "text": "Takes back the change of 1.2a: ‘A friendlier thank-you text’"
+     },
+     {
+      "file": "settings.json",
+      "text": "Takes back the change of 1.2a: ‘Pages are cached for 120 seconds instead of 60’"
+     }
+    ],
+    "plan": [
+     "I start 1.0 beside 1.2a, try each of the 4 kinds of test request on it once, and measure 1.2a for 20 seconds to learn what normal looks like. Visitors stay on 1.2a.",
+     "Then visitors get 1.0. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.2a without asking, and check that 1.2a is well.",
+     "If 1.0 stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.2a."
+    ]
+   },
+   {
+    "version": "1.1",
+    "title": "Cheapest books first",
+    "changes": [
+     {
+      "file": "books.py",
+      "text": "The list of books is sorted by price instead of title"
+     },
+     {
+      "file": "app.py",
+      "text": "The home page says that the cheapest books come first"
+     },
+     {
+      "file": "checkout.py",
+      "text": "Takes back the change of 1.2a: ‘A friendlier thank-you text’"
+     },
+     {
+      "file": "settings.json",
+      "text": "Takes back the change of 1.2a: ‘Pages are cached for 120 seconds instead of 60’"
+     }
+    ],
+    "plan": [
+     "I start 1.1 beside 1.2a, try each of the 4 kinds of test request on it once, and measure 1.2a for 20 seconds to learn what normal looks like. Visitors stay on 1.2a.",
+     "Then visitors get 1.1. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.2a without asking, and check that 1.2a is well.",
+     "If 1.1 stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.2a."
+    ]
+   },
+   {
+    "version": "1.2",
+    "title": "Subtitles on the book page",
+    "changes": [
+     {
+      "file": "book_page.py",
+      "text": "The page of a book shows its subtitle"
+     }
+    ],
+    "plan": [
+     "I start 1.2 beside 1.2a, try each of the 4 kinds of test request on it once, and measure 1.2a for 20 seconds to learn what normal looks like. Visitors stay on 1.2a.",
+     "Then visitors get 1.2. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.2a without asking, and check that 1.2a is well.",
+     "If 1.2 stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.2a."
+    ]
+   },
+   {
+    "version": "1.3",
+    "title": "A discount code after buying",
+    "changes": [
+     {
+      "file": "checkout.py",
+      "text": "The thank-you page shows a code for 10% off the next order. Takes back the change of 1.2a: ‘A friendlier thank-you text’"
+     },
+     {
+      "file": "books.py",
+      "text": "“Salt” costs 12 euro instead of 14"
+     },
+     {
+      "file": "settings.json",
+      "text": "Takes back the change of 1.2a: ‘Pages are cached for 120 seconds instead of 60’"
+     }
+    ],
+    "plan": [
+     "I start 1.3 beside 1.2a, try each of the 4 kinds of test request on it once, and measure 1.2a for 20 seconds to learn what normal looks like. Visitors stay on 1.2a.",
+     "Then visitors get 1.3. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.2a without asking, and check that 1.2a is well.",
+     "If 1.3 stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.2a."
+    ]
+   },
+   {
+    "version": "1.4",
+    "title": "Stars from readers",
+    "changes": [
+     {
+      "file": "book_page.py",
+      "text": "The page of a book shows how many stars readers gave it"
+     },
+     {
+      "file": "ratings.py",
+      "text": "New: the stars for each book"
+     },
+     {
+      "file": "checkout.py",
+      "text": "The thank-you page links back to the books. Takes back the change of 1.2a: ‘A friendlier thank-you text’"
+     },
+     {
+      "file": "settings.json",
+      "text": "Takes back the change of 1.2a: ‘Pages are cached for 120 seconds instead of 60’"
+     }
+    ],
+    "plan": [
+     "I start 1.4 beside 1.2a, try each of the 4 kinds of test request on it once, and measure 1.2a for 20 seconds to learn what normal looks like. Visitors stay on 1.2a.",
+     "Then visitors get 1.4. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.2a without asking, and check that 1.2a is well.",
+     "If 1.4 stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.2a."
+    ]
+   }
+  ],
+  "watch_windows": 24
+ },
+ "release": {
+  "version": "1.2a",
+  "title": "1.2 without the change in book_page.py",
+  "without": {
+   "version": "1.2",
+   "file": "book_page.py"
+  },
+  "after": {
+   "id": 1798472963727,
+   "version": "1.2",
+   "outcome": "taken_back"
+  },
+  "from_version": "1.0",
+  "started_at": "2026-12-28T15:50:35+00:00",
+  "check_s": 5.0,
+  "windows": [
+   {
+    "idx": 0,
+    "serving": "v1",
+    "visitor_got": "1.0",
+    "judged": false,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 11.1
+     },
+     "v2": {
+      "requests": 0,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 0.0
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 1,
+    "serving": "v1",
+    "visitor_got": "1.0",
+    "judged": false,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 11.4
+     },
+     "v2": {
+      "requests": 0,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 0.0
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 2,
+    "serving": "v1",
+    "visitor_got": "1.0",
+    "judged": false,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 11.0
+     },
+     "v2": {
+      "requests": 0,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 0.0
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 3,
+    "serving": "v1",
+    "visitor_got": "1.0",
+    "judged": false,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 12.1
+     },
+     "v2": {
+      "requests": 0,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 0.0
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 4,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 14.7
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 11.8
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 5,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 11.3
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 10.9
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 6,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 15.5
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 12.5
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 7,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 15.2
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 12.9
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 8,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 15.5
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 12.3
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 9,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 15.7
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 12.7
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 10,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 40.1
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 39.0
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 11,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 23.8
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 37.2
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 12,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 31.7
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 29.8
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 13,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 61.7
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 53.3
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 14,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 8.1
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 6.7
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 15,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 6.9
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 5.9
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 16,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 13.4
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 10.8
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 17,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 13.5
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 10.7
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 18,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 15.0
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 12.3
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 19,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 8.1
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 7.0
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 20,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 7.5
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 6.3
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 21,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 4.9
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 4.2
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 22,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 16.0
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 13.0
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 23,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 14.2
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 11.4
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 24,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 14.7
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 11.7
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 25,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 14.1
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 11.3
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 26,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 14.8
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 12.4
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 27,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 14.6
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 11.4
+     }
+    },
+    "trouble": []
+   },
+   {
+    "idx": 28,
+    "serving": "v2",
+    "visitor_got": "1.2a",
+    "judged": true,
+    "verdict": "healthy",
+    "state": "healthy",
+    "sides": {
+     "v1": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 14.0
+     },
+     "v2": {
+      "requests": 25,
+      "errors": 0,
+      "error_rate": 0.0,
+      "p95_ms": 11.2
+     }
+    },
+    "trouble": []
+   }
+  ],
+  "facts": {
+   "c1": {
+    "key": "c1",
+    "kind": "change",
+    "title": "checkout.py: A friendlier thank-you text",
+    "lines": [
+     "-    return \"<p>Your order is on its way. This is a demo, so nothing was really bought.</p>\"",
+     "+    return \"<p>Thank you for your order. It leaves our shop today. This is a demo, so nothing was really bought.</p>\""
+    ]
+   },
+   "c2": {
+    "key": "c2",
+    "kind": "change",
+    "title": "settings.json: Pages are cached for 120 seconds instead of 60",
+    "lines": [
+     "-{ \"CACHE_SECONDS\": 60 }",
+     "+{ \"CACHE_SECONDS\": 120 }"
+    ]
+   },
+   "m1": {
+    "key": "m1",
+    "kind": "measured",
+    "title": "GET /",
+    "lines": [
+     "1.0: 0 of 125 failed, usually answered in 8 ms",
+     "1.2a: 0 of 125 failed, usually answered in 7 ms"
+    ]
+   },
+   "m2": {
+    "key": "m2",
+    "kind": "measured",
+    "title": "GET /books",
+    "lines": [
+     "1.0: 0 of 125 failed, usually answered in 8 ms",
+     "1.2a: 0 of 125 failed, usually answered in 7 ms"
+    ]
+   },
+   "m3": {
+    "key": "m3",
+    "kind": "measured",
+    "title": "GET /books/{id}",
+    "lines": [
+     "1.0: 0 of 250 failed, usually answered in 8 ms",
+     "1.2a: 0 of 250 failed, usually answered in 7 ms"
+    ]
+   },
+   "m4": {
+    "key": "m4",
+    "kind": "measured",
+    "title": "POST /checkout",
+    "lines": [
+     "1.0: 0 of 125 failed, usually answered in 9 ms",
+     "1.2a: 0 of 125 failed, usually answered in 7 ms"
+    ]
+   },
+   "k4": {
+    "key": "k4",
+    "kind": "check",
+    "title": "Check 4: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 13 ms",
+     "1.2a: 0 of 25 failed, usually answered in 10 ms"
+    ]
+   },
+   "k5": {
+    "key": "k5",
+    "kind": "check",
+    "title": "Check 5: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 7 ms",
+     "1.2a: 0 of 25 failed, usually answered in 6 ms"
+    ]
+   },
+   "k6": {
+    "key": "k6",
+    "kind": "check",
+    "title": "Check 6: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 10 ms",
+     "1.2a: 0 of 25 failed, usually answered in 8 ms"
+    ]
+   },
+   "k7": {
+    "key": "k7",
+    "kind": "check",
+    "title": "Check 7: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 13 ms",
+     "1.2a: 0 of 25 failed, usually answered in 10 ms"
+    ]
+   },
+   "k8": {
+    "key": "k8",
+    "kind": "check",
+    "title": "Check 8: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 12 ms",
+     "1.2a: 0 of 25 failed, usually answered in 9 ms"
+    ]
+   },
+   "k9": {
+    "key": "k9",
+    "kind": "check",
+    "title": "Check 9: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 12 ms",
+     "1.2a: 0 of 25 failed, usually answered in 9 ms"
+    ]
+   },
+   "k10": {
+    "key": "k10",
+    "kind": "check",
+    "title": "Check 10: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 7 ms",
+     "1.2a: 0 of 25 failed, usually answered in 6 ms"
+    ]
+   },
+   "k11": {
+    "key": "k11",
+    "kind": "check",
+    "title": "Check 11: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 9 ms",
+     "1.2a: 0 of 25 failed, usually answered in 7 ms"
+    ]
+   },
+   "k12": {
+    "key": "k12",
+    "kind": "check",
+    "title": "Check 12: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 9 ms",
+     "1.2a: 0 of 25 failed, usually answered in 8 ms"
+    ]
+   },
+   "k13": {
+    "key": "k13",
+    "kind": "check",
+    "title": "Check 13: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 9 ms",
+     "1.2a: 0 of 25 failed, usually answered in 8 ms"
+    ]
+   },
+   "k14": {
+    "key": "k14",
+    "kind": "check",
+    "title": "Check 14: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 5 ms",
+     "1.2a: 0 of 25 failed, usually answered in 4 ms"
+    ]
+   },
+   "k15": {
+    "key": "k15",
+    "kind": "check",
+    "title": "Check 15: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 4 ms",
+     "1.2a: 0 of 25 failed, usually answered in 4 ms"
+    ]
+   },
+   "k16": {
+    "key": "k16",
+    "kind": "check",
+    "title": "Check 16: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 4 ms",
+     "1.2a: 0 of 25 failed, usually answered in 3 ms"
+    ]
+   },
+   "k17": {
+    "key": "k17",
+    "kind": "check",
+    "title": "Check 17: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 12 ms",
+     "1.2a: 0 of 25 failed, usually answered in 10 ms"
+    ]
+   },
+   "k18": {
+    "key": "k18",
+    "kind": "check",
+    "title": "Check 18: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 13 ms",
+     "1.2a: 0 of 25 failed, usually answered in 10 ms"
+    ]
+   },
+   "k19": {
+    "key": "k19",
+    "kind": "check",
+    "title": "Check 19: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 4 ms",
+     "1.2a: 0 of 25 failed, usually answered in 3 ms"
+    ]
+   },
+   "k20": {
+    "key": "k20",
+    "kind": "check",
+    "title": "Check 20: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 5 ms",
+     "1.2a: 0 of 25 failed, usually answered in 4 ms"
+    ]
+   },
+   "k21": {
+    "key": "k21",
+    "kind": "check",
+    "title": "Check 21: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 4 ms",
+     "1.2a: 0 of 25 failed, usually answered in 3 ms"
+    ]
+   },
+   "k22": {
+    "key": "k22",
+    "kind": "check",
+    "title": "Check 22: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 10 ms",
+     "1.2a: 0 of 25 failed, usually answered in 7 ms"
+    ]
+   },
+   "k23": {
+    "key": "k23",
+    "kind": "check",
+    "title": "Check 23: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 13 ms",
+     "1.2a: 0 of 25 failed, usually answered in 10 ms"
+    ]
+   },
+   "k24": {
+    "key": "k24",
+    "kind": "check",
+    "title": "Check 24: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 13 ms",
+     "1.2a: 0 of 25 failed, usually answered in 10 ms"
+    ]
+   },
+   "k25": {
+    "key": "k25",
+    "kind": "check",
+    "title": "Check 25: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 12 ms",
+     "1.2a: 0 of 25 failed, usually answered in 10 ms"
+    ]
+   },
+   "k26": {
+    "key": "k26",
+    "kind": "check",
+    "title": "Check 26: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 4 ms",
+     "1.2a: 0 of 25 failed, usually answered in 4 ms"
+    ]
+   },
+   "k27": {
+    "key": "k27",
+    "kind": "check",
+    "title": "Check 27: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 12 ms",
+     "1.2a: 0 of 25 failed, usually answered in 9 ms"
+    ]
+   },
+   "k28": {
+    "key": "k28",
+    "kind": "check",
+    "title": "Check 28: 1.2a was good",
+    "lines": [
+     "1.0: 0 of 25 failed, usually answered in 4 ms",
+     "1.2a: 0 of 25 failed, usually answered in 3 ms"
+    ]
+   }
+  },
+  "decided": [
+   {
+    "at_s": 0.0,
+    "who": "owner",
+    "what": "Release 1.2a",
+    "why": "A yes to the suggestion after release 1.2."
+   },
+   {
+    "at_s": 30.2,
+    "who": "guardian",
+    "what": "Send visitors to 1.2a",
+    "why": "It runs, and it passed its first try."
+   },
+   {
+    "at_s": 154.5,
+    "who": "owner",
+    "what": "Keep 1.2a",
+    "why": ""
+   }
+  ]
+ },
+ "frames": [
+  {
+   "at_s": 0.0,
+   "phase": "starting",
+   "outcome": null,
+   "serving": "1.0",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Looking whether both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": true
+    }
+   ],
+   "windows": 0,
+   "decided": 1,
+   "facts": [
+    "c1",
+    "c2"
+   ]
+  },
+  {
+   "at_s": 0.3,
+   "phase": "deploying",
+   "outcome": null,
+   "serving": "1.0",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "Render is starting 1.2a. Visitors stay on 1.0.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": true
+    }
+   ],
+   "windows": 0,
+   "decided": 1,
+   "facts": [
+    "c1",
+    "c2"
+   ]
+  },
+  {
+   "at_s": 10.2,
+   "phase": "learning",
+   "outcome": null,
+   "serving": "1.0",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "Measuring 1.0 for 20 s, to learn what normal looks like.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": true
+    }
+   ],
+   "windows": 0,
+   "decided": 1,
+   "facts": [
+    "c1",
+    "c2"
+   ]
+  },
+  {
+   "at_s": 15.4,
+   "phase": "learning",
+   "outcome": null,
+   "serving": "1.0",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "Measuring 1.0 for 20 s, to learn what normal looks like.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": true
+    }
+   ],
+   "windows": 1,
+   "decided": 1,
+   "facts": [
+    "c1",
+    "c2"
+   ]
+  },
+  {
+   "at_s": 20.3,
+   "phase": "learning",
+   "outcome": null,
+   "serving": "1.0",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "Measuring 1.0 for 20 s, to learn what normal looks like.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": true
+    }
+   ],
+   "windows": 2,
+   "decided": 1,
+   "facts": [
+    "c1",
+    "c2"
+   ]
+  },
+  {
+   "at_s": 25.2,
+   "phase": "learning",
+   "outcome": null,
+   "serving": "1.0",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "Measuring 1.0 for 20 s, to learn what normal looks like.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": true
+    }
+   ],
+   "windows": 3,
+   "decided": 1,
+   "facts": [
+    "c1",
+    "c2"
+   ]
+  },
+  {
+   "at_s": 30.2,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 4,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2"
+   ]
+  },
+  {
+   "at_s": 35.4,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 5,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4"
+   ]
+  },
+  {
+   "at_s": 40.3,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 6,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5"
+   ]
+  },
+  {
+   "at_s": 45.2,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 7,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6"
+   ]
+  },
+  {
+   "at_s": 50.2,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 8,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7"
+   ]
+  },
+  {
+   "at_s": 55.4,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 9,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8"
+   ]
+  },
+  {
+   "at_s": 60.3,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 10,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9"
+   ]
+  },
+  {
+   "at_s": 65.2,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 11,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10"
+   ]
+  },
+  {
+   "at_s": 70.2,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 12,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11"
+   ]
+  },
+  {
+   "at_s": 75.4,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 13,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11",
+    "k12"
+   ]
+  },
+  {
+   "at_s": 80.4,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 14,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11",
+    "k12",
+    "k13"
+   ]
+  },
+  {
+   "at_s": 85.2,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 15,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11",
+    "k12",
+    "k13",
+    "k14"
+   ]
+  },
+  {
+   "at_s": 90.4,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 16,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11",
+    "k12",
+    "k13",
+    "k14",
+    "k15"
+   ]
+  },
+  {
+   "at_s": 95.3,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 17,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11",
+    "k12",
+    "k13",
+    "k14",
+    "k15",
+    "k16"
+   ]
+  },
+  {
+   "at_s": 100.3,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 18,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11",
+    "k12",
+    "k13",
+    "k14",
+    "k15",
+    "k16",
+    "k17"
+   ]
+  },
+  {
+   "at_s": 105.3,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 19,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11",
+    "k12",
+    "k13",
+    "k14",
+    "k15",
+    "k16",
+    "k17",
+    "k18"
+   ]
+  },
+  {
+   "at_s": 110.4,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 20,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11",
+    "k12",
+    "k13",
+    "k14",
+    "k15",
+    "k16",
+    "k17",
+    "k18",
+    "k19"
+   ]
+  },
+  {
+   "at_s": 115.4,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 21,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11",
+    "k12",
+    "k13",
+    "k14",
+    "k15",
+    "k16",
+    "k17",
+    "k18",
+    "k19",
+    "k20"
+   ]
+  },
+  {
+   "at_s": 120.3,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 22,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11",
+    "k12",
+    "k13",
+    "k14",
+    "k15",
+    "k16",
+    "k17",
+    "k18",
+    "k19",
+    "k20",
+    "k21"
+   ]
+  },
+  {
+   "at_s": 125.2,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 23,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11",
+    "k12",
+    "k13",
+    "k14",
+    "k15",
+    "k16",
+    "k17",
+    "k18",
+    "k19",
+    "k20",
+    "k21",
+    "k22"
+   ]
+  },
+  {
+   "at_s": 130.5,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 24,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11",
+    "k12",
+    "k13",
+    "k14",
+    "k15",
+    "k16",
+    "k17",
+    "k18",
+    "k19",
+    "k20",
+    "k21",
+    "k22",
+    "k23"
+   ]
+  },
+  {
+   "at_s": 135.4,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 25,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11",
+    "k12",
+    "k13",
+    "k14",
+    "k15",
+    "k16",
+    "k17",
+    "k18",
+    "k19",
+    "k20",
+    "k21",
+    "k22",
+    "k23",
+    "k24"
+   ]
+  },
+  {
+   "at_s": 140.4,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 26,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11",
+    "k12",
+    "k13",
+    "k14",
+    "k15",
+    "k16",
+    "k17",
+    "k18",
+    "k19",
+    "k20",
+    "k21",
+    "k22",
+    "k23",
+    "k24",
+    "k25"
+   ]
+  },
+  {
+   "at_s": 145.3,
+   "phase": "watching",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 27,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11",
+    "k12",
+    "k13",
+    "k14",
+    "k15",
+    "k16",
+    "k17",
+    "k18",
+    "k19",
+    "k20",
+    "k21",
+    "k22",
+    "k23",
+    "k24",
+    "k25",
+    "k26"
+   ]
+  },
+  {
+   "at_s": 150.2,
+   "phase": "deciding",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": {
+    "id": 6,
+    "left_s": 180.0,
+    "answered": false
+   },
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 6,
+     "who": "guardian",
+     "text": "1.2a was good in all 24 checks. It is 1.2 without the change in book_page.py, so that change was very likely the trouble. Do you want to keep it? I go on watching. Without an answer within 3 minutes, visitors go back to 1.0.",
+     "at_s": 150.2,
+     "kind": "ask",
+     "facts": [
+      "k25",
+      "k26",
+      "k27"
+     ],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 28,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11",
+    "k12",
+    "k13",
+    "k14",
+    "k15",
+    "k16",
+    "k17",
+    "k18",
+    "k19",
+    "k20",
+    "k21",
+    "k22",
+    "k23",
+    "k24",
+    "k25",
+    "k26",
+    "k27"
+   ]
+  },
+  {
+   "at_s": 154.9,
+   "phase": "deciding",
+   "outcome": null,
+   "serving": "1.2a",
+   "question": {
+    "id": 6,
+    "left_s": 180.0,
+    "answered": true
+   },
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 6,
+     "who": "guardian",
+     "text": "1.2a was good in all 24 checks. It is 1.2 without the change in book_page.py, so that change was very likely the trouble. Do you want to keep it? I go on watching. Without an answer within 3 minutes, visitors go back to 1.0.",
+     "at_s": 150.2,
+     "kind": "ask",
+     "facts": [
+      "k25",
+      "k26",
+      "k27"
+     ],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 7,
+     "who": "you",
+     "text": "Keep 1.2a.",
+     "at_s": 154.5,
+     "kind": "decided",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 28,
+   "decided": 3,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11",
+    "k12",
+    "k13",
+    "k14",
+    "k15",
+    "k16",
+    "k17",
+    "k18",
+    "k19",
+    "k20",
+    "k21",
+    "k22",
+    "k23",
+    "k24",
+    "k25",
+    "k26",
+    "k27"
+   ]
+  },
+  {
+   "at_s": 155.5,
+   "phase": "ended",
+   "outcome": "kept",
+   "serving": "1.2a",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2a, 1.2 without the change in book_page.py.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2a is up after 10 s, and says that it is 1.2a. Visitors are still on 1.0.",
+     "at_s": 10.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2a answered each of the 4 kinds of test request.",
+     "at_s": 10.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 11 ms.",
+     "at_s": 30.2,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2a. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 30.2,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 6,
+     "who": "guardian",
+     "text": "1.2a was good in all 24 checks. It is 1.2 without the change in book_page.py, so that change was very likely the trouble. Do you want to keep it? I go on watching. Without an answer within 3 minutes, visitors go back to 1.0.",
+     "at_s": 150.2,
+     "kind": "ask",
+     "facts": [
+      "k25",
+      "k26",
+      "k27"
+     ],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 7,
+     "who": "you",
+     "text": "Keep 1.2a.",
+     "at_s": 154.5,
+     "kind": "decided",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 8,
+     "who": "guardian",
+     "text": "1.2a stays. Every visitor gets it from now on, and it is what I go back to if a later release turns bad.",
+     "at_s": 155.2,
+     "kind": "good",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 29,
+   "decided": 3,
+   "facts": [
+    "c1",
+    "c2",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11",
+    "k12",
+    "k13",
+    "k14",
+    "k15",
+    "k16",
+    "k17",
+    "k18",
+    "k19",
+    "k20",
+    "k21",
+    "k22",
+    "k23",
+    "k24",
+    "k25",
+    "k26",
+    "k27",
+    "k28"
+   ]
+  }
+ ],
+ "answers": []
+}

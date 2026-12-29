@@ -6,6 +6,7 @@ import { Panel } from "@/components/ui/Panel";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
 import { formatMs } from "@/lib/format";
 import { describeRelease, isGoing, versionOf, type CheckSide, type Release, type ReleaseCheck } from "@/lib/release";
+import { Decisions, type Linked } from "./Decisions";
 import { ReleasePicture } from "./ReleasePicture";
 import { Thread } from "./Thread";
 import { WhatWasWrong } from "./WhatWasWrong";
@@ -21,11 +22,14 @@ interface Props {
   moving?: boolean;
   /** What a person has to answer now. */
   question?: ReactNode;
+  /** The release whose suggestion led to this one, and the one that this one's led to. */
+  before?: Linked;
+  next?: Linked;
   children?: ReactNode;
 }
 
 /** One release: how it stands, where visitors go, and everything that was said. Going on, over, or a recording. */
-export function ReleaseView({ release: r, watch, mine, now, moving, question, children }: Props) {
+export function ReleaseView({ release: r, watch, mine, now, moving, question, before, next, children }: Props) {
   const learned = r.windows.filter((w) => !w.judged).length;
   const strip = r.windows.map((w) => ({ idx: w.idx, version: versionOf(r, w.serving), action: w.state === "rollback" ? ("rollback" as const) : ("none" as const), state_after: w.state }));
   const watching = r.phase === "watching" || r.phase === "learning";
@@ -35,7 +39,7 @@ export function ReleaseView({ release: r, watch, mine, now, moving, question, ch
         <Panel className="min-w-0">
           <div role="group" aria-label="How it stands">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h2 className="num">{`Release ${r.version}, ${r.title.toLowerCase()}`}</h2>
+              <h2 className="num max-w-none">{`Release ${r.version}, ${r.title.toLowerCase()}`}</h2>
               <ReleaseBadge outcome={isGoing(r) ? null : r.outcome} now={now} />
             </div>
             <p className="mt-3 mb-5 min-h-[2lh] max-w-[60ch] text-lg">{describeRelease(r, watch, mine)}</p>
@@ -55,6 +59,7 @@ export function ReleaseView({ release: r, watch, mine, now, moving, question, ch
         <div className="min-w-0 space-y-6">
           <WhatWasWrong release={r} />
           {children}
+          <Decisions decided={r.decided} mine={mine} before={before} next={next} />
         </div>
       </div>
       {r.windows.length > 0 && <Checks release={r} />}

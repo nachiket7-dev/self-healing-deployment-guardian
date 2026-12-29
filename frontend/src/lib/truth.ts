@@ -30,12 +30,19 @@ const DID: Partial<Record<NonNullable<Release["outcome"]>, string>> = {
   good: "Called it good.",
 };
 
+/** A version without one change is as good or bad as its release, unless the change that was left out is the one that broke it. */
+function truthOf({ version, without }: Release): Truth | undefined {
+  const truth = (sheet as Record<string, Truth>)[without?.version ?? version];
+  if (!without || !truth || truth.file !== without.file) return truth;
+  return { ends: "good", file: null, text: `Nothing was wrong with it. The change in ${without.file} is what broke ${without.version}, and this version does not have it.` };
+}
+
 /**
  * What was really wrong with a release that is over, beside what was said about it. The answers are in a file that the
  * guardian and the helper never see (a test checks that), and this page looks into it only at the end.
  */
 export function compare(r: Release): Compared | null {
-  const truth = (sheet as Record<string, Truth>)[r.version];
+  const truth = truthOf(r);
   if (r.phase !== "ended" || !truth) return null;
   const did = r.outcome && DID[r.outcome];
   const found = r.thread.find((e) => e.kind === "finding");
