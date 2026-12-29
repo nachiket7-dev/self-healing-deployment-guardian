@@ -90,8 +90,15 @@ export async function hiddenDots(page: Page): Promise<string[]> {
   );
 }
 
-/** How many pixels the whole page scrolls sideways. */
-export const sidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+/** How many pixels of something are past the right edge. The page never scrolls sideways (base.css), so they are cut off. */
+export const sidewaysScroll = (page: Page) =>
+  page.evaluate(() => {
+    const edge = document.documentElement.clientWidth;
+    /** In something that scrolls by itself, or that is only there to be read out. */
+    const apart = (e: Element | null): boolean => !!e && e !== document.body && (getComputedStyle(e).overflowX !== "visible" || apart(e.parentElement));
+    const out = [...document.body.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().right > edge + 0.5 && !apart(e.parentElement));
+    return Math.max(0, ...out.map((e) => e.getBoundingClientRect().right - edge));
+  });
 
 export interface Stop {
   tag: string;

@@ -10,12 +10,12 @@ interface Props extends SelectHTMLAttributes<HTMLSelectElement> {
 export function SelectField({ label, options, id, name, ...rest }: Props) {
   const fieldId = id ?? `field-${name ?? label.toLowerCase().replace(/\s+/g, "-")}`;
   return (
-    <div className="flex items-center gap-2 text-sm text-muted">
+    <div className="flex max-w-full items-center gap-2 text-sm text-muted">
       <label htmlFor={fieldId}>{label}</label>
       <select
         id={fieldId}
         name={name ?? fieldId}
-        className="h-9 rounded-pill border border-field bg-paper px-2.5 text-ink pointer-coarse:h-11"
+        className="h-9 min-w-0 rounded-pill border border-field bg-paper px-2.5 text-ink pointer-coarse:h-11"
         {...rest}
       >
         {options.map((o) => (
