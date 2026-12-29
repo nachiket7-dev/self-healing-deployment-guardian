@@ -16,12 +16,17 @@ export async function openPage(page: Page, name: string) {
   await expect(page.getByRole("heading", { level: 1, name: new RegExp(name, "i") })).toBeVisible();
 }
 
-/** Start a release in the live room. In sample mode it is a recording that ends by itself after a few seconds. */
-export async function startRelease(page: Page, version: string) {
+/** Chooses what to release in the live room, and returns the button that starts it. */
+export async function chooseRelease(page: Page, version: string) {
   await openPage(page, "Release room");
   await page.getByRole("button", { name: "Try it live" }).click();
   await page.getByRole("radio", { name: new RegExp(version.replace(".", "\\.")) }).check();
-  await page.getByRole("button", { name: `Start release ${version}` }).click();
+  return page.getByRole("button", { name: `Start release ${version}` });
+}
+
+/** Start a release in the live room. In sample mode it is a recording that ends by itself after a few seconds. */
+export async function startRelease(page: Page, version: string) {
+  await (await chooseRelease(page, version)).click();
   await expect(page.getByText("Going on now")).toBeVisible();
 }
 

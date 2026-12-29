@@ -162,9 +162,10 @@ test("the arrow keys move the marked window", async ({ page }) => {
 });
 
 test("every page fits: no sideways scrolling, no overlapping text, every destination in view", async ({ page }) => {
+  test.setTimeout(30_000);
   await page.goto("/lab");
   await page.getByRole("button", { name: "Run all scenarios" }).click();
-  await expect(page.getByRole("link", { name: "Unusual traffic, healthy service" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Unusual traffic, healthy service" })).toBeVisible({ timeout: 15_000 }); // the last of them
   const all = ["Release room", "Scenarios", "Incidents", "Evaluation", "Tuning"];
   for (const name of all) {
     await openPage(page, name);

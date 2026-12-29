@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { clippedChartText, faintText, headingProblems, openPage, overlappingText, sidewaysScroll, startRelease } from "./helpers";
+import { chooseRelease, clippedChartText, faintText, headingProblems, openPage, overlappingText, sidewaysScroll, startRelease } from "./helpers";
 
 /** These play recorded releases of the real guardian, faster (src/lib/recordings). */
 const sentence = (page: Page) => page.getByRole("group", { name: "How it stands" });
@@ -29,16 +29,29 @@ async function listen(page: Page) {
   return () => page.evaluate(() => (window as unknown as { heard: string[] }).heard.join(" | "));
 }
 
+/** Some moments last less than a second, and on a slow computer a test would miss them. So the page's time stands still, */
+const holdTime = (page: Page) => page.clock.pauseAt(Date.now() + 10_000); // it can only go forward
+/** and goes on, a little at a time, until this is said about the release. */
+const until = (page: Page, said: string) =>
+  expect(async () => {
+    await page.clock.runFor(100);
+    await expect(sentence(page)).toContainText(said, { timeout: 1 });
+  }).toPass({ intervals: [0], ...ENDED });
+
 test("the first page plays a real release by itself, and says at its end what was really wrong", async ({ page }) => {
   test.setTimeout(30_000);
+  await page.clock.install();
+  await holdTime(page);
   await page.goto("/");
-  await expect(sentence(page)).toContainText("Render is starting 1.2. Visitors stay on 1.0.");
+  await until(page, "Render is starting 1.2. Visitors stay on 1.0.");
   await expect(sentence(page)).toContainText("Recorded");
   await readable(page, "at the beginning");
   expect(await primaries(page)).toBe(1); // Try it live
-  await expect(page.locator('[data-edge="v2"]')).toHaveAttribute("data-active", "true", ENDED); // visitors got it
+  await until(page, "Visitors get 1.2.");
+  await expect(page.locator('[data-edge="v2"]')).toHaveAttribute("data-active", "true");
   await expect(page.getByText("What was really wrong")).toHaveCount(0);
-  await expect(sentence(page)).toContainText("Taken back, recovered", ENDED); // and were sent back
+  await until(page, "Taken back, recovered");
+  await expect(page.locator('[data-edge="v1"]')).toHaveAttribute("data-active", "true");
   await expect(page.getByRole("button", { name: "Replay" })).toBeVisible();
   const truth = panel(page, "What was really wrong");
   await expect(truth).toContainText("Four of the twelve books have no subtitle.");
@@ -83,13 +96,19 @@ test("somebody who asked for less motion sees the end of the recording at once, 
 
 test("a broken release is caught, taken back and explained, and a question gets an answer", async ({ page }) => {
   test.setTimeout(30_000);
+  await page.clock.install();
   await page.goto("/");
-  await startRelease(page, "1.2");
-  await expect(sentence(page)).toContainText("Render is starting 1.2. Visitors stay on 1.0.");
-  await expect(page.locator('[data-edge="v2"]')).toHaveAttribute("data-active", "true", ENDED); // visitors got it
-  await expect(page.locator('[data-node="v2"]')).toHaveAttribute("data-tone", "bad", ENDED);
-  await expect(page.locator('[data-edge="v1"]')).toHaveAttribute("data-active", "true", ENDED); // and were sent back
-  await expect(sentence(page)).toContainText("1.2 was taken back. Visitors got 1.0 again, and it was checked.", ENDED);
+  const start = await chooseRelease(page, "1.2");
+  await holdTime(page);
+  await start.click();
+  await until(page, "Render is starting 1.2. Visitors stay on 1.0.");
+  await until(page, "Visitors get 1.2.");
+  await expect(page.locator('[data-edge="v2"]')).toHaveAttribute("data-active", "true");
+  await until(page, "1.2 had a bad check.");
+  await expect(page.locator('[data-node="v2"]')).toHaveAttribute("data-tone", "bad");
+  await until(page, "1.2 went bad. Everyone is back on 1.0");
+  await expect(page.locator('[data-edge="v1"]')).toHaveAttribute("data-active", "true");
+  await until(page, "1.2 was taken back. Visitors got 1.0 again, and it was checked.");
   await expect(page.locator('[data-node="v1"]')).toHaveAttribute("data-tone", "ok");
 
   const finding = entry(page, "The suspect is the change in book_page.py");
@@ -102,8 +121,10 @@ test("a broken release is caught, taken back and explained, and a question gets 
   const byTheHelper = panel(page, "What happened").locator('[data-who="helper"]');
   await expect(byTheHelper).toHaveCount(2); // what it made of it, and what it suggests
   await ask.getByRole("button", { name: "Why did only some books fail?" }).click();
+  await page.clock.runFor(100); // an answer takes longer
   await expect(ask.locator('[data-who="you"]')).toContainText("Why did only some books fail?");
   await expect(ask.locator('[data-who="helper"]')).toContainText("I am reading the record.");
+  await page.clock.resume();
   await expect(ask.locator('[data-who="helper"]')).toContainText("book_page.py");
   await expect(byTheHelper).toHaveCount(2); // the answer is not for everybody
   await ask.getByLabel("Your question").fill("What is the weather like?");
@@ -216,15 +237,19 @@ test("a release from the past opens at its top, while another one is going on", 
 
 test("the live room is readable in every moment of a release", async ({ page }) => {
   test.setTimeout(40_000);
+  await page.clock.install();
   await page.goto("/?live=1");
   await expect(page.getByText("Choose a release")).toBeVisible();
   await readable(page, "choosing");
-  await startRelease(page, "1.2");
-  const phases = [/starting 1\.2/, /measure what normal/, /had a bad check/, /went bad/, /was taken back/];
+  const start = await chooseRelease(page, "1.2");
+  await holdTime(page);
+  await start.click();
+  const phases = ["Render is starting 1.2.", "I measure what normal looks like", "Visitors get 1.2.", "1.2 had a bad check.", "1.2 went bad.", "The helper is reading", "Visitors got 1.0 again, and it was checked."];
   for (const phase of phases) {
-    await expect(sentence(page)).toContainText(phase, ENDED);
-    await readable(page, String(phase));
+    await until(page, phase);
+    await readable(page, phase);
   }
+  await page.clock.resume();
   await page.getByRole("button", { name: "Please roll it back now" }).click();
   await expect(panel(page, "Ask about this release")).toContainText("I only explain.");
   for (const opened of await page.locator('[data-part="entry"] summary').all()) await opened.click();

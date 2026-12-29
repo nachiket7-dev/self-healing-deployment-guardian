@@ -517,7 +517,9 @@ describe("the live room", () => {
       now = null;
       past = {};
       answers.mockImplementation((url, init) => {
-        if (init.method === "GET") return json(url.endsWith("/room") ? room(now) : past[Number(url.split("/").at(-1))] ?? now);
+        if (url.endsWith("/room")) return json(room(now));
+        const asked = past[Number(url.split("/").at(-1))] ?? now;
+        if (init.method === "GET") return asked ? json(asked) : json({ detail: "That release is not in the guardian's memory." }, 404);
         if (url.endsWith("/releases")) return json({ ...(now = { ...BAD[at("deploying")], id: 71 }), ticket: "the-ticket" }, 201);
         return answer(JSON.parse(String(init.body)));
       });
@@ -643,7 +645,8 @@ describe("the live room", () => {
     it("says it as well when a guardian without a database has forgotten the release", async () => {
       await mine();
       now = null;
-      await pass(16_000);
+      await pass(16_000); // the room, and then the release
+      await pass(300);
       expect(address().get("release")).toBe("71");
       expect(group()).toBeNull();
       expect(screen.getByText("The guardian was restarted, so what was suggested cannot be answered any more.")).toBeInTheDocument();

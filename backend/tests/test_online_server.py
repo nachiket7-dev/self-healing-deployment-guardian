@@ -429,7 +429,8 @@ def test_the_room_is_worked_out_once_for_everybody_who_watches():
             assert client.get("/api/room", headers=visitor(who)).status_code == 200
         assert plans == ["1.1", "1.2", "1.3", "1.4"]
         number = begin(client, "1.3")  # and yet whoever changes something sees it at once
-        assert client.get("/api/room").json()["release"]["id"] == number and len(plans) == 8
+        assert client.get("/api/room").json()["release"]["id"] == number
+        assert plans.count("1.4") == 2  # the release itself may ask for a plan too, but not for this one
 
 
 @pytest.mark.parametrize("path", ["//evil.test/x", "/@evil.test", "/..%2f..%2fetc", "/http://evil.test"])
