@@ -6,9 +6,9 @@ A release can start well and then go bad, and people often notice late. This gua
 
 **[Try it online](https://nachiket7-dev.github.io/self-healing-deployment-guardian/)**, without an account. The page opens with a recorded release. Press **Try it live** and choose a new version of a small bookshop, a good one or one that is broken on purpose. It is really deployed while you watch. The free servers sleep when nobody visits, and usually need half a minute to wake up.
 
-[![A recorded release plays. Version 1.2 of the bookshop starts beside 1.0, and then visitors get it. After three bad checks in a row they are back on 1.0. At the end the page shows what was really wrong.](docs/demo.gif)](https://nachiket7-dev.github.io/self-healing-deployment-guardian/guardian.mp4)
+[![A recorded release plays. Version 1.2 of the bookshop starts beside 1.0, and then visitors get it. After three bad checks in a row they are back on 1.0. At the end the page shows what the AI suggested, what was done about it, and what was really wrong.](docs/demo.gif)](https://nachiket7-dev.github.io/self-healing-deployment-guardian/guardian.mp4)
 
-*Version 1.2 fails for every third book. After three bad checks in a row, visitors are back on 1.0. This is a real run on Render, recorded and played faster. **[Watch the whole story with captions](https://nachiket7-dev.github.io/self-healing-deployment-guardian/guardian.mp4)** (85 seconds, no sound).*
+*Version 1.2 fails for every third book. After three bad checks in a row, visitors are back on 1.0. The AI then suggests the same release without the change that broke it, and a person says yes. This is a real run on Render, recorded and played faster. **[Watch the whole story with captions](https://nachiket7-dev.github.io/self-healing-deployment-guardian/guardian.mp4)** (89 seconds, no sound).*
 
 Built with FastAPI, React, TypeScript, SQLite, Postgres and scikit-learn. It runs online on free services, with no payment card.
 
@@ -25,7 +25,7 @@ Built with FastAPI, React, TypeScript, SQLite, Postgres and scikit-learn. It run
 7. Then you get a suggestion with two buttons, for example to release the same version again without the change that is under suspicion. Fixed rules say what is possible, and the AI chooses from that. A yes counts once and starts exactly that release.
 8. At the end the page shows what was really wrong, beside what the guardian, the rules and the AI said. Neither the guardian nor the AI is ever told. A short record lists who decided what: the guardian, a visitor or the owner.
 
-![The end of a broken release. 1.2 was taken back and 1.0 is serving again. The page lists what happened, says what was really wrong, and shows a question to the AI with its answer.](docs/screenshots/release-room.png)
+![The end of a broken release. 1.2 was taken back and 1.0 is serving again. The AI suggests to release 1.2 again without one of its changes, and two buttons answer that. The page lists what happened, says what was really wrong, and shows a question to the AI with its answer.](docs/screenshots/release-room.png)
 
 *The end of the same release. The guardian and the rules get "Right" or "Wrong" from code. Whether the AI was right is for you to judge.*
 
@@ -243,7 +243,7 @@ The UI follows [Hallmark](https://github.com/Nutlope/hallmark), a design skill f
 - `docs/PROJECT_PLAN.md` is the plan from the planning workbook, with a status section.
 - `docs/ROADMAP.md` lists what is left to make this a finished project, in priority order.
 - `docs/UI_POLISH.md` is the plan and prompts for taking the interface from clean to memorable (topology view, linked charts, light theme, screenshots).
-- `docs/VISION_PLAN.md` is the plan for the release room, stage by stage. The first four stages are built.
+- `docs/VISION_PLAN.md` is the plan for the release room, stage by stage. The first four stages are online.
 - `docs/DIRECTIONS.md` is the wider menu of directions the project could take, with where each would go in the code.
 
 ## Layout
@@ -265,7 +265,7 @@ DESIGN.md   Locked design system.      AGENTS.md   Rules for coding agents.
 - The release room was tried with one small app and four releases. It cannot see a wrong answer that is sent with a success code, and going back does not bring back data, so the app must store nothing.
 - Free servers are slow to wake. It usually took them half a minute, and once 20 minutes. Their hours are limited too: when those of a month are used up, the live part stops until the next month. The recordings still play.
 - A visitor is told apart by their internet connection, so people who share one also share its limits.
-- The AI can be wrong. It has not been measured on new cases yet. In a first try with instructions hidden in errors, code and questions, it obeyed 2 of 20. The checks caught both, but this is a try and not a measurement.
+- The AI can be wrong. It has not been measured on new cases yet. In ten real releases one of its answers was only half right: with the change that it advised, the shop would have started, but every order would have failed. In a first try with instructions hidden in errors, code and questions, it obeyed 2 of 20. The checks caught both, but this is a try and not a measurement.
 - Not built yet: canary percentages, Prometheus and Grafana, Docker Compose. See the status section of `docs/PROJECT_PLAN.md`.
 - A release that is slow for three windows while it warms up is rolled back, although it would have recovered. One of the recordings shows it.
 - At low request counts one window can breach by chance. That is why a single bad window only makes the state Suspect.

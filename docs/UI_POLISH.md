@@ -153,7 +153,7 @@ Use briefs 4 and 6 in `docs/UI_BRIEFS.md`, then run Lighthouse on `/` and on a r
 
 ### U6. Proof assets
 
-Done: `npm run screenshots` and `npm run demo` make everything the README shows, so run both again after a visible change. The GIF is 14 seconds, not 20 to 30, because nothing new happens after recovery is verified. The Incidents page is not in the README. The prompt is kept for another round.
+Done: `npm run screenshots` and `npm run demo` make everything the README shows, so run both again after a visible change. The GIF now shows a real release from the release room and takes 24 seconds. The Incidents page is not in the README. The prompt is kept for another round.
 
 ```text
 Read docs/UI_POLISH.md. Produce the README hero material:

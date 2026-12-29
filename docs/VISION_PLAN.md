@@ -1,6 +1,6 @@
 # Vision plan: from a simulated demo to a public release helper you talk to
 
-Status: **Stages 1 to 3 are online, and the release room is open to everyone. Stage 4 is built and rehearsed, and not online yet.** Written 26 December 2026. Render passed its trial. The free AI narrowly failed its own on speed, so simple rules come first and the AI explains (see "Results of Stage 0"). Limits and prices come from each provider's own pages on that date, unless marked as an estimate.
+Status: **Stages 1 to 4 are online, and the release room is open to everyone. Stage 5, which measures the helper, comes next.** Written 26 December 2026. Render passed its trial. The free AI narrowly failed its own on speed, so simple rules come first and the AI explains (see "Results of Stage 0"). Limits and prices come from each provider's own pages on that date, unless marked as an estimate.
 
 ## What it will be
 
@@ -291,8 +291,8 @@ Suggestions with buttons, single-use approvals, a record of who decided what, ex
 - [x] An explanation, and the reason for a suggestion, lose every sentence that names a figure, a file or an address that was not recorded, calls a broken version fine, or claims to have acted. A reason may promise nothing either
 - [x] Hidden instructions: in the tests with an AI that obeys everything, and once with the real one
 - [x] All of it rehearsed on the Mac, with the real AI
-- [ ] Online, and tried there once more
-- [ ] New recordings, so that the one that greets a visitor also shows a suggestion, and with them a new video and new pictures
+- [x] Online, and tried there once more
+- [x] New recordings, so that the one that greets a visitor also shows a suggestion, and with them a new video and new pictures
 
 What building it showed (rehearsed on 28 and 29 December 2026 on the Mac: the public build, a stand-in for Render, and the real AI):
 - **The whole loop works.** 1.2 was taken back after 3 bad checks. The suggestion came about 3 seconds after the rules had named the suspect: 1.2 again without the change in `book_page.py`. After a yes, 1.2a passed all 24 checks and was kept. Somebody who opened the bookshop every second got 1.0, 1.2, 1.0 and 1.2a, in this order, and was never told that it is closed.
@@ -302,6 +302,20 @@ What building it showed (rehearsed on 28 and 29 December 2026 on the Mac: the pu
 - **Those who watched did not see the answer.** Their page went on showing a suggestion that had long been answered. It now reads that release again once the next one begins.
 - **An old mistake at the switch came up.** Now and then a visitor was told that the bookshop was closed, although it was not: the request was under way at the very moment when visitors were sent to another version. The guardian now judges an answer by what was right when the request began.
 - **The page is online before the guardian, once more.** With the guardian of Stage 3 the new page works as before and has no suggestions. The old page also works with the new guardian, and shows a suggestion as a sentence without buttons.
+
+What the real services showed (29 December 2026, ten releases in 20 minutes). For five of them a script used the public page like an ordinary visitor, while a second visitor watched on a page of a phone's size. The other five were started with the owner's key. The first page now plays the visitor's five, one run each:
+
+| | 1.2, some books fail | 1.2a, after the yes | 1.3, never starts | 1.4, one book in twelve fails | 1.1, good |
+|---|---|---|---|---|---|
+| New version up after | 22 s | 25 s | never, known after 31 s, and both places had to wake up first | 20 s | 21 s |
+| Visitors got it for | 15 s, 3 bad checks | 2 min, 24 good checks, then kept | not at all | 40 s, 5 bad checks | 2 min, 24 good checks, then kept |
+| From start to the suggestion | 77 s | none needed | 34 s | 100 s | none needed |
+| Test requests that failed on a healthy version | 0 of 250 | 0 of 1,400 | none sent | 0 of 375 | 0 of 1,400 |
+
+- **All ten ended right.** Three were taken back, three never started and no visitor got them, and four were good and kept. In each of the six broken ones the rules named the right file. One to five seconds later the AI suggested the same version without the change in that file. One of these suggestions got a yes, three a no, and two no answer.
+- **One answer of the AI was only half right.** It answered all 13 questions. Asked how to make 1.3 start, it said to remove the line that fetches the discount code. On a copy, the shop then starts, but every order fails, because another line still uses that code. The guardian tries an order before visitors get a version, so it would have sent nobody there. But no check can see that an advice falls short. Stage 5 has to count such answers too.
+- **An answer counts once, and only from the one who may give it.** A second answer, a change of mind, a made-up ticket and a call from another website were all refused. The visitor who only watched never got a button. And a suggestion does not wait for ever: one lapsed when the next release began, and one when the guardian had slept and started again. The late answer to that one was refused too, and the shop still had 1.0.
+- **The page had three faults of its own.** On a phone the list of recordings was cut off, and the browser test for that could not see it. The test now measures what sticks out, and it found the list at once. A recording showed what was suggested only far down, and now says it at the top, with what was done about it. And somebody who watched with a screen reader heard the suggestion, but not the answer to it.
 
 ### Stage 5. Measure the helper (the largest stage)
 Cases with known causes, including innocent releases, recorded once and replayed for ever. The helper against the rules, against no evidence, and against the code change alone. Time three cases first, then choose 24 or 40; the daily AI limit means this runs over several days. With 24, never claim that it beats the rules. The pass mark is written down before measuring, and the result is published either way.
