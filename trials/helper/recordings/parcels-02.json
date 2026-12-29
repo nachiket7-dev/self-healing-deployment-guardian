@@ -1,0 +1,69 @@
+{
+ "every_s": 5.0,
+ "started": "2026-12-29T18:06:22+00:00",
+ "outcome": "never_served",
+ "early": [
+  {
+   "role": "v2",
+   "note": "500 {\"error\":\"TypeError: can't multiply sequence by non-int of type 'float'\"}",
+   "when": "at the first try of GET /price?kg=2&to=FR"
+  }
+ ],
+ "thread": [
+  {
+   "seq": 0,
+   "who": "you",
+   "text": "Started release 1.1, simpler sums.",
+   "at_s": 0.0,
+   "kind": "started",
+   "facts": [],
+   "basis": null,
+   "pending": false
+  },
+  {
+   "seq": 1,
+   "who": "guardian",
+   "text": "Both places for the app are awake.",
+   "at_s": 0.0,
+   "kind": "note",
+   "facts": [],
+   "basis": null,
+   "pending": false
+  },
+  {
+   "seq": 2,
+   "who": "guardian",
+   "text": "1.1 is up after 3 s, and says that it is 1.1. Visitors are still on 1.0.",
+   "at_s": 3.1,
+   "kind": "note",
+   "facts": [],
+   "basis": null,
+   "pending": false
+  },
+  {
+   "seq": 3,
+   "who": "guardian",
+   "text": "1.1 failed its first try. GET /price?kg=2&to=FR gave: 500 {\"error\":\"TypeError: can't multiply sequence by non-int of type 'float'\"}. No visitor was ever sent to it.",
+   "at_s": 3.3,
+   "kind": "bad",
+   "facts": ["l1"],
+   "basis": null,
+   "pending": false
+  }
+ ],
+ "decided": [
+  {
+   "at_s": 0.0,
+   "who": "visitor",
+   "what": "Release 1.1",
+   "why": ""
+  },
+  {
+   "at_s": 3.3,
+   "who": "guardian",
+   "what": "Send nobody to 1.1",
+   "why": "It failed its first try."
+  }
+ ],
+ "checks": []
+}

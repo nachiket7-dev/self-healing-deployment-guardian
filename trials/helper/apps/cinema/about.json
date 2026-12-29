@@ -1,0 +1,12 @@
+{
+  "name": "Cinema",
+  "about": "A small cinema with ten films. Every running version uses the same database.",
+  "serving": "1.0",
+  "limits": { "latency_floor_ms": 150, "error_margin": 0.05 },
+  "requests": [
+    { "route": "GET /", "count": 5 },
+    { "route": "GET /films/{id}", "count": 10, "ids": 10 },
+    { "route": "GET /search?q=sea", "count": 5 },
+    { "route": "POST /films/{id}/tickets", "count": 5, "ids": 10 }
+  ]
+}

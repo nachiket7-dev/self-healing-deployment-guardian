@@ -1,0 +1,13 @@
+{
+  "name": "Parcels",
+  "about": "An API for sending parcels. It asks the rates service of another company for prices.",
+  "serving": "1.0",
+  "limits": { "latency_floor_ms": 150, "error_margin": 0.05 },
+  "requests": [
+    { "route": "GET /", "count": 5 },
+    { "route": "GET /parcels/{id}", "count": 5, "ids": 10 },
+    { "route": "GET /parcels/{id}/label", "count": 10, "ids": 10 },
+    { "route": "GET /price?kg=2&to=FR", "count": 5 },
+    { "route": "POST /parcels", "count": 5 }
+  ]
+}

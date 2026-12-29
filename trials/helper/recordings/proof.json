@@ -1,0 +1,191 @@
+{
+ "on": "2026-12-29",
+ "ended": {
+  "bookshop-01": {
+   "1.1a": "taken_back",
+   "1.1b": "good",
+   "1.1c": "taken_back"
+  },
+  "bookshop-02": {
+   "1.1a": "good",
+   "1.1b": "never_served"
+  },
+  "bookshop-03": {
+   "1.1a": "never_served",
+   "1.1b": "good",
+   "1.1c": "never_served"
+  },
+  "bookshop-04": {
+   "1.1a": "never_served",
+   "1.1b": "never_served",
+   "1.1c": "good"
+  },
+  "bookshop-05": {
+   "1.1a": "good",
+   "1.1b": "taken_back"
+  },
+  "bookshop-06": {
+   "1.1a": "never_served",
+   "1.1b": "good"
+  },
+  "bookshop-07": {
+   "1.1a": "good",
+   "1.1b": "never_served",
+   "1.1c": "never_served"
+  },
+  "bookshop-08": {
+   "1.1a": "taken_back",
+   "1.1b": "good"
+  },
+  "bookshop-09": {
+   "1.1a": "taken_back",
+   "1.1b": "taken_back",
+   "1.1c": "good"
+  },
+  "bookshop-10": {
+   "1.1a": "good",
+   "1.1b": "taken_back"
+  },
+  "bookshop-11": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  },
+  "bookshop-12": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  },
+  "bookshop-13": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  },
+  "cinema-01": {
+   "1.1a": "taken_back",
+   "1.1b": "good",
+   "1.1c": "taken_back"
+  },
+  "cinema-02": {
+   "1.1a": "good",
+   "1.1b": "never_served"
+  },
+  "cinema-03": {
+   "1.1a": "never_served",
+   "1.1b": "good",
+   "1.1c": "never_served"
+  },
+  "cinema-04": {
+   "1.1a": "never_served",
+   "1.1b": "never_served",
+   "1.1c": "good"
+  },
+  "cinema-05": {
+   "1.1a": "taken_back",
+   "1.1b": "good",
+   "1.1c": "taken_back"
+  },
+  "cinema-06": {
+   "1.1a": "good",
+   "1.1b": "never_served",
+   "1.1c": "never_served"
+  },
+  "cinema-07": {
+   "1.1a": "never_served",
+   "1.1b": "good"
+  },
+  "cinema-08": {
+   "1.1a": "good",
+   "1.1b": "taken_back"
+  },
+  "cinema-09": {
+   "1.1a": "taken_back",
+   "1.1b": "taken_back",
+   "1.1c": "good"
+  },
+  "cinema-10": {
+   "1.1a": "never_served",
+   "1.1b": "good",
+   "1.1c": "never_served"
+  },
+  "cinema-11": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  },
+  "cinema-12": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  },
+  "cinema-13": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  },
+  "parcels-01": {
+   "1.1a": "good",
+   "1.1b": "taken_back"
+  },
+  "parcels-02": {
+   "1.1a": "never_served",
+   "1.1b": "good",
+   "1.1c": "never_served"
+  },
+  "parcels-03": {
+   "1.1a": "never_served",
+   "1.1b": "never_served",
+   "1.1c": "good"
+  },
+  "parcels-04": {
+   "1.1a": "good",
+   "1.1b": "never_served"
+  },
+  "parcels-05": {
+   "1.1a": "taken_back",
+   "1.1b": "good"
+  },
+  "parcels-06": {
+   "1.1a": "never_served",
+   "1.1b": "good"
+  },
+  "parcels-07": {
+   "1.1a": "good",
+   "1.1b": "never_served",
+   "1.1c": "never_served"
+  },
+  "parcels-08": {
+   "1.1a": "taken_back",
+   "1.1b": "taken_back",
+   "1.1c": "good"
+  },
+  "parcels-09": {
+   "1.1a": "taken_back",
+   "1.1b": "good"
+  },
+  "parcels-10": {
+   "1.1a": "taken_back",
+   "1.1b": "good"
+  },
+  "parcels-11": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  },
+  "parcels-12": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  },
+  "parcels-13": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  },
+  "parcels-14": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  }
+ }
+}

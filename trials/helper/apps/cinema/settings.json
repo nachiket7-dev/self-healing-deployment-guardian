@@ -1,0 +1,4 @@
+{
+  "DATABASE_WAIT_MS": 1000,
+  "SEARCH_RESULTS": 20
+}

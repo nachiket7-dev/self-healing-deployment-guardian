@@ -1,0 +1,69 @@
+{
+ "every_s": 5.0,
+ "started": "2026-12-29T18:18:32+00:00",
+ "outcome": "never_served",
+ "early": [
+  {
+   "role": "v2",
+   "note": "KeyError: 'RATES_KEY' (rates.py, line 10)",
+   "when": "printed while it was starting"
+  }
+ ],
+ "thread": [
+  {
+   "seq": 0,
+   "who": "you",
+   "text": "Started release 1.1, a key for the rates service.",
+   "at_s": 0.0,
+   "kind": "started",
+   "facts": [],
+   "basis": null,
+   "pending": false
+  },
+  {
+   "seq": 1,
+   "who": "guardian",
+   "text": "Both places for the app are awake.",
+   "at_s": 0.0,
+   "kind": "note",
+   "facts": [],
+   "basis": null,
+   "pending": false
+  },
+  {
+   "seq": 2,
+   "who": "guardian",
+   "text": "1.1 did not start. Render calls it “update failed”. No visitor was ever sent to it.",
+   "at_s": 1.1,
+   "kind": "bad",
+   "facts": [],
+   "basis": null,
+   "pending": false
+  },
+  {
+   "seq": 3,
+   "who": "guardian",
+   "text": "The last thing it printed was: KeyError: 'RATES_KEY' (rates.py, line 10)",
+   "at_s": 1.1,
+   "kind": "note",
+   "facts": ["l1"],
+   "basis": null,
+   "pending": false
+  }
+ ],
+ "decided": [
+  {
+   "at_s": 0.0,
+   "who": "visitor",
+   "what": "Release 1.1",
+   "why": ""
+  },
+  {
+   "at_s": 1.1,
+   "who": "guardian",
+   "what": "Send nobody to 1.1",
+   "why": "1.1 did not start. Render calls it “update failed”."
+  }
+ ],
+ "checks": []
+}
