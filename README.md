@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/nachiket7-dev/self-healing-deployment-guardian/actions/workflows/ci.yml/badge.svg)](https://github.com/nachiket7-dev/self-healing-deployment-guardian/actions/workflows/ci.yml)
 
-A release can start well and then go bad, and people often notice late. This guardian puts a new version of an app online beside the old one and sends both the same test requests. If the new one goes bad, it takes it back by itself, and says "recovered" only after **checking**. If going back does not help, it says so and asks for a person. Fixed rules decide. An AI explains in plain words what went wrong and answers questions, and never acts.
+A release can start well and then go bad, and people often notice late. This guardian puts a new version of an app online beside the old one and sends both the same test requests. If the new one goes bad, it takes it back by itself, and says "recovered" only after **checking**. If going back does not help, it says so and asks for a person. Fixed rules decide. An AI explains in plain words what went wrong, suggests what to do next and answers questions. It never acts: you decide, with a button.
 
 **[Try it online](https://nachiket7-dev.github.io/self-healing-deployment-guardian/)**, without an account. The page opens with a recorded release. Press **Try it live** and choose a new version of a small bookshop, a good one or one that is broken on purpose. It is really deployed while you watch. The free servers sleep when nobody visits, and usually need half a minute to wake up.
 
@@ -22,7 +22,8 @@ Built with FastAPI, React, TypeScript, SQLite, Postgres and scikit-learn. It run
 4. If it goes bad, visitors go back to the old version without asking you, because that is urgent and was agreed. It counts as recovered only after three good checks and a look at what a visitor gets.
 5. If it stays good for two minutes, you are asked whether to keep it. Without an answer within three minutes, visitors go back to the old version.
 6. When something went wrong, fixed rules name the suspect from recorded errors and the changed code. The AI may only explain that, and code removes every sentence with a figure that was not recorded. If the AI does not answer, the rules' answer stands.
-7. At the end the page shows what was really wrong, beside what the guardian, the rules and the AI said. Neither the guardian nor the AI is ever told.
+7. Then you get a suggestion with two buttons, for example to release the same version again without the change that is under suspicion. Fixed rules say what is possible, and the AI chooses from that. A yes counts once and starts exactly that release.
+8. At the end the page shows what was really wrong, beside what the guardian, the rules and the AI said. Neither the guardian nor the AI is ever told. A short record lists who decided what: the guardian, a visitor or the owner.
 
 ![The end of a broken release. 1.2 was taken back and 1.0 is serving again. The page lists what happened, says what was really wrong, and shows a question to the AI with its answer.](docs/screenshots/release-room.png)
 
@@ -30,7 +31,7 @@ Built with FastAPI, React, TypeScript, SQLite, Postgres and scikit-learn. It run
 
 ```mermaid
 flowchart LR
-  B["Web page: GitHub Pages"] -->|"start, keep, ask"| G
+  B["Web page: GitHub Pages"] -->|"start, keep, answer, ask"| G
   S["Visitors of the shop"] --> G
   subgraph R["Render: three small services"]
     G{{"Guardian: rules and router"}} --> X["Bookshop, first place"]
@@ -51,7 +52,7 @@ flowchart LR
 | Questions to the AI | 20 a day | 200 a day |
 | Pages of the bookshop | 60 a minute | |
 
-Only whoever started a release is asked whether to keep it. A question goes to the AI at Cloudflare, is shown to nobody else, and the guardian does not store it.
+Only whoever started a release is asked whether to keep it, and what to do next. A yes to a suggestion counts as a release. A question goes to the AI at Cloudflare, is shown to nobody else, and the guardian does not store it.
 
 If the guardian itself is restarted in the middle of a release, visitors get the old version, and the release is called interrupted, never a success. Past releases, and which version was kept, are in a database. [docs/VISION_PLAN.md](docs/VISION_PLAN.md) has the plan, the trials of the free services, and what went wrong on the way.
 
@@ -173,7 +174,7 @@ The thick arrow is the only path that can change which version serves traffic, a
 |---|---|---|
 | Health policy | Judges a window: error rate over 5%, or p95 above both 2x the baseline and 400 ms. A request with no answer after 2 s counts as an error. Windows with too few requests are "no data", never healthy. | `backend/app/domain/policy.py` |
 | Routes | Judges each kind of request by itself over its last four windows, by the same limits. Used in the release room. | `backend/app/domain/routes.py` |
-| Release room | One real release from start to end: deploy, first try, watch, then go back and check, or ask a person whether to keep it, and explain. Only `slots.py` knows Render, and the helper cannot reach it. | `backend/app/online/`, `apps/bookshop/` |
+| Release room | One real release from start to end: deploy, first try, watch, then go back and check, or ask a person whether to keep it, explain, and suggest what could come next. Only `slots.py` knows Render, and the helper cannot reach it. | `backend/app/online/`, `apps/bookshop/` |
 | State machine | An explicit table: Healthy, Suspect, Rollback, Verifying, Resolved, Unresolved. Anything not in the table is rejected and logged. | `backend/app/domain/state_machine.py` |
 | Guardian | Window in, decision out. Rolls back after 3 breaching windows in a row, or 5 of the last 10 for a fault that comes and goes. Needs 2 healthy to clear a suspect, and 3 healthy in a row from v1 to verify recovery, within 10 windows. If v1 itself is failing, it asks for a person. | `backend/app/domain/guardian.py` |
 | Router | The only code that changes the active version. Refuses anything but `v1` and `v2`. | `backend/app/domain/router.py` |
@@ -188,7 +189,7 @@ Every number the policy uses is in one place: `PolicyConfig`.
 
 | Task | Command |
 |---|---|
-| Backend tests (about 400) | `cd backend && python -m pytest` |
+| Backend tests (about 520) | `cd backend && python -m pytest` |
 | N-seed table | `python -m app.cli evaluate --seeds 20` (add `--check` to fail on a wrong result) |
 | Results document and README table | `python -m app.cli results` (about 30 s) |
 | A real-HTTP incident | `python -m app.cli live --scenario hard_fault` (about 30 s, then open the run in the UI) |
@@ -223,6 +224,7 @@ The guardian that is online has a smaller one of its own:
 | `GET /api/room` | The app, its releases and what each will do, the last release, the past ones, and how many are left today |
 | `POST /api/releases` | Start one, with `{"version": "1.2"}`. The answer holds a ticket for whoever started it |
 | `POST /api/releases/{id}/decision` | Keep it, or not. Needs the ticket |
+| `POST /api/releases/{id}/suggestion` | Yes or no to what was suggested. Needs the ticket. A yes answers with the release that it started, and a ticket for that one |
 | `POST /api/releases/{id}/questions` | Ask the AI. Only whoever asks gets the answer |
 | `/shop/` | The bookshop, in the version that visitors get |
 
@@ -241,7 +243,7 @@ The UI follows [Hallmark](https://github.com/Nutlope/hallmark), a design skill f
 - `docs/PROJECT_PLAN.md` is the plan from the planning workbook, with a status section.
 - `docs/ROADMAP.md` lists what is left to make this a finished project, in priority order.
 - `docs/UI_POLISH.md` is the plan and prompts for taking the interface from clean to memorable (topology view, linked charts, light theme, screenshots).
-- `docs/VISION_PLAN.md` is the plan for the release room, stage by stage. The first three stages are built.
+- `docs/VISION_PLAN.md` is the plan for the release room, stage by stage. The first four stages are built.
 - `docs/DIRECTIONS.md` is the wider menu of directions the project could take, with where each would go in the code.
 
 ## Layout
@@ -263,7 +265,7 @@ DESIGN.md   Locked design system.      AGENTS.md   Rules for coding agents.
 - The release room was tried with one small app and four releases. It cannot see a wrong answer that is sent with a success code, and going back does not bring back data, so the app must store nothing.
 - Free servers are slow to wake. It usually took them half a minute, and once 20 minutes. Their hours are limited too: when those of a month are used up, the live part stops until the next month. The recordings still play.
 - A visitor is told apart by their internet connection, so people who share one also share its limits.
-- The AI can be wrong. It has not been measured on new cases yet.
+- The AI can be wrong. It has not been measured on new cases yet. In a first try with instructions hidden in errors, code and questions, it obeyed 2 of 20. The checks caught both, but this is a try and not a measurement.
 - Not built yet: canary percentages, Prometheus and Grafana, Docker Compose. See the status section of `docs/PROJECT_PLAN.md`.
 - A release that is slow for three windows while it warms up is rolled back, although it would have recovered. One of the recordings shows it.
 - At low request counts one window can breach by chance. That is why a single bad window only makes the state Suspect.

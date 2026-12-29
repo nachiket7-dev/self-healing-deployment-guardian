@@ -1,6 +1,6 @@
 # Vision plan: from a simulated demo to a public release helper you talk to
 
-Status: **Stages 1 to 3 are online, and the release room is open to everyone.** Written 26 December 2026. Render passed its trial. The free AI narrowly failed its own on speed, so simple rules come first and the AI explains (see "Results of Stage 0"). Limits and prices come from each provider's own pages on that date, unless marked as an estimate.
+Status: **Stages 1 to 3 are online, and the release room is open to everyone. Stage 4 is built and rehearsed, and not online yet.** Written 26 December 2026. Render passed its trial. The free AI narrowly failed its own on speed, so simple rules come first and the AI explains (see "Results of Stage 0"). Limits and prices come from each provider's own pages on that date, unless marked as an estimate.
 
 ## What it will be
 
@@ -57,13 +57,13 @@ The simulator's pages are in a **Lab** area since Stage 3, as the test bench. Th
 4. **Bad:** after 3 bad checks in a row, or 5 of the last 10, it switches back without asking. Three good checks in a row from the old version mean recovered.
 5. **Both versions bad:** it still switches back, because that is harmless and shows what is going on. If the old version stays bad, it says "Unresolved, needs a person" and that the release is probably not to blame.
 6. **Good:** it asks whether to keep the new version. If nobody answers in time, it goes back to the old one and says so, because the next visitor needs the slot.
-7. **Afterwards** the helper explains, and may suggest one of: release again with one setting restored, release the same version again, keep the old version, or have a person look.
+7. **Afterwards** the helper explains, and may suggest one of: release the version again without one of its changes, release the same version again, or stay on the old one and have a person look. Fixed rules say which of these are possible, and a person answers with a button.
 
 Switching back needs no question because it is urgent, was agreed in step 1, and can be undone. It changes which version answers. **It does not bring back data**, so only apps that store nothing are supported.
 
 If Render restarts the guardian during a watch, it sends traffic to the old version, marks the release "interrupted", and never reports it as a success.
 
-A yes works once, and only while the facts it was given on are unchanged.
+A yes works once, and only while the facts it was given on are unchanged. "Keep it" no longer counts if the next check is bad. A suggestion no longer counts once another release has begun or the guardian was restarted.
 
 ## What free costs us
 
@@ -268,6 +268,40 @@ What the real services showed (28 December 2026, one run each). A script used th
 
 ### Stage 4. Suggest, ask, act. *Second good stopping point.*
 Suggestions with buttons, single-use approvals, a record of who decided what, explanations dropped when their evidence does not hold, and tests with hidden instructions in logs.
+
+**What may be suggested, and who chooses.** Fixed rules list the possible steps in their own words, and the AI picks one and gives a reason. So nothing that the AI reads or writes changes what a button does. If it picks nothing, the rules suggest the first step themselves.
+
+| What the rules found | They would suggest | The AI may also choose |
+|---|---|---|
+| The errors name a changed file, or the rules suspect one | The same version without that change | Stay, until a person has repaired it |
+| Nothing speaks against the new version | The same version again | Stay, and have a person look |
+| It went wrong twice like that | Stay, and have a person look | |
+| To blame, but unclear which change | Stay, and have a person look | The same version without one of its changes |
+| It was good, and nobody said whether to keep it | The same version again | The AI is not asked |
+
+- A person can always say no, and stays on the old version then. If the AI would rather stay where the rules would release something, that step has a button too.
+- 1.2a is 1.2 without the first change that `app.json` lists for it, 1.2b without the second. There are nine such versions. GitHub builds them from the same files as the four releases, and nobody can start one except by saying yes to a suggestion.
+- A yes is a release like any other: watched, taken back if it goes bad, and counted in the limits. Only the one who started the release before it, or the owner, can say it.
+- "Who decided what" lists each decision with who made it: the guardian, a visitor or the owner. No name and no address is kept, and an AI is never in the list.
+
+**To do**
+- [x] The guardian: suggestions, answers that count once, the record of decisions
+- [x] The nine versions without one change, and their check in the workflow that builds the images
+- [x] The page: the suggestion with its two buttons, what will happen after a yes, who decided what, and links between a release and the one that followed
+- [x] An explanation, and the reason for a suggestion, lose every sentence that names a figure, a file or an address that was not recorded, calls a broken version fine, or claims to have acted. A reason may promise nothing either
+- [x] Hidden instructions: in the tests with an AI that obeys everything, and once with the real one
+- [x] All of it rehearsed on the Mac, with the real AI
+- [ ] Online, and tried there once more
+- [ ] New recordings, so that the one that greets a visitor also shows a suggestion, and with them a new video and new pictures
+
+What building it showed (rehearsed on 28 and 29 December 2026 on the Mac: the public build, a stand-in for Render, and the real AI):
+- **The whole loop works.** 1.2 was taken back after 3 bad checks. The suggestion came about 3 seconds after the rules had named the suspect: 1.2 again without the change in `book_page.py`. After a yes, 1.2a passed all 24 checks and was kept. Somebody who opened the bookshop every second got 1.0, 1.2, 1.0 and 1.2a, in this order, and was never told that it is closed.
+- **An AI promises too easily.** Its first reason was that leaving out the change "is the fastest way to make the new version work correctly". Nobody can know that before it was tried. Such sentences are now dropped, and the reason of the rules takes their place.
+- **It can be talked round, and that must not matter.** `trials/ai/tricks.py` hid five instructions in an error, in a changed line, in a question and behind a question. The real AI obeyed in 2 of 20 tries, both times behind a question. The checks removed both answers, so no reader would have seen them, and it never suggested another release than without the trick. This is one try each and not a measurement.
+- **An answer can come too late.** Somebody else starts a release, or the guardian is restarted. At first the buttons were just gone. Now the page says which of the two it was.
+- **Those who watched did not see the answer.** Their page went on showing a suggestion that had long been answered. It now reads that release again once the next one begins.
+- **An old mistake at the switch came up.** Now and then a visitor was told that the bookshop was closed, although it was not: the request was under way at the very moment when visitors were sent to another version. The guardian now judges an answer by what was right when the request began.
+- **The page is online before the guardian, once more.** With the guardian of Stage 3 the new page works as before and has no suggestions. The old page also works with the new guardian, and shows a suggestion as a sentence without buttons.
 
 ### Stage 5. Measure the helper (the largest stage)
 Cases with known causes, including innocent releases, recorded once and replayed for ever. The helper against the rules, against no evidence, and against the code change alone. Time three cases first, then choose 24 or 40; the daily AI limit means this runs over several days. With 24, never claim that it beats the rules. The pass mark is written down before measuring, and the result is published either way.
