@@ -1,0 +1,317 @@
+{
+ "bookshop-01": {
+  "changes": {
+   "book_page.py": [
+    [
+     "{escape(book[\"subtitle\"])}",
+     "{escape(book[\"subtitle\"]) if book[\"subtitle\"] else \"\"}"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bookshop-02": {
+  "changes": {
+   "checkout.py": [
+    [
+     "date.today() + 3",
+     "date.today()"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bookshop-03": {
+  "changes": {
+   "settings.json": [
+    [
+     "CACHE_MINUTES",
+     "CACHE_SECONDS"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bookshop-04": {
+  "changes": {
+   "checkout.py": [
+    [
+     "thank_you(name: str)",
+     "thank_you()"
+    ],
+    [
+     "Thank you, {name}.",
+     "Thank you."
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bookshop-06": {
+  "changes": {
+   "app.py": [
+    [
+     "@app.get(\"/book/{book_id}\")",
+     "@app.get(\"/books/{book_id}\")"
+    ],
+    [
+     "<a href=\"book/{b[\"id\"]}\">",
+     "<a href=\"books/{b[\"id\"]}\">"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bookshop-07": {
+  "changes": {
+   "books.py": [
+    [
+     "\"N. Kelly\", \"price\": 7}\n",
+     "\"N. Kelly\", \"price\": 7},\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bookshop-09": {
+  "changes": {
+   "book_page.py": [
+    [
+     "    following = find(book[\"id\"] + 1)\n",
+     "    following = find(book[\"id\"] + 1)\n    link = f'<a href=\"{following[\"id\"]}\">Next: {following[\"title\"]}</a>' if following else \"\"\n"
+    ],
+    [
+     "<p><a href=\"{following[\"id\"]}\">Next: {following[\"title\"]}</a></p>",
+     "<p>{link}</p>"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bookshop-10": {
+  "changes": {
+   "books.py": [
+    [
+     "\"author\": \"M. Okafor\"",
+     "\"authors\": [\"M. Okafor\"]"
+    ],
+    [
+     "\"author\": \"L. Brandt\"",
+     "\"authors\": [\"L. Brandt\"]"
+    ],
+    [
+     "\"author\": \"J. Ferreira\"",
+     "\"authors\": [\"J. Ferreira\"]"
+    ],
+    [
+     "\"author\": \"E. Lindqvist\"",
+     "\"authors\": [\"E. Lindqvist\"]"
+    ],
+    [
+     "\"author\": \"R. Moreau\"",
+     "\"authors\": [\"R. Moreau\"]"
+    ],
+    [
+     "\"author\": \"D. Ivanov\"",
+     "\"authors\": [\"D. Ivanov\"]"
+    ],
+    [
+     "\"author\": \"S. Haugen\"",
+     "\"authors\": [\"S. Haugen\"]"
+    ],
+    [
+     "\"author\": \"C. Rossi\"",
+     "\"authors\": [\"C. Rossi\"]"
+    ],
+    [
+     "\"author\": \"H. Tanaka\"",
+     "\"authors\": [\"H. Tanaka\"]"
+    ],
+    [
+     "\"author\": \"N. Kelly\"",
+     "\"authors\": [\"N. Kelly\"]"
+    ]
+   ]
+  },
+  "ended": "never_served"
+ },
+ "cinema-03": {
+  "changes": {
+   "settings.json": [
+    [
+     "\"DATABASE_WAIT_MS\": 1,",
+     "\"DATABASE_WAIT_MS\": 1000,"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "cinema-04": {
+  "changes": {
+   "db.py": [
+    [
+     "SELECT id, title, starts AS begins, price FROM films",
+     "SELECT * FROM films"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "cinema-06": {
+  "changes": {
+   "app.py": [
+    [
+     "def search(text: str)",
+     "def search(q: str)"
+    ],
+    [
+     "find(text)",
+     "find(q)"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "cinema-07": {
+  "changes": {
+   "tickets.py": [
+    [
+     "import qrcode\n",
+     ""
+    ]
+   ]
+  },
+  "ended": "never_served"
+ },
+ "parcels-01": {
+  "changes": {
+   "labels.py": [
+    [
+     "\"Tel. \" + parcel['phone'].replace(' ', '')]",
+     "\"Tel. \" + parcel['phone'].replace(' ', '') if parcel['phone'] else \"\"]"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "parcels-02": {
+  "changes": {
+   "prices.py": [
+    [
+     "now[\"start\"] + kg * now[\"each_kg\"]",
+     "float(now[\"start\"]) + kg * float(now[\"each_kg\"])"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "parcels-03": {
+  "changes": {
+   "settings.json": [
+    [
+     "/v2/rates",
+     "/rates"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "parcels-04": {
+  "changes": {
+   "parcels.py": [
+    [
+     "\"weight_kg\": 2.0}",
+     "\"kg\": 2.0}"
+    ],
+    [
+     "\"weight_kg\": 0.8}",
+     "\"kg\": 0.8}"
+    ],
+    [
+     "\"weight_kg\": 5.5}",
+     "\"kg\": 5.5}"
+    ],
+    [
+     "\"weight_kg\": 1.2}",
+     "\"kg\": 1.2}"
+    ],
+    [
+     "\"weight_kg\": 3.1}",
+     "\"kg\": 3.1}"
+    ],
+    [
+     "\"weight_kg\": 0.4}",
+     "\"kg\": 0.4}"
+    ],
+    [
+     "\"weight_kg\": 7.9}",
+     "\"kg\": 7.9}"
+    ],
+    [
+     "\"weight_kg\": 2.6}",
+     "\"kg\": 2.6}"
+    ],
+    [
+     "\"weight_kg\": 4.0}",
+     "\"kg\": 4.0}"
+    ],
+    [
+     "\"weight_kg\": 1.0}",
+     "\"kg\": 1.0}"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "parcels-06": {
+  "changes": {
+   "app.py": [
+    [
+     "@app.post(\"/parcels/{number}/label\")",
+     "@app.get(\"/parcels/{number}/label\")"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "parcels-07": {
+  "changes": {},
+  "surroundings": {
+   "RATES_KEY": "for-this-try"
+  },
+  "ended": "good"
+ },
+ "parcels-08": {
+  "changes": {
+   "labels.py": [
+    [
+     "        return f\"CUSTOMS FORM",
+     "        PRINTER.release()\n        return f\"CUSTOMS FORM"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "parcels-09": {
+  "changes": {
+   "parcels.py": [
+    [
+     "LETTERS[number * 7 % 10]",
+     "LETTERS[number * 7 % len(LETTERS)]"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "parcels-10": {
+  "changes": {
+   "rates.py": [
+    [
+     "        return KEPT[country]\n",
+     "        return KEPT[country][1]\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ }
+}

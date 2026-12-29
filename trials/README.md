@@ -1,4 +1,8 @@
-# Stage 0 trials
+# Trials
+
+How often the AI helper is right (Stage 5) has a folder of its own: [helper/](helper/README.md). It did not pass. The rest of this page is about Stage 0.
+
+## Stage 0
 
 Two small experiments that decide whether the plan in [docs/VISION_PLAN.md](../docs/VISION_PLAN.md) can stand on free services. The code here is for finding out, not for keeping. Results are saved next to each script, good or bad.
 
