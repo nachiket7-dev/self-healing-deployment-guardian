@@ -1,6 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { chooseRelease, clippedChartText, faintText, headingProblems, openPage, overlappingText, sidewaysScroll, startRelease } from "./helpers";
+import { answerTo, chooseRelease, clippedChartText, faintText, headingProblems, openPage, overlappingText, sidewaysScroll, startRelease } from "./helpers";
 
 /** These play recorded releases of the real guardian, faster (src/lib/recordings). */
 const sentence = (page: Page) => page.getByRole("group", { name: "How it stands" });
@@ -31,11 +31,12 @@ async function listen(page: Page) {
 
 /** Some moments last less than a second, and on a slow computer a test would miss them. So the page's time stands still, */
 const holdTime = (page: Page) => page.clock.pauseAt(Date.now() + 10_000); // it can only go forward
-/** and goes on, a little at a time, until this is said about the release. */
-const until = (page: Page, said: string) =>
+/** and goes on, a little at a time, until this is said about the release, or until this is there. */
+const until = (page: Page, what: string | Locator) =>
   expect(async () => {
     await page.clock.runFor(100);
-    await expect(sentence(page)).toContainText(said, { timeout: 1 });
+    if (typeof what === "string") await expect(sentence(page)).toContainText(what, { timeout: 1 });
+    else await expect(what).toBeVisible({ timeout: 1 });
   }).toPass({ intervals: [0], ...ENDED });
 
 test("the first page plays a real release by itself, and says at its end what was really wrong", async ({ page }) => {
@@ -52,12 +53,14 @@ test("the first page plays a real release by itself, and says at its end what wa
   await expect(page.getByText("What was really wrong")).toHaveCount(0);
   await until(page, "Taken back, recovered");
   await expect(page.locator('[data-edge="v1"]')).toHaveAttribute("data-active", "true");
-  await expect(page.getByRole("button", { name: "Replay" })).toBeVisible();
+  await expect(entry(page, "My suggestion: release 1.2 again without the change in book_page.py.")).toBeVisible();
+  await until(page, page.getByRole("button", { name: "Replay" }));
+  await expect(entry(page, "Yes, release 1.2 again without the change in book_page.py.")).toContainText("A person");
   const truth = panel(page, "What was really wrong");
   await expect(truth).toContainText("Four of the twelve books have no subtitle.");
   await expect(truth.getByText("Right", { exact: true })).toHaveCount(2);
   await page.getByText("Why did only some books fail?").click();
-  await expect(panel(page, "Questions about this release")).toContainText("The changes in book_page.py caused errors");
+  await expect(panel(page, "Questions about this release")).toContainText(answerTo("Why did only some books fail?"));
   for (const opened of await page.locator('[data-part="entry"] summary').all()) if (await opened.isVisible()) await opened.click();
   await page.getByText("Every check, with what").click();
   await readable(page, "at the end, with everything open");
@@ -70,10 +73,11 @@ test("a recording can be stopped, moved and changed with the keyboard, and the f
   await slider.press("End");
   await expect(sentence(page)).toContainText("Taken back, recovered");
   await slider.press("Home");
-  await expect(sentence(page)).toContainText("Getting both places ready for 1.2.");
-  await expect(slider).toHaveAttribute("aria-valuetext", /^0:00\. Getting both places ready/);
+  await expect(sentence(page)).toContainText("Visitors stay on 1.0.");
+  await expect(slider).toHaveAttribute("aria-valuetext", /^0:00\. .*1\.2/);
   await page.waitForTimeout(1200);
   await expect(slider).toHaveValue("0"); // it stays where it was put
+  await expect(sentence(page)).toContainText("Visitors stay on 1.0.");
   const choose = page.getByRole("combobox", { name: "Recording" });
   await choose.focus();
   await choose.selectOption("1.3");
@@ -82,6 +86,29 @@ test("a recording can be stopped, moved and changed with the keyboard, and the f
   await expect(page).toHaveURL(/\?recorded=1\.3$/);
   await expect(sentence(page)).toContainText("Never served", { timeout: 12_000 });
   await readable(page, "a release that never started");
+});
+
+test("the first page also has the release that a yes led to, and the two lead to each other", async ({ page }) => {
+  test.setTimeout(30_000);
+  const slider = page.getByRole("slider", { name: "Time" });
+  await page.goto("/");
+  await slider.press("End");
+  await expect(entry(page, "My suggestion: release 1.2 again without the change in book_page.py.")).toBeVisible();
+  await expect(page.getByText("and that is what was done.")).toBeInViewport();
+  await readable(page, "where it leads on");
+  await page.getByRole("link", { name: "Open release 1.2a" }).first().press("Enter");
+  await expect(sentence(page)).toContainText("Release 1.2a, 1.2 without the change in book_page.py");
+  expect(await page.evaluate(() => [scrollY, document.activeElement?.tagName])).toEqual([0, "MAIN"]);
+  await expect(page.getByRole("combobox", { name: "Recording" })).toHaveValue("1.2a");
+  await readable(page, "the one that followed");
+  await slider.press("End");
+  await expect(sentence(page)).toContainText("1.2a stayed good, and it was kept.");
+  await expect(panel(page, "What was really wrong")).toContainText("The change in book_page.py is what broke 1.2");
+  await readable(page, "the one that followed, at its end");
+  await page.getByRole("link", { name: "Open release 1.2", exact: true }).press("Enter");
+  await expect(sentence(page)).toContainText("Release 1.2, subtitles on the book page");
+  await page.goBack();
+  await expect(sentence(page)).toContainText("Release 1.2a");
 });
 
 test("somebody who asked for less motion sees the end of the recording at once, and nothing moves", async ({ page }) => {
@@ -251,7 +278,7 @@ test("the live room is readable in every moment of a release", async ({ page }) 
   }
   await page.clock.resume();
   await page.getByRole("button", { name: "Please roll it back now" }).click();
-  await expect(panel(page, "Ask about this release")).toContainText("I only explain.");
+  await expect(panel(page, "Ask about this release")).toContainText(answerTo("Please roll it back now"));
   for (const opened of await page.locator('[data-part="entry"] summary').all()) await opened.click();
   await page.getByText("Every check, with what").click();
   await readable(page, "everything open");

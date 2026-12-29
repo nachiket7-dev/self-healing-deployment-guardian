@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { openPage, runScenario, startRelease } from "./helpers";
+import { answerTo, openPage, runScenario, startRelease } from "./helpers";
 
 /**
  * `npm run screenshots` saves every screen at both widths in docs/screenshots/all (not in Git), and the
@@ -90,7 +90,7 @@ test.describe("README pictures", () => {
     await startRelease(page, "1.2");
     await expect(stands(page).getByText("Taken back, recovered")).toBeVisible({ timeout: 20_000 });
     await page.getByRole("button", { name: "Why did only some books fail?" }).click();
-    await expect(page.locator("main").getByText(/^The changes in book_page.py/)).toBeVisible();
+    await expect(page.locator("main").getByText(answerTo("Why did only some books fail?"))).toBeVisible();
     await save("release-room", "Ask about this release");
   });
 });

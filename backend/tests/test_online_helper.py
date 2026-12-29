@@ -13,8 +13,9 @@ import pytest
 from app.domain.policy import Window
 from app.online import helper as package
 from app.online.helper import Finding, Helper, find
-from app.online.helper.claims import check
+from app.online.helper.claims import check, choose
 from app.online.helper.model import Model, NoAnswer, story
+from app.online.helper.suggest import options
 from app.online.record import Answer, Check, Early, Question, Record, clean
 from tests.online import SHOP, STEPS, FakeModel
 
@@ -205,14 +206,8 @@ def test_everything_that_the_real_ai_has_said_on_render_still_gets_through():
     checked_so_far = 0
     for file in RECORDINGS.glob("*.json"):
         whole = json.loads(file.read_text())
-        shown = {
-            "id": 1,
-            "title": "",
-            **whole["release"],
-            **whole["frames"][-1],
-            "facts": whole["release"]["facts"],
-        }
-        r = Record.from_past(SHOP, shown | {"check_s": 5})
+        # The release has the whole lists. A moment only says how much of them there was by then.
+        r = Record.from_past(SHOP, {"id": 1, **whole["frames"][-1], **whole["release"]})
         found = next((e for e in r.thread if e.kind == "finding"), None)
         finding = found and Finding(found.basis, found.text, found.facts[0], tuple(found.facts), True)
         said = [(e.text, e.facts, finding) for e in r.thread if e.who == "helper" and e.kind == "note"]
@@ -221,7 +216,13 @@ def test_everything_that_the_real_ai_has_said_on_render_still_gets_through():
             reply = {"suspect": rules.suspect if rules else "", "facts": facts, "text": text}
             assert check(reply, r, rules).text == text
             checked_so_far += 1
-    assert checked_so_far >= 16
+        if (made := r.suggestion) and made.who == "helper":
+            given, chosen = options(r, finding), made.version if made.advice == "release" else None
+            n = next(n for n, option in enumerate(given, 1) if option.version == chosen)
+            reply = {"suspect": finding.suspect, "next": f"n{n}", "why": made.why}
+            assert choose(reply, r, finding, given) == (given[n - 1], made.why)
+            checked_so_far += 1
+    assert checked_so_far >= 20
 
 
 def test_nothing_is_shown_when_no_sentence_holds():

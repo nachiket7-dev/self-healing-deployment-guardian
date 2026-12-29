@@ -19,7 +19,7 @@ interface Props {
   next?: Linked;
 }
 
-const Open = ({ to, version }: Linked) => (
+export const Open = ({ to, version }: Linked) => (
   <Link to={to} className="mt-1 inline-flex items-center text-sm text-ink-2 underline underline-offset-4 pointer-coarse:h-11">Open release {version}</Link>
 );
 

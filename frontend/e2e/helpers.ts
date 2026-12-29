@@ -1,4 +1,13 @@
+import { readFileSync } from "node:fs";
+
 import { expect, type Page } from "@playwright/test";
+
+import type { Recording } from "../src/lib/recording";
+
+/** A recorded release, named like 1.0-1.2. The AI chose its own words, so a test looks them up here. */
+export const recording = (name: string): Recording => JSON.parse(readFileSync(new URL(`../src/lib/recordings/${name}.json`, import.meta.url), "utf8"));
+/** What the helper answered then. */
+export const answerTo = (question: string, name = "1.0-1.2") => recording(name).answers.find(([asked]) => asked.text === question)![1].text;
 
 /** Run a scenario from the Scenarios page and wait for its run page. Mock runs live in memory, so never reload. */
 export async function runScenario(page: Page, title: string, { stay = false } = {}) {

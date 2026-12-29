@@ -26,7 +26,7 @@ const RELEASES = 20;
 
 const played: Played[] = []; // the newest first
 
-/** Made on a computer with a stand-in for Render, until the same can be recorded online. Visitors never get these. */
+/** Made on a computer with a stand-in for Render, until the same is recorded online. Visitors never get these, and often there are none. */
 const rehearsed = import.meta.glob<{ default: Recording }>("./recordings/rehearsed/*.json");
 const isPlayable = (name: string) => `./recordings/rehearsed/${name}.json` in rehearsed || isRecorded(name);
 const load = async (name: string) => (await rehearsed[`./recordings/rehearsed/${name}.json`]?.())?.default ?? loadRecording(name);

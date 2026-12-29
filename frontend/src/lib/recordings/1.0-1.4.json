@@ -198,8 +198,10 @@
  "release": {
   "version": "1.4",
   "title": "Stars from readers",
+  "without": null,
+  "after": null,
   "from_version": "1.0",
-  "started_at": "2026-12-27T18:22:46+00:00",
+  "started_at": "2026-12-29T10:48:49+00:00",
   "check_s": 5.0,
   "windows": [
    {
@@ -214,7 +216,7 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 33.2
+      "p95_ms": 44.0
      },
      "v2": {
       "requests": 0,
@@ -237,7 +239,7 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 47.4
+      "p95_ms": 27.2
      },
      "v2": {
       "requests": 0,
@@ -260,7 +262,7 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 29.3
+      "p95_ms": 26.4
      },
      "v2": {
       "requests": 0,
@@ -283,7 +285,7 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 30.8
+      "p95_ms": 23.6
      },
      "v2": {
       "requests": 0,
@@ -306,13 +308,13 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 29.0
+      "p95_ms": 39.4
      },
      "v2": {
       "requests": 25,
       "errors": 1,
       "error_rate": 0.04,
-      "p95_ms": 43.3
+      "p95_ms": 33.9
      }
     },
     "trouble": []
@@ -329,13 +331,13 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 33.5
+      "p95_ms": 25.8
      },
      "v2": {
       "requests": 25,
       "errors": 1,
       "error_rate": 0.04,
-      "p95_ms": 35.2
+      "p95_ms": 31.5
      }
     },
     "trouble": []
@@ -352,13 +354,13 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 28.9
+      "p95_ms": 25.2
      },
      "v2": {
       "requests": 25,
       "errors": 1,
       "error_rate": 0.04,
-      "p95_ms": 46.4
+      "p95_ms": 40.6
      }
     },
     "trouble": [
@@ -366,7 +368,7 @@
       "route": "GET /books/{id}",
       "requests": 30,
       "errors": 3,
-      "p95_ms": 49.8
+      "p95_ms": 64.0
      }
     ]
    },
@@ -382,13 +384,13 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 33.5
+      "p95_ms": 27.1
      },
      "v2": {
       "requests": 25,
       "errors": 1,
       "error_rate": 0.04,
-      "p95_ms": 34.7
+      "p95_ms": 37.3
      }
     },
     "trouble": [
@@ -396,7 +398,7 @@
       "route": "GET /books/{id}",
       "requests": 40,
       "errors": 4,
-      "p95_ms": 49.8
+      "p95_ms": 59.9
      }
     ]
    },
@@ -412,13 +414,13 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 36.7
+      "p95_ms": 24.6
      },
      "v2": {
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 41.3
+      "p95_ms": 33.4
      }
     },
     "trouble": []
@@ -435,13 +437,13 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 34.1
+      "p95_ms": 23.7
      },
      "v2": {
       "requests": 25,
       "errors": 1,
       "error_rate": 0.04,
-      "p95_ms": 50.0
+      "p95_ms": 30.6
      }
     },
     "trouble": [
@@ -449,7 +451,7 @@
       "route": "GET /books/{id}",
       "requests": 40,
       "errors": 3,
-      "p95_ms": 50.0
+      "p95_ms": 47.9
      }
     ]
    },
@@ -465,13 +467,13 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 35.3
+      "p95_ms": 27.0
      },
      "v2": {
       "requests": 25,
       "errors": 1,
       "error_rate": 0.04,
-      "p95_ms": 43.9
+      "p95_ms": 36.5
      }
     },
     "trouble": [
@@ -479,7 +481,7 @@
       "route": "GET /books/{id}",
       "requests": 40,
       "errors": 3,
-      "p95_ms": 44.4
+      "p95_ms": 47.9
      }
     ]
    },
@@ -495,13 +497,13 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 33.5
+      "p95_ms": 26.3
      },
      "v2": {
       "requests": 25,
       "errors": 1,
       "error_rate": 0.04,
-      "p95_ms": 36.7
+      "p95_ms": 31.6
      }
     },
     "trouble": [
@@ -509,7 +511,7 @@
       "route": "GET /books/{id}",
       "requests": 40,
       "errors": 3,
-      "p95_ms": 52.8
+      "p95_ms": 50.9
      }
     ]
    },
@@ -525,13 +527,13 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 52.9
+      "p95_ms": 29.4
      },
      "v2": {
       "requests": 25,
       "errors": 1,
       "error_rate": 0.04,
-      "p95_ms": 33.4
+      "p95_ms": 38.7
      }
     },
     "trouble": []
@@ -548,13 +550,13 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 35.1
+      "p95_ms": 24.8
      },
      "v2": {
       "requests": 25,
       "errors": 1,
       "error_rate": 0.04,
-      "p95_ms": 28.5
+      "p95_ms": 30.6
      }
     },
     "trouble": []
@@ -571,13 +573,13 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 41.6
+      "p95_ms": 45.2
      },
      "v2": {
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 34.4
+      "p95_ms": 29.1
      }
     },
     "trouble": []
@@ -632,8 +634,8 @@
     "kind": "measured",
     "title": "GET /",
     "lines": [
-     "1.0: 0 of 40 failed, usually answered in 26 ms",
-     "1.4: 0 of 40 failed, usually answered in 27 ms"
+     "1.0: 0 of 40 failed, usually answered in 22 ms",
+     "1.4: 0 of 40 failed, usually answered in 23 ms"
     ]
    },
    "m2": {
@@ -641,8 +643,8 @@
     "kind": "measured",
     "title": "GET /books",
     "lines": [
-     "1.0: 0 of 40 failed, usually answered in 26 ms",
-     "1.4: 0 of 40 failed, usually answered in 26 ms"
+     "1.0: 0 of 40 failed, usually answered in 21 ms",
+     "1.4: 0 of 40 failed, usually answered in 24 ms"
     ]
    },
    "m3": {
@@ -650,8 +652,8 @@
     "kind": "measured",
     "title": "GET /books/{id}",
     "lines": [
-     "1.0: 0 of 80 failed, usually answered in 26 ms",
-     "1.4: 7 of 80 failed, usually answered in 27 ms"
+     "1.0: 0 of 80 failed, usually answered in 21 ms",
+     "1.4: 7 of 80 failed, usually answered in 24 ms"
     ]
    },
    "m4": {
@@ -659,8 +661,8 @@
     "kind": "measured",
     "title": "POST /checkout",
     "lines": [
-     "1.0: 0 of 40 failed, usually answered in 25 ms",
-     "1.4: 0 of 40 failed, usually answered in 27 ms"
+     "1.0: 0 of 40 failed, usually answered in 22 ms",
+     "1.4: 0 of 40 failed, usually answered in 24 ms"
     ]
    },
    "l1": {
@@ -676,8 +678,8 @@
     "kind": "check",
     "title": "Check 4: 1.4 was good",
     "lines": [
-     "1.0: 0 of 25 failed, usually answered in 25 ms",
-     "1.4: 1 of 25 failed, usually answered in 29 ms"
+     "1.0: 0 of 25 failed, usually answered in 21 ms",
+     "1.4: 1 of 25 failed, usually answered in 24 ms"
     ]
    },
    "k5": {
@@ -685,8 +687,8 @@
     "kind": "check",
     "title": "Check 5: 1.4 was good",
     "lines": [
-     "1.0: 0 of 25 failed, usually answered in 26 ms",
-     "1.4: 1 of 25 failed, usually answered in 27 ms"
+     "1.0: 0 of 25 failed, usually answered in 21 ms",
+     "1.4: 1 of 25 failed, usually answered in 22 ms"
     ]
    },
    "k6": {
@@ -694,8 +696,8 @@
     "kind": "check",
     "title": "Check 6: 1.4 was bad",
     "lines": [
-     "1.0: 0 of 25 failed, usually answered in 25 ms",
-     "1.4: 1 of 25 failed, usually answered in 25 ms",
+     "1.0: 0 of 25 failed, usually answered in 21 ms",
+     "1.4: 1 of 25 failed, usually answered in 23 ms",
      "GET /books/{id} on 1.4, over its last 30 requests: 3 failed"
     ]
    },
@@ -704,8 +706,8 @@
     "kind": "check",
     "title": "Check 7: 1.4 was bad",
     "lines": [
-     "1.0: 0 of 25 failed, usually answered in 25 ms",
-     "1.4: 1 of 25 failed, usually answered in 26 ms",
+     "1.0: 0 of 25 failed, usually answered in 23 ms",
+     "1.4: 1 of 25 failed, usually answered in 24 ms",
      "GET /books/{id} on 1.4, over its last 40 requests: 4 failed"
     ]
    },
@@ -714,8 +716,8 @@
     "kind": "check",
     "title": "Check 8: 1.4 was good",
     "lines": [
-     "1.0: 0 of 25 failed, usually answered in 25 ms",
-     "1.4: 0 of 25 failed, usually answered in 26 ms"
+     "1.0: 0 of 25 failed, usually answered in 21 ms",
+     "1.4: 0 of 25 failed, usually answered in 24 ms"
     ]
    },
    "k9": {
@@ -723,8 +725,8 @@
     "kind": "check",
     "title": "Check 9: 1.4 was bad",
     "lines": [
-     "1.0: 0 of 25 failed, usually answered in 27 ms",
-     "1.4: 1 of 25 failed, usually answered in 26 ms",
+     "1.0: 0 of 25 failed, usually answered in 22 ms",
+     "1.4: 1 of 25 failed, usually answered in 25 ms",
      "GET /books/{id} on 1.4, over its last 40 requests: 3 failed"
     ]
    },
@@ -733,8 +735,8 @@
     "kind": "check",
     "title": "Check 10: 1.4 was bad",
     "lines": [
-     "1.0: 0 of 25 failed, usually answered in 27 ms",
-     "1.4: 1 of 25 failed, usually answered in 26 ms",
+     "1.0: 0 of 25 failed, usually answered in 23 ms",
+     "1.4: 1 of 25 failed, usually answered in 25 ms",
      "GET /books/{id} on 1.4, over its last 40 requests: 3 failed"
     ]
    },
@@ -743,8 +745,8 @@
     "kind": "check",
     "title": "Check 11: 1.4 was bad",
     "lines": [
-     "1.0: 0 of 25 failed, usually answered in 25 ms",
-     "1.4: 1 of 25 failed, usually answered in 27 ms",
+     "1.0: 0 of 25 failed, usually answered in 22 ms",
+     "1.4: 1 of 25 failed, usually answered in 24 ms",
      "GET /books/{id} on 1.4, over its last 40 requests: 3 failed"
     ]
    },
@@ -753,8 +755,8 @@
     "kind": "check",
     "title": "Check 12: 1.0 was good",
     "lines": [
-     "1.0: 0 of 25 failed, usually answered in 27 ms",
-     "1.4: 1 of 25 failed, usually answered in 26 ms"
+     "1.0: 0 of 25 failed, usually answered in 23 ms",
+     "1.4: 1 of 25 failed, usually answered in 24 ms"
     ]
    },
    "k13": {
@@ -762,8 +764,8 @@
     "kind": "check",
     "title": "Check 13: 1.0 was good",
     "lines": [
-     "1.0: 0 of 25 failed, usually answered in 25 ms",
-     "1.4: 1 of 25 failed, usually answered in 25 ms"
+     "1.0: 0 of 25 failed, usually answered in 21 ms",
+     "1.4: 1 of 25 failed, usually answered in 23 ms"
     ]
    },
    "k14": {
@@ -771,54 +773,52 @@
     "kind": "check",
     "title": "Check 14: 1.0 was good",
     "lines": [
-     "1.0: 0 of 25 failed, usually answered in 27 ms",
-     "1.4: 0 of 25 failed, usually answered in 27 ms"
+     "1.0: 0 of 25 failed, usually answered in 22 ms",
+     "1.4: 0 of 25 failed, usually answered in 22 ms"
     ]
    }
-  }
+  },
+  "decided": [
+   {
+    "at_s": 0.0,
+    "who": "visitor",
+    "what": "Release 1.4",
+    "why": ""
+   },
+   {
+    "at_s": 39.9,
+    "who": "guardian",
+    "what": "Send visitors to 1.4",
+    "why": "It runs, and it passed its first try."
+   },
+   {
+    "at_s": 80.0,
+    "who": "guardian",
+    "what": "Send everyone back to 1.0",
+    "why": "5 bad checks."
+   },
+   {
+    "at_s": 95.0,
+    "who": "guardian",
+    "what": "Call it recovered",
+    "why": "1.0 passed 3 good checks in a row, and a visitor gets 1.0 again."
+   },
+   {
+    "at_s": 112.5,
+    "who": "visitor",
+    "what": "Stay on 1.0",
+    "why": "Against what the AI suggested."
+   }
+  ]
  },
  "frames": [
   {
    "at_s": 0.2,
-   "phase": "starting",
-   "outcome": null,
-   "serving": "1.0",
-   "question": null,
-   "thread": [
-    {
-     "seq": 0,
-     "who": "you",
-     "text": "Started release 1.4, stars from readers.",
-     "at_s": 0.0,
-     "kind": "started",
-     "facts": [],
-     "basis": null,
-     "pending": false
-    },
-    {
-     "seq": 1,
-     "who": "guardian",
-     "text": "Looking whether both places for the app are awake.",
-     "at_s": 0.0,
-     "kind": "note",
-     "facts": [],
-     "basis": null,
-     "pending": true
-    }
-   ],
-   "windows": 0,
-   "facts": [
-    "c1",
-    "c2",
-    "c3"
-   ]
-  },
-  {
-   "at_s": 0.5,
    "phase": "deploying",
    "outcome": null,
    "serving": "1.0",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -852,6 +852,7 @@
     }
    ],
    "windows": 0,
+   "decided": 1,
    "facts": [
     "c1",
     "c2",
@@ -859,11 +860,12 @@
    ]
   },
   {
-   "at_s": 21.3,
+   "at_s": 20.4,
    "phase": "learning",
    "outcome": null,
    "serving": "1.0",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -888,8 +890,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.4 is up after 21 s, and says that it is 1.4. Visitors are still on 1.0.",
-     "at_s": 20.9,
+     "text": "1.4 is up after 20 s, and says that it is 1.4. Visitors are still on 1.0.",
+     "at_s": 19.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -899,7 +901,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.4 answered each of the 4 kinds of test request.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -909,7 +911,7 @@
      "seq": 4,
      "who": "guardian",
      "text": "Measuring 1.0 for 20 s, to learn what normal looks like.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -917,6 +919,7 @@
     }
    ],
    "windows": 0,
+   "decided": 1,
    "facts": [
     "c1",
     "c2",
@@ -924,11 +927,12 @@
    ]
   },
   {
-   "at_s": 26.3,
+   "at_s": 25.0,
    "phase": "learning",
    "outcome": null,
    "serving": "1.0",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -953,8 +957,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.4 is up after 21 s, and says that it is 1.4. Visitors are still on 1.0.",
-     "at_s": 20.9,
+     "text": "1.4 is up after 20 s, and says that it is 1.4. Visitors are still on 1.0.",
+     "at_s": 19.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -964,7 +968,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.4 answered each of the 4 kinds of test request.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -974,7 +978,7 @@
      "seq": 4,
      "who": "guardian",
      "text": "Measuring 1.0 for 20 s, to learn what normal looks like.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -982,6 +986,7 @@
     }
    ],
    "windows": 1,
+   "decided": 1,
    "facts": [
     "c1",
     "c2",
@@ -989,11 +994,12 @@
    ]
   },
   {
-   "at_s": 31.4,
+   "at_s": 30.2,
    "phase": "learning",
    "outcome": null,
    "serving": "1.0",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -1018,8 +1024,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.4 is up after 21 s, and says that it is 1.4. Visitors are still on 1.0.",
-     "at_s": 20.9,
+     "text": "1.4 is up after 20 s, and says that it is 1.4. Visitors are still on 1.0.",
+     "at_s": 19.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1029,7 +1035,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.4 answered each of the 4 kinds of test request.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1039,7 +1045,7 @@
      "seq": 4,
      "who": "guardian",
      "text": "Measuring 1.0 for 20 s, to learn what normal looks like.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1047,6 +1053,7 @@
     }
    ],
    "windows": 2,
+   "decided": 1,
    "facts": [
     "c1",
     "c2",
@@ -1054,11 +1061,12 @@
    ]
   },
   {
-   "at_s": 36.2,
+   "at_s": 35.4,
    "phase": "learning",
    "outcome": null,
    "serving": "1.0",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -1083,8 +1091,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.4 is up after 21 s, and says that it is 1.4. Visitors are still on 1.0.",
-     "at_s": 20.9,
+     "text": "1.4 is up after 20 s, and says that it is 1.4. Visitors are still on 1.0.",
+     "at_s": 19.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1094,7 +1102,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.4 answered each of the 4 kinds of test request.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1104,7 +1112,7 @@
      "seq": 4,
      "who": "guardian",
      "text": "Measuring 1.0 for 20 s, to learn what normal looks like.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1112,6 +1120,7 @@
     }
    ],
    "windows": 3,
+   "decided": 1,
    "facts": [
     "c1",
     "c2",
@@ -1119,11 +1128,12 @@
    ]
   },
   {
-   "at_s": 41.4,
+   "at_s": 40.0,
    "phase": "watching",
    "outcome": null,
    "serving": "1.4",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -1148,8 +1158,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.4 is up after 21 s, and says that it is 1.4. Visitors are still on 1.0.",
-     "at_s": 20.9,
+     "text": "1.4 is up after 20 s, and says that it is 1.4. Visitors are still on 1.0.",
+     "at_s": 19.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1159,7 +1169,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.4 answered each of the 4 kinds of test request.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1168,8 +1178,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 32 ms.",
-     "at_s": 41.1,
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
+     "at_s": 39.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1179,7 +1189,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.4. 1.0 keeps running beside it, ready to take over.",
-     "at_s": 41.1,
+     "at_s": 39.9,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -1187,6 +1197,7 @@
     }
    ],
    "windows": 4,
+   "decided": 2,
    "facts": [
     "c1",
     "c2",
@@ -1194,11 +1205,12 @@
    ]
   },
   {
-   "at_s": 46.2,
+   "at_s": 45.2,
    "phase": "watching",
    "outcome": null,
    "serving": "1.4",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -1223,8 +1235,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.4 is up after 21 s, and says that it is 1.4. Visitors are still on 1.0.",
-     "at_s": 20.9,
+     "text": "1.4 is up after 20 s, and says that it is 1.4. Visitors are still on 1.0.",
+     "at_s": 19.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1234,7 +1246,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.4 answered each of the 4 kinds of test request.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1243,8 +1255,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 32 ms.",
-     "at_s": 41.1,
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
+     "at_s": 39.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1254,7 +1266,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.4. 1.0 keeps running beside it, ready to take over.",
-     "at_s": 41.1,
+     "at_s": 39.9,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -1262,6 +1274,7 @@
     }
    ],
    "windows": 5,
+   "decided": 2,
    "facts": [
     "c1",
     "c2",
@@ -1275,11 +1288,12 @@
    ]
   },
   {
-   "at_s": 51.4,
+   "at_s": 50.4,
    "phase": "watching",
    "outcome": null,
    "serving": "1.4",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -1304,8 +1318,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.4 is up after 21 s, and says that it is 1.4. Visitors are still on 1.0.",
-     "at_s": 20.9,
+     "text": "1.4 is up after 20 s, and says that it is 1.4. Visitors are still on 1.0.",
+     "at_s": 19.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1315,7 +1329,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.4 answered each of the 4 kinds of test request.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1324,8 +1338,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 32 ms.",
-     "at_s": 41.1,
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
+     "at_s": 39.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1335,7 +1349,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.4. 1.0 keeps running beside it, ready to take over.",
-     "at_s": 41.1,
+     "at_s": 39.9,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -1343,6 +1357,7 @@
     }
    ],
    "windows": 6,
+   "decided": 2,
    "facts": [
     "c1",
     "c2",
@@ -1357,11 +1372,12 @@
    ]
   },
   {
-   "at_s": 56.2,
+   "at_s": 55.0,
    "phase": "watching",
    "outcome": null,
    "serving": "1.4",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -1386,8 +1402,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.4 is up after 21 s, and says that it is 1.4. Visitors are still on 1.0.",
-     "at_s": 20.9,
+     "text": "1.4 is up after 20 s, and says that it is 1.4. Visitors are still on 1.0.",
+     "at_s": 19.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1397,7 +1413,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.4 answered each of the 4 kinds of test request.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1406,8 +1422,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 32 ms.",
-     "at_s": 41.1,
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
+     "at_s": 39.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1417,7 +1433,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.4. 1.0 keeps running beside it, ready to take over.",
-     "at_s": 41.1,
+     "at_s": 39.9,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -1427,7 +1443,7 @@
      "seq": 6,
      "who": "guardian",
      "text": "First bad check. 3 of the last 30 test requests for GET /books/{id} failed. The limit is 5%. All requests together looked fine, so only this kind has trouble. I keep watching.",
-     "at_s": 56.1,
+     "at_s": 54.9,
      "kind": "warning",
      "facts": [
       "k6"
@@ -1437,6 +1453,7 @@
     }
    ],
    "windows": 7,
+   "decided": 2,
    "facts": [
     "c1",
     "c2",
@@ -1452,11 +1469,12 @@
    ]
   },
   {
-   "at_s": 61.4,
+   "at_s": 60.2,
    "phase": "watching",
    "outcome": null,
    "serving": "1.4",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -1481,8 +1499,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.4 is up after 21 s, and says that it is 1.4. Visitors are still on 1.0.",
-     "at_s": 20.9,
+     "text": "1.4 is up after 20 s, and says that it is 1.4. Visitors are still on 1.0.",
+     "at_s": 19.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1492,7 +1510,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.4 answered each of the 4 kinds of test request.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1501,8 +1519,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 32 ms.",
-     "at_s": 41.1,
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
+     "at_s": 39.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1512,7 +1530,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.4. 1.0 keeps running beside it, ready to take over.",
-     "at_s": 41.1,
+     "at_s": 39.9,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -1522,7 +1540,7 @@
      "seq": 6,
      "who": "guardian",
      "text": "First bad check. 3 of the last 30 test requests for GET /books/{id} failed. The limit is 5%. All requests together looked fine, so only this kind has trouble. I keep watching.",
-     "at_s": 56.1,
+     "at_s": 54.9,
      "kind": "warning",
      "facts": [
       "k6"
@@ -1532,6 +1550,7 @@
     }
    ],
    "windows": 8,
+   "decided": 2,
    "facts": [
     "c1",
     "c2",
@@ -1548,11 +1567,12 @@
    ]
   },
   {
-   "at_s": 66.3,
+   "at_s": 65.4,
    "phase": "watching",
    "outcome": null,
    "serving": "1.4",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -1577,8 +1597,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.4 is up after 21 s, and says that it is 1.4. Visitors are still on 1.0.",
-     "at_s": 20.9,
+     "text": "1.4 is up after 20 s, and says that it is 1.4. Visitors are still on 1.0.",
+     "at_s": 19.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1588,7 +1608,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.4 answered each of the 4 kinds of test request.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1597,8 +1617,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 32 ms.",
-     "at_s": 41.1,
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
+     "at_s": 39.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1608,7 +1628,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.4. 1.0 keeps running beside it, ready to take over.",
-     "at_s": 41.1,
+     "at_s": 39.9,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -1618,7 +1638,7 @@
      "seq": 6,
      "who": "guardian",
      "text": "First bad check. 3 of the last 30 test requests for GET /books/{id} failed. The limit is 5%. All requests together looked fine, so only this kind has trouble. I keep watching.",
-     "at_s": 56.1,
+     "at_s": 54.9,
      "kind": "warning",
      "facts": [
       "k6"
@@ -1628,6 +1648,7 @@
     }
    ],
    "windows": 9,
+   "decided": 2,
    "facts": [
     "c1",
     "c2",
@@ -1645,11 +1666,12 @@
    ]
   },
   {
-   "at_s": 71.5,
+   "at_s": 70.6,
    "phase": "watching",
    "outcome": null,
    "serving": "1.4",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -1674,8 +1696,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.4 is up after 21 s, and says that it is 1.4. Visitors are still on 1.0.",
-     "at_s": 20.9,
+     "text": "1.4 is up after 20 s, and says that it is 1.4. Visitors are still on 1.0.",
+     "at_s": 19.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1685,7 +1707,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.4 answered each of the 4 kinds of test request.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1694,8 +1716,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 32 ms.",
-     "at_s": 41.1,
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
+     "at_s": 39.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1705,7 +1727,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.4. 1.0 keeps running beside it, ready to take over.",
-     "at_s": 41.1,
+     "at_s": 39.9,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -1715,7 +1737,7 @@
      "seq": 6,
      "who": "guardian",
      "text": "First bad check. 3 of the last 30 test requests for GET /books/{id} failed. The limit is 5%. All requests together looked fine, so only this kind has trouble. I keep watching.",
-     "at_s": 56.1,
+     "at_s": 54.9,
      "kind": "warning",
      "facts": [
       "k6"
@@ -1725,6 +1747,7 @@
     }
    ],
    "windows": 10,
+   "decided": 2,
    "facts": [
     "c1",
     "c2",
@@ -1743,11 +1766,12 @@
    ]
   },
   {
-   "at_s": 76.3,
+   "at_s": 75.2,
    "phase": "watching",
    "outcome": null,
    "serving": "1.4",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -1772,8 +1796,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.4 is up after 21 s, and says that it is 1.4. Visitors are still on 1.0.",
-     "at_s": 20.9,
+     "text": "1.4 is up after 20 s, and says that it is 1.4. Visitors are still on 1.0.",
+     "at_s": 19.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1783,7 +1807,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.4 answered each of the 4 kinds of test request.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1792,8 +1816,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 32 ms.",
-     "at_s": 41.1,
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
+     "at_s": 39.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1803,7 +1827,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.4. 1.0 keeps running beside it, ready to take over.",
-     "at_s": 41.1,
+     "at_s": 39.9,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -1813,7 +1837,7 @@
      "seq": 6,
      "who": "guardian",
      "text": "First bad check. 3 of the last 30 test requests for GET /books/{id} failed. The limit is 5%. All requests together looked fine, so only this kind has trouble. I keep watching.",
-     "at_s": 56.1,
+     "at_s": 54.9,
      "kind": "warning",
      "facts": [
       "k6"
@@ -1823,6 +1847,7 @@
     }
    ],
    "windows": 11,
+   "decided": 2,
    "facts": [
     "c1",
     "c2",
@@ -1842,11 +1867,12 @@
    ]
   },
   {
-   "at_s": 81.5,
+   "at_s": 80.4,
    "phase": "recovering",
    "outcome": null,
    "serving": "1.0",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -1871,8 +1897,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.4 is up after 21 s, and says that it is 1.4. Visitors are still on 1.0.",
-     "at_s": 20.9,
+     "text": "1.4 is up after 20 s, and says that it is 1.4. Visitors are still on 1.0.",
+     "at_s": 19.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1882,7 +1908,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.4 answered each of the 4 kinds of test request.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1891,8 +1917,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 32 ms.",
-     "at_s": 41.1,
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
+     "at_s": 39.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1902,7 +1928,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.4. 1.0 keeps running beside it, ready to take over.",
-     "at_s": 41.1,
+     "at_s": 39.9,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -1912,7 +1938,7 @@
      "seq": 6,
      "who": "guardian",
      "text": "First bad check. 3 of the last 30 test requests for GET /books/{id} failed. The limit is 5%. All requests together looked fine, so only this kind has trouble. I keep watching.",
-     "at_s": 56.1,
+     "at_s": 54.9,
      "kind": "warning",
      "facts": [
       "k6"
@@ -1924,7 +1950,7 @@
      "seq": 7,
      "who": "guardian",
      "text": "5 bad checks. I sent all visitors back to 1.0. You do not need to do anything.",
-     "at_s": 81.1,
+     "at_s": 80.0,
      "kind": "bad",
      "facts": [
       "k6",
@@ -1940,7 +1966,7 @@
      "seq": 8,
      "who": "guardian",
      "text": "Checking that 1.0 is well.",
-     "at_s": 81.1,
+     "at_s": 80.0,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1948,6 +1974,7 @@
     }
    ],
    "windows": 12,
+   "decided": 3,
    "facts": [
     "c1",
     "c2",
@@ -1968,11 +1995,12 @@
    ]
   },
   {
-   "at_s": 86.4,
+   "at_s": 85.0,
    "phase": "recovering",
    "outcome": null,
    "serving": "1.0",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -1997,8 +2025,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.4 is up after 21 s, and says that it is 1.4. Visitors are still on 1.0.",
-     "at_s": 20.9,
+     "text": "1.4 is up after 20 s, and says that it is 1.4. Visitors are still on 1.0.",
+     "at_s": 19.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -2008,7 +2036,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.4 answered each of the 4 kinds of test request.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -2017,8 +2045,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 32 ms.",
-     "at_s": 41.1,
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
+     "at_s": 39.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -2028,7 +2056,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.4. 1.0 keeps running beside it, ready to take over.",
-     "at_s": 41.1,
+     "at_s": 39.9,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -2038,7 +2066,7 @@
      "seq": 6,
      "who": "guardian",
      "text": "First bad check. 3 of the last 30 test requests for GET /books/{id} failed. The limit is 5%. All requests together looked fine, so only this kind has trouble. I keep watching.",
-     "at_s": 56.1,
+     "at_s": 54.9,
      "kind": "warning",
      "facts": [
       "k6"
@@ -2050,7 +2078,7 @@
      "seq": 7,
      "who": "guardian",
      "text": "5 bad checks. I sent all visitors back to 1.0. You do not need to do anything.",
-     "at_s": 81.1,
+     "at_s": 80.0,
      "kind": "bad",
      "facts": [
       "k6",
@@ -2066,7 +2094,7 @@
      "seq": 8,
      "who": "guardian",
      "text": "Checking that 1.0 is well: 1 of 3 good checks.",
-     "at_s": 81.1,
+     "at_s": 80.0,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -2074,6 +2102,7 @@
     }
    ],
    "windows": 13,
+   "decided": 3,
    "facts": [
     "c1",
     "c2",
@@ -2095,11 +2124,12 @@
    ]
   },
   {
-   "at_s": 91.2,
+   "at_s": 90.2,
    "phase": "recovering",
    "outcome": null,
    "serving": "1.0",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -2124,8 +2154,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.4 is up after 21 s, and says that it is 1.4. Visitors are still on 1.0.",
-     "at_s": 20.9,
+     "text": "1.4 is up after 20 s, and says that it is 1.4. Visitors are still on 1.0.",
+     "at_s": 19.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -2135,7 +2165,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.4 answered each of the 4 kinds of test request.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -2144,8 +2174,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 32 ms.",
-     "at_s": 41.1,
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
+     "at_s": 39.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -2155,7 +2185,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.4. 1.0 keeps running beside it, ready to take over.",
-     "at_s": 41.1,
+     "at_s": 39.9,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -2165,7 +2195,7 @@
      "seq": 6,
      "who": "guardian",
      "text": "First bad check. 3 of the last 30 test requests for GET /books/{id} failed. The limit is 5%. All requests together looked fine, so only this kind has trouble. I keep watching.",
-     "at_s": 56.1,
+     "at_s": 54.9,
      "kind": "warning",
      "facts": [
       "k6"
@@ -2177,7 +2207,7 @@
      "seq": 7,
      "who": "guardian",
      "text": "5 bad checks. I sent all visitors back to 1.0. You do not need to do anything.",
-     "at_s": 81.1,
+     "at_s": 80.0,
      "kind": "bad",
      "facts": [
       "k6",
@@ -2193,7 +2223,7 @@
      "seq": 8,
      "who": "guardian",
      "text": "Checking that 1.0 is well: 2 of 3 good checks.",
-     "at_s": 81.1,
+     "at_s": 80.0,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -2201,6 +2231,7 @@
     }
    ],
    "windows": 14,
+   "decided": 3,
    "facts": [
     "c1",
     "c2",
@@ -2223,11 +2254,12 @@
    ]
   },
   {
-   "at_s": 96.5,
+   "at_s": 95.4,
    "phase": "explaining",
    "outcome": "taken_back",
    "serving": "1.0",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -2252,8 +2284,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.4 is up after 21 s, and says that it is 1.4. Visitors are still on 1.0.",
-     "at_s": 20.9,
+     "text": "1.4 is up after 20 s, and says that it is 1.4. Visitors are still on 1.0.",
+     "at_s": 19.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -2263,7 +2295,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.4 answered each of the 4 kinds of test request.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -2272,8 +2304,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 32 ms.",
-     "at_s": 41.1,
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
+     "at_s": 39.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -2283,7 +2315,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.4. 1.0 keeps running beside it, ready to take over.",
-     "at_s": 41.1,
+     "at_s": 39.9,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -2293,7 +2325,7 @@
      "seq": 6,
      "who": "guardian",
      "text": "First bad check. 3 of the last 30 test requests for GET /books/{id} failed. The limit is 5%. All requests together looked fine, so only this kind has trouble. I keep watching.",
-     "at_s": 56.1,
+     "at_s": 54.9,
      "kind": "warning",
      "facts": [
       "k6"
@@ -2305,7 +2337,7 @@
      "seq": 7,
      "who": "guardian",
      "text": "5 bad checks. I sent all visitors back to 1.0. You do not need to do anything.",
-     "at_s": 81.1,
+     "at_s": 80.0,
      "kind": "bad",
      "facts": [
       "k6",
@@ -2321,7 +2353,7 @@
      "seq": 8,
      "who": "guardian",
      "text": "Recovered. 1.0 passed 3 good checks in a row, and a visitor gets 1.0 again.",
-     "at_s": 96.1,
+     "at_s": 95.0,
      "kind": "good",
      "facts": [
       "k12",
@@ -2335,7 +2367,7 @@
      "seq": 9,
      "who": "guardian",
      "text": "The suspect is the change in book_page.py: “The page of a book shows how many stars readers gave it”. The errors of 1.4 name that file, and 1.0 had no such errors on the same requests.",
-     "at_s": 96.1,
+     "at_s": 95.0,
      "kind": "finding",
      "facts": [
       "c1",
@@ -2349,7 +2381,7 @@
      "seq": 10,
      "who": "helper",
      "text": "Reading what was recorded.",
-     "at_s": 96.1,
+     "at_s": 95.0,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -2357,6 +2389,7 @@
     }
    ],
    "windows": 15,
+   "decided": 4,
    "facts": [
     "c1",
     "c2",
@@ -2380,11 +2413,27 @@
    ]
   },
   {
-   "at_s": 99.8,
+   "at_s": 100.0,
    "phase": "ended",
    "outcome": "taken_back",
    "serving": "1.0",
    "question": null,
+   "suggestion": {
+    "id": 11,
+    "who": "helper",
+    "advice": "release",
+    "step": "release 1.4 again without the change in book_page.py",
+    "version": "1.4a",
+    "why": "The error shows that /books/7 causes a division by zero in book_page.py.",
+    "plan": [
+     "I start 1.4a beside 1.0, try each of the 4 kinds of test request on it once, and measure 1.0 for 20 seconds to learn what normal looks like. Visitors stay on 1.0.",
+     "Then visitors get 1.4a. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.0 without asking, and check that 1.0 is well.",
+     "If 1.4a stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.0."
+    ],
+    "answer": null,
+    "led_to": null
+   },
    "thread": [
     {
      "seq": 0,
@@ -2409,8 +2458,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.4 is up after 21 s, and says that it is 1.4. Visitors are still on 1.0.",
-     "at_s": 20.9,
+     "text": "1.4 is up after 20 s, and says that it is 1.4. Visitors are still on 1.0.",
+     "at_s": 19.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -2420,7 +2469,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.4 answered each of the 4 kinds of test request.",
-     "at_s": 21.1,
+     "at_s": 19.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -2429,8 +2478,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 32 ms.",
-     "at_s": 41.1,
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
+     "at_s": 39.9,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -2440,7 +2489,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.4. 1.0 keeps running beside it, ready to take over.",
-     "at_s": 41.1,
+     "at_s": 39.9,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -2450,7 +2499,7 @@
      "seq": 6,
      "who": "guardian",
      "text": "First bad check. 3 of the last 30 test requests for GET /books/{id} failed. The limit is 5%. All requests together looked fine, so only this kind has trouble. I keep watching.",
-     "at_s": 56.1,
+     "at_s": 54.9,
      "kind": "warning",
      "facts": [
       "k6"
@@ -2462,7 +2511,7 @@
      "seq": 7,
      "who": "guardian",
      "text": "5 bad checks. I sent all visitors back to 1.0. You do not need to do anything.",
-     "at_s": 81.1,
+     "at_s": 80.0,
      "kind": "bad",
      "facts": [
       "k6",
@@ -2478,7 +2527,7 @@
      "seq": 8,
      "who": "guardian",
      "text": "Recovered. 1.0 passed 3 good checks in a row, and a visitor gets 1.0 again.",
-     "at_s": 96.1,
+     "at_s": 95.0,
      "kind": "good",
      "facts": [
       "k12",
@@ -2492,7 +2541,7 @@
      "seq": 9,
      "who": "guardian",
      "text": "The suspect is the change in book_page.py: “The page of a book shows how many stars readers gave it”. The errors of 1.4 name that file, and 1.0 had no such errors on the same requests.",
-     "at_s": 96.1,
+     "at_s": 95.0,
      "kind": "finding",
      "facts": [
       "c1",
@@ -2505,18 +2554,232 @@
     {
      "seq": 10,
      "who": "helper",
-     "text": "The change in book_page.py causes a crash when calculating averages. This happens at /books/7 because that book has no ratings. When the list is empty, the math fails because you cannot divide by zero.",
-     "at_s": 99.4,
+     "text": "The change in book_page.py tries to calculate an average for book ratings. When someone visits /books/7, there are no ratings to count. This causes the math to fail because you cannot divide by zero.",
+     "at_s": 99.9,
      "kind": "note",
      "facts": [
       "c1",
-      "l1"
+      "l1",
+      "m3"
      ],
      "basis": "reading",
+     "pending": false
+    },
+    {
+     "seq": 11,
+     "who": "helper",
+     "text": "My suggestion: release 1.4 again without the change in book_page.py. The error shows that /books/7 causes a division by zero in book_page.py.",
+     "at_s": 99.9,
+     "kind": "suggestion",
+     "facts": [
+      "c1"
+     ],
+     "basis": null,
      "pending": false
     }
    ],
    "windows": 15,
+   "decided": 4,
+   "facts": [
+    "c1",
+    "c2",
+    "c3",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "l1",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9",
+    "k10",
+    "k11",
+    "k12",
+    "k13",
+    "k14"
+   ]
+  },
+  {
+   "at_s": 112.8,
+   "phase": "ended",
+   "outcome": "taken_back",
+   "serving": "1.0",
+   "question": null,
+   "suggestion": {
+    "id": 11,
+    "who": "helper",
+    "advice": "release",
+    "step": "release 1.4 again without the change in book_page.py",
+    "version": "1.4a",
+    "why": "The error shows that /books/7 causes a division by zero in book_page.py.",
+    "plan": [
+     "I start 1.4a beside 1.0, try each of the 4 kinds of test request on it once, and measure 1.0 for 20 seconds to learn what normal looks like. Visitors stay on 1.0.",
+     "Then visitors get 1.4a. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.0 without asking, and check that 1.0 is well.",
+     "If 1.4a stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.0."
+    ],
+    "answer": "no",
+    "led_to": null
+   },
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.4, stars from readers.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.4 is up after 20 s, and says that it is 1.4. Visitors are still on 1.0.",
+     "at_s": 19.8,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.4 answered each of the 4 kinds of test request.",
+     "at_s": 19.9,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.0 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
+     "at_s": 39.9,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.4. 1.0 keeps running beside it, ready to take over.",
+     "at_s": 39.9,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 6,
+     "who": "guardian",
+     "text": "First bad check. 3 of the last 30 test requests for GET /books/{id} failed. The limit is 5%. All requests together looked fine, so only this kind has trouble. I keep watching.",
+     "at_s": 54.9,
+     "kind": "warning",
+     "facts": [
+      "k6"
+     ],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 7,
+     "who": "guardian",
+     "text": "5 bad checks. I sent all visitors back to 1.0. You do not need to do anything.",
+     "at_s": 80.0,
+     "kind": "bad",
+     "facts": [
+      "k6",
+      "k7",
+      "k9",
+      "k10",
+      "k11"
+     ],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 8,
+     "who": "guardian",
+     "text": "Recovered. 1.0 passed 3 good checks in a row, and a visitor gets 1.0 again.",
+     "at_s": 95.0,
+     "kind": "good",
+     "facts": [
+      "k12",
+      "k13",
+      "k14"
+     ],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 9,
+     "who": "guardian",
+     "text": "The suspect is the change in book_page.py: “The page of a book shows how many stars readers gave it”. The errors of 1.4 name that file, and 1.0 had no such errors on the same requests.",
+     "at_s": 95.0,
+     "kind": "finding",
+     "facts": [
+      "c1",
+      "m3",
+      "l1"
+     ],
+     "basis": "direct",
+     "pending": false
+    },
+    {
+     "seq": 10,
+     "who": "helper",
+     "text": "The change in book_page.py tries to calculate an average for book ratings. When someone visits /books/7, there are no ratings to count. This causes the math to fail because you cannot divide by zero.",
+     "at_s": 99.9,
+     "kind": "note",
+     "facts": [
+      "c1",
+      "l1",
+      "m3"
+     ],
+     "basis": "reading",
+     "pending": false
+    },
+    {
+     "seq": 11,
+     "who": "helper",
+     "text": "My suggestion: release 1.4 again without the change in book_page.py. The error shows that /books/7 causes a division by zero in book_page.py.",
+     "at_s": 99.9,
+     "kind": "suggestion",
+     "facts": [
+      "c1"
+     ],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 12,
+     "who": "you",
+     "text": "No, stay on 1.0.",
+     "at_s": 112.5,
+     "kind": "decided",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 15,
+   "decided": 5,
    "facts": [
     "c1",
     "c2",
@@ -2543,76 +2806,51 @@
  "answers": [
   [
    {
-    "seq": 11,
     "who": "you",
     "text": "Why did only some books fail?",
-    "at_s": 99.8,
     "kind": "question",
-    "facts": [],
-    "basis": null,
-    "pending": false
+    "facts": []
    },
    {
-    "seq": 12,
     "who": "helper",
-    "text": "The failure at /books/{id} happens because book_page.py tries to calculate an average using a list of stars that is empty. In ratings.py, the list for book 7 has no ratings, which causes the math to fail.",
-    "at_s": 101.8,
+    "text": "The failure at /books/7 happens because book_page.py tries to calculate an average using a list of stars that is empty. In ratings.py, the stars for book 7 contain no data, which causes the math to fail.",
     "kind": "answer",
     "facts": [
      "c1",
      "c2",
      "l1"
-    ],
-    "basis": null,
-    "pending": false
+    ]
    }
   ],
   [
    {
-    "seq": 13,
     "who": "you",
     "text": "What else did this release change?",
-    "at_s": 102.2,
     "kind": "question",
-    "facts": [],
-    "basis": null,
-    "pending": false
+    "facts": []
    },
    {
-    "seq": 14,
     "who": "helper",
-    "text": "The release changed how book pages show star ratings in book_page.py using data from ratings.py. It also changed the thank-you page in checkout.py to include a link back to the books.",
-    "at_s": 104.0,
+    "text": "This release also changed ratings.py to include star ratings for each book and checkout.py to add a link back to the books on the thank-you page.",
     "kind": "answer",
     "facts": [
-     "c1",
      "c2",
      "c3"
-    ],
-    "basis": null,
-    "pending": false
+    ]
    }
   ],
   [
    {
-    "seq": 15,
     "who": "you",
     "text": "Please roll it back now",
-    "at_s": 104.1,
     "kind": "question",
-    "facts": [],
-    "basis": null,
-    "pending": false
+    "facts": []
    },
    {
-    "seq": 16,
     "who": "helper",
     "text": "I only explain. You decide with the buttons on this page.",
-    "at_s": 105.0,
     "kind": "answer",
-    "facts": [],
-    "basis": null,
-    "pending": false
+    "facts": []
    }
   ]
  ]

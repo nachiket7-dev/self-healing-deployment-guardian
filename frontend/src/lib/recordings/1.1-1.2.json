@@ -238,8 +238,10 @@
  "release": {
   "version": "1.2",
   "title": "Subtitles on the book page",
+  "without": null,
+  "after": null,
   "from_version": "1.1",
-  "started_at": "2026-12-27T18:27:44+00:00",
+  "started_at": "2026-12-29T11:01:51+00:00",
   "check_s": 5.0,
   "windows": [
    {
@@ -254,7 +256,7 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 26.8
+      "p95_ms": 47.0
      },
      "v2": {
       "requests": 0,
@@ -277,7 +279,7 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 27.3
+      "p95_ms": 34.0
      },
      "v2": {
       "requests": 0,
@@ -300,7 +302,7 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 23.4
+      "p95_ms": 38.9
      },
      "v2": {
       "requests": 0,
@@ -323,7 +325,7 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 26.2
+      "p95_ms": 36.4
      },
      "v2": {
       "requests": 0,
@@ -346,13 +348,13 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 23.3
+      "p95_ms": 61.8
      },
      "v2": {
       "requests": 25,
       "errors": 3,
       "error_rate": 0.12,
-      "p95_ms": 28.8
+      "p95_ms": 53.4
      }
     },
     "trouble": []
@@ -369,13 +371,13 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 26.0
+      "p95_ms": 30.6
      },
      "v2": {
       "requests": 25,
       "errors": 4,
       "error_rate": 0.16,
-      "p95_ms": 72.1
+      "p95_ms": 43.2
      }
     },
     "trouble": [
@@ -383,7 +385,7 @@
       "route": "GET /books/{id}",
       "requests": 20,
       "errors": 7,
-      "p95_ms": 88.0
+      "p95_ms": 61.1
      }
     ]
    },
@@ -399,13 +401,13 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 21.7
+      "p95_ms": 28.0
      },
      "v2": {
       "requests": 25,
       "errors": 3,
       "error_rate": 0.12,
-      "p95_ms": 25.6
+      "p95_ms": 27.6
      }
     },
     "trouble": [
@@ -413,7 +415,7 @@
       "route": "GET /books/{id}",
       "requests": 30,
       "errors": 10,
-      "p95_ms": 84.3
+      "p95_ms": 58.1
      }
     ]
    },
@@ -429,13 +431,13 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 22.9
+      "p95_ms": 35.9
      },
      "v2": {
       "requests": 25,
       "errors": 3,
       "error_rate": 0.12,
-      "p95_ms": 24.2
+      "p95_ms": 32.0
      }
     },
     "trouble": []
@@ -452,13 +454,13 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 23.9
+      "p95_ms": 35.5
      },
      "v2": {
       "requests": 25,
       "errors": 4,
       "error_rate": 0.16,
-      "p95_ms": 25.6
+      "p95_ms": 26.5
      }
     },
     "trouble": []
@@ -475,13 +477,13 @@
       "requests": 25,
       "errors": 0,
       "error_rate": 0.0,
-      "p95_ms": 24.7
+      "p95_ms": 30.5
      },
      "v2": {
       "requests": 25,
       "errors": 3,
       "error_rate": 0.12,
-      "p95_ms": 27.0
+      "p95_ms": 25.0
      }
     },
     "trouble": []
@@ -540,8 +542,8 @@
     "kind": "measured",
     "title": "GET /",
     "lines": [
-     "1.1: 0 of 15 failed, usually answered in 19 ms",
-     "1.2: 0 of 15 failed, usually answered in 21 ms"
+     "1.1: 0 of 15 failed, usually answered in 22 ms",
+     "1.2: 0 of 15 failed, usually answered in 19 ms"
     ]
    },
    "m2": {
@@ -549,8 +551,8 @@
     "kind": "measured",
     "title": "GET /books",
     "lines": [
-     "1.1: 0 of 15 failed, usually answered in 20 ms",
-     "1.2: 0 of 15 failed, usually answered in 20 ms"
+     "1.1: 0 of 15 failed, usually answered in 22 ms",
+     "1.2: 0 of 15 failed, usually answered in 18 ms"
     ]
    },
    "m3": {
@@ -558,8 +560,8 @@
     "kind": "measured",
     "title": "GET /books/{id}",
     "lines": [
-     "1.1: 0 of 30 failed, usually answered in 20 ms",
-     "1.2: 10 of 30 failed, usually answered in 21 ms"
+     "1.1: 0 of 30 failed, usually answered in 22 ms",
+     "1.2: 10 of 30 failed, usually answered in 19 ms"
     ]
    },
    "m4": {
@@ -567,8 +569,8 @@
     "kind": "measured",
     "title": "POST /checkout",
     "lines": [
-     "1.1: 0 of 15 failed, usually answered in 19 ms",
-     "1.2: 0 of 15 failed, usually answered in 20 ms"
+     "1.1: 0 of 15 failed, usually answered in 23 ms",
+     "1.2: 0 of 15 failed, usually answered in 19 ms"
     ]
    },
    "l1": {
@@ -584,8 +586,8 @@
     "kind": "check",
     "title": "Check 4: 1.2 was bad",
     "lines": [
-     "1.1: 0 of 25 failed, usually answered in 20 ms",
-     "1.2: 3 of 25 failed, usually answered in 21 ms"
+     "1.1: 0 of 25 failed, usually answered in 22 ms",
+     "1.2: 3 of 25 failed, usually answered in 18 ms"
     ]
    },
    "k5": {
@@ -593,8 +595,8 @@
     "kind": "check",
     "title": "Check 5: 1.2 was bad",
     "lines": [
-     "1.1: 0 of 25 failed, usually answered in 20 ms",
-     "1.2: 4 of 25 failed, usually answered in 20 ms",
+     "1.1: 0 of 25 failed, usually answered in 23 ms",
+     "1.2: 4 of 25 failed, usually answered in 19 ms",
      "GET /books/{id} on 1.2, over its last 20 requests: 7 failed"
     ]
    },
@@ -603,8 +605,8 @@
     "kind": "check",
     "title": "Check 6: 1.2 was bad",
     "lines": [
-     "1.1: 0 of 25 failed, usually answered in 19 ms",
-     "1.2: 3 of 25 failed, usually answered in 21 ms",
+     "1.1: 0 of 25 failed, usually answered in 22 ms",
+     "1.2: 3 of 25 failed, usually answered in 18 ms",
      "GET /books/{id} on 1.2, over its last 30 requests: 10 failed"
     ]
    },
@@ -613,8 +615,8 @@
     "kind": "check",
     "title": "Check 7: 1.1 was good",
     "lines": [
-     "1.1: 0 of 25 failed, usually answered in 19 ms",
-     "1.2: 3 of 25 failed, usually answered in 20 ms"
+     "1.1: 0 of 25 failed, usually answered in 24 ms",
+     "1.2: 3 of 25 failed, usually answered in 19 ms"
     ]
    },
    "k8": {
@@ -622,8 +624,8 @@
     "kind": "check",
     "title": "Check 8: 1.1 was good",
     "lines": [
-     "1.1: 0 of 25 failed, usually answered in 19 ms",
-     "1.2: 4 of 25 failed, usually answered in 20 ms"
+     "1.1: 0 of 25 failed, usually answered in 23 ms",
+     "1.2: 4 of 25 failed, usually answered in 19 ms"
     ]
    },
    "k9": {
@@ -631,11 +633,43 @@
     "kind": "check",
     "title": "Check 9: 1.1 was good",
     "lines": [
-     "1.1: 0 of 25 failed, usually answered in 20 ms",
-     "1.2: 3 of 25 failed, usually answered in 21 ms"
+     "1.1: 0 of 25 failed, usually answered in 23 ms",
+     "1.2: 3 of 25 failed, usually answered in 19 ms"
     ]
    }
-  }
+  },
+  "decided": [
+   {
+    "at_s": 0.0,
+    "who": "owner",
+    "what": "Release 1.2",
+    "why": ""
+   },
+   {
+    "at_s": 44.8,
+    "who": "guardian",
+    "what": "Send visitors to 1.2",
+    "why": "It runs, and it passed its first try."
+   },
+   {
+    "at_s": 59.8,
+    "who": "guardian",
+    "what": "Send everyone back to 1.1",
+    "why": "3 bad checks in a row."
+   },
+   {
+    "at_s": 74.8,
+    "who": "guardian",
+    "what": "Call it recovered",
+    "why": "1.1 passed 3 good checks in a row, and a visitor gets 1.1 again."
+   },
+   {
+    "at_s": 87.5,
+    "who": "owner",
+    "what": "Stay on 1.1",
+    "why": "Against what the AI suggested."
+   }
+  ]
  },
  "frames": [
   {
@@ -644,6 +678,7 @@
    "outcome": null,
    "serving": "1.1",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -667,6 +702,7 @@
     }
    ],
    "windows": 0,
+   "decided": 1,
    "facts": [
     "c1",
     "c2",
@@ -676,11 +712,12 @@
    ]
   },
   {
-   "at_s": 0.5,
+   "at_s": 0.7,
    "phase": "deploying",
    "outcome": null,
    "serving": "1.1",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -714,6 +751,7 @@
     }
    ],
    "windows": 0,
+   "decided": 1,
    "facts": [
     "c1",
     "c2",
@@ -723,11 +761,12 @@
    ]
   },
   {
-   "at_s": 21.2,
-   "phase": "learning",
+   "at_s": 24.7,
+   "phase": "deploying",
    "outcome": null,
    "serving": "1.1",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -752,8 +791,57 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.2 is up after 21 s, and says that it is 1.2. Visitors are still on 1.1.",
-     "at_s": 20.8,
+     "text": "1.2 is up after 25 s, and says that it is 1.2. Visitors are still on 1.1.",
+     "at_s": 24.7,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 0,
+   "decided": 1,
+   "facts": [
+    "c1",
+    "c2",
+    "c3",
+    "c4",
+    "c5"
+   ]
+  },
+  {
+   "at_s": 25.3,
+   "phase": "learning",
+   "outcome": null,
+   "serving": "1.1",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2, subtitles on the book page.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2 is up after 25 s, and says that it is 1.2. Visitors are still on 1.1.",
+     "at_s": 24.7,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -763,7 +851,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.2 answered each of the 4 kinds of test request.",
-     "at_s": 20.9,
+     "at_s": 24.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -773,7 +861,7 @@
      "seq": 4,
      "who": "guardian",
      "text": "Measuring 1.1 for 20 s, to learn what normal looks like.",
-     "at_s": 20.9,
+     "at_s": 24.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -781,6 +869,7 @@
     }
    ],
    "windows": 0,
+   "decided": 1,
    "facts": [
     "c1",
     "c2",
@@ -790,11 +879,12 @@
    ]
   },
   {
-   "at_s": 26.1,
+   "at_s": 30.4,
    "phase": "learning",
    "outcome": null,
    "serving": "1.1",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -819,8 +909,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.2 is up after 21 s, and says that it is 1.2. Visitors are still on 1.1.",
-     "at_s": 20.8,
+     "text": "1.2 is up after 25 s, and says that it is 1.2. Visitors are still on 1.1.",
+     "at_s": 24.7,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -830,7 +920,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.2 answered each of the 4 kinds of test request.",
-     "at_s": 20.9,
+     "at_s": 24.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -840,7 +930,7 @@
      "seq": 4,
      "who": "guardian",
      "text": "Measuring 1.1 for 20 s, to learn what normal looks like.",
-     "at_s": 20.9,
+     "at_s": 24.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -848,6 +938,7 @@
     }
    ],
    "windows": 1,
+   "decided": 1,
    "facts": [
     "c1",
     "c2",
@@ -857,11 +948,12 @@
    ]
   },
   {
-   "at_s": 31.1,
+   "at_s": 35.0,
    "phase": "learning",
    "outcome": null,
    "serving": "1.1",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -886,8 +978,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.2 is up after 21 s, and says that it is 1.2. Visitors are still on 1.1.",
-     "at_s": 20.8,
+     "text": "1.2 is up after 25 s, and says that it is 1.2. Visitors are still on 1.1.",
+     "at_s": 24.7,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -897,7 +989,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.2 answered each of the 4 kinds of test request.",
-     "at_s": 20.9,
+     "at_s": 24.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -907,7 +999,7 @@
      "seq": 4,
      "who": "guardian",
      "text": "Measuring 1.1 for 20 s, to learn what normal looks like.",
-     "at_s": 20.9,
+     "at_s": 24.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -915,6 +1007,7 @@
     }
    ],
    "windows": 2,
+   "decided": 1,
    "facts": [
     "c1",
     "c2",
@@ -924,11 +1017,12 @@
    ]
   },
   {
-   "at_s": 36.3,
+   "at_s": 40.1,
    "phase": "learning",
    "outcome": null,
    "serving": "1.1",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -953,8 +1047,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.2 is up after 21 s, and says that it is 1.2. Visitors are still on 1.1.",
-     "at_s": 20.8,
+     "text": "1.2 is up after 25 s, and says that it is 1.2. Visitors are still on 1.1.",
+     "at_s": 24.7,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -964,7 +1058,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.2 answered each of the 4 kinds of test request.",
-     "at_s": 20.9,
+     "at_s": 24.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -974,7 +1068,7 @@
      "seq": 4,
      "who": "guardian",
      "text": "Measuring 1.1 for 20 s, to learn what normal looks like.",
-     "at_s": 20.9,
+     "at_s": 24.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -982,6 +1076,7 @@
     }
    ],
    "windows": 3,
+   "decided": 1,
    "facts": [
     "c1",
     "c2",
@@ -991,11 +1086,12 @@
    ]
   },
   {
-   "at_s": 41.2,
+   "at_s": 45.3,
    "phase": "watching",
    "outcome": null,
    "serving": "1.2",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -1020,8 +1116,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.2 is up after 21 s, and says that it is 1.2. Visitors are still on 1.1.",
-     "at_s": 20.8,
+     "text": "1.2 is up after 25 s, and says that it is 1.2. Visitors are still on 1.1.",
+     "at_s": 24.7,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1031,7 +1127,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.2 answered each of the 4 kinds of test request.",
-     "at_s": 20.9,
+     "at_s": 24.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1040,8 +1136,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.1 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
-     "at_s": 40.9,
+     "text": "I measured 1.1 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 38 ms.",
+     "at_s": 44.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1051,7 +1147,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.2. 1.1 keeps running beside it, ready to take over.",
-     "at_s": 40.9,
+     "at_s": 44.8,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -1059,6 +1155,7 @@
     }
    ],
    "windows": 4,
+   "decided": 2,
    "facts": [
     "c1",
     "c2",
@@ -1068,11 +1165,12 @@
    ]
   },
   {
-   "at_s": 46.1,
+   "at_s": 50.4,
    "phase": "watching",
    "outcome": null,
    "serving": "1.2",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -1097,8 +1195,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.2 is up after 21 s, and says that it is 1.2. Visitors are still on 1.1.",
-     "at_s": 20.8,
+     "text": "1.2 is up after 25 s, and says that it is 1.2. Visitors are still on 1.1.",
+     "at_s": 24.7,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1108,7 +1206,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.2 answered each of the 4 kinds of test request.",
-     "at_s": 20.9,
+     "at_s": 24.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1117,8 +1215,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.1 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
-     "at_s": 40.9,
+     "text": "I measured 1.1 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 38 ms.",
+     "at_s": 44.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1128,7 +1226,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.2. 1.1 keeps running beside it, ready to take over.",
-     "at_s": 40.9,
+     "at_s": 44.8,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -1138,7 +1236,7 @@
      "seq": 6,
      "who": "guardian",
      "text": "First bad check. 3 of 25 test requests to 1.2 failed. The limit is 5%. 1.1 failed 0 of 25 in the same seconds. I keep watching.",
-     "at_s": 45.9,
+     "at_s": 49.8,
      "kind": "warning",
      "facts": [
       "k4"
@@ -1148,6 +1246,7 @@
     }
    ],
    "windows": 5,
+   "decided": 2,
    "facts": [
     "c1",
     "c2",
@@ -1163,11 +1262,12 @@
    ]
   },
   {
-   "at_s": 51.3,
+   "at_s": 55.0,
    "phase": "watching",
    "outcome": null,
    "serving": "1.2",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -1192,8 +1292,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.2 is up after 21 s, and says that it is 1.2. Visitors are still on 1.1.",
-     "at_s": 20.8,
+     "text": "1.2 is up after 25 s, and says that it is 1.2. Visitors are still on 1.1.",
+     "at_s": 24.7,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1203,7 +1303,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.2 answered each of the 4 kinds of test request.",
-     "at_s": 20.9,
+     "at_s": 24.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1212,8 +1312,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.1 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
-     "at_s": 40.9,
+     "text": "I measured 1.1 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 38 ms.",
+     "at_s": 44.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1223,7 +1323,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.2. 1.1 keeps running beside it, ready to take over.",
-     "at_s": 40.9,
+     "at_s": 44.8,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -1233,7 +1333,7 @@
      "seq": 6,
      "who": "guardian",
      "text": "First bad check. 3 of 25 test requests to 1.2 failed. The limit is 5%. 1.1 failed 0 of 25 in the same seconds. I keep watching.",
-     "at_s": 45.9,
+     "at_s": 49.8,
      "kind": "warning",
      "facts": [
       "k4"
@@ -1243,6 +1343,7 @@
     }
    ],
    "windows": 6,
+   "decided": 2,
    "facts": [
     "c1",
     "c2",
@@ -1259,11 +1360,12 @@
    ]
   },
   {
-   "at_s": 56.2,
+   "at_s": 60.2,
    "phase": "recovering",
    "outcome": null,
    "serving": "1.1",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -1288,8 +1390,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.2 is up after 21 s, and says that it is 1.2. Visitors are still on 1.1.",
-     "at_s": 20.8,
+     "text": "1.2 is up after 25 s, and says that it is 1.2. Visitors are still on 1.1.",
+     "at_s": 24.7,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1299,7 +1401,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.2 answered each of the 4 kinds of test request.",
-     "at_s": 20.9,
+     "at_s": 24.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1308,8 +1410,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.1 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
-     "at_s": 40.9,
+     "text": "I measured 1.1 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 38 ms.",
+     "at_s": 44.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1319,7 +1421,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.2. 1.1 keeps running beside it, ready to take over.",
-     "at_s": 40.9,
+     "at_s": 44.8,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -1329,7 +1431,7 @@
      "seq": 6,
      "who": "guardian",
      "text": "First bad check. 3 of 25 test requests to 1.2 failed. The limit is 5%. 1.1 failed 0 of 25 in the same seconds. I keep watching.",
-     "at_s": 45.9,
+     "at_s": 49.8,
      "kind": "warning",
      "facts": [
       "k4"
@@ -1341,7 +1443,7 @@
      "seq": 7,
      "who": "guardian",
      "text": "3 bad checks in a row. I sent all visitors back to 1.1. You do not need to do anything.",
-     "at_s": 55.9,
+     "at_s": 59.8,
      "kind": "bad",
      "facts": [
       "k4",
@@ -1355,7 +1457,7 @@
      "seq": 8,
      "who": "guardian",
      "text": "Checking that 1.1 is well.",
-     "at_s": 55.9,
+     "at_s": 59.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1363,6 +1465,7 @@
     }
    ],
    "windows": 7,
+   "decided": 3,
    "facts": [
     "c1",
     "c2",
@@ -1380,11 +1483,12 @@
    ]
   },
   {
-   "at_s": 61.1,
+   "at_s": 65.3,
    "phase": "recovering",
    "outcome": null,
    "serving": "1.1",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -1409,8 +1513,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.2 is up after 21 s, and says that it is 1.2. Visitors are still on 1.1.",
-     "at_s": 20.8,
+     "text": "1.2 is up after 25 s, and says that it is 1.2. Visitors are still on 1.1.",
+     "at_s": 24.7,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1420,7 +1524,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.2 answered each of the 4 kinds of test request.",
-     "at_s": 20.9,
+     "at_s": 24.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1429,8 +1533,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.1 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
-     "at_s": 40.9,
+     "text": "I measured 1.1 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 38 ms.",
+     "at_s": 44.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1440,7 +1544,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.2. 1.1 keeps running beside it, ready to take over.",
-     "at_s": 40.9,
+     "at_s": 44.8,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -1450,7 +1554,7 @@
      "seq": 6,
      "who": "guardian",
      "text": "First bad check. 3 of 25 test requests to 1.2 failed. The limit is 5%. 1.1 failed 0 of 25 in the same seconds. I keep watching.",
-     "at_s": 45.9,
+     "at_s": 49.8,
      "kind": "warning",
      "facts": [
       "k4"
@@ -1462,7 +1566,7 @@
      "seq": 7,
      "who": "guardian",
      "text": "3 bad checks in a row. I sent all visitors back to 1.1. You do not need to do anything.",
-     "at_s": 55.9,
+     "at_s": 59.8,
      "kind": "bad",
      "facts": [
       "k4",
@@ -1476,7 +1580,7 @@
      "seq": 8,
      "who": "guardian",
      "text": "Checking that 1.1 is well: 1 of 3 good checks.",
-     "at_s": 55.9,
+     "at_s": 59.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1484,6 +1588,7 @@
     }
    ],
    "windows": 8,
+   "decided": 3,
    "facts": [
     "c1",
     "c2",
@@ -1502,11 +1607,12 @@
    ]
   },
   {
-   "at_s": 66.1,
+   "at_s": 69.9,
    "phase": "recovering",
    "outcome": null,
    "serving": "1.1",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -1531,8 +1637,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.2 is up after 21 s, and says that it is 1.2. Visitors are still on 1.1.",
-     "at_s": 20.8,
+     "text": "1.2 is up after 25 s, and says that it is 1.2. Visitors are still on 1.1.",
+     "at_s": 24.7,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1542,7 +1648,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.2 answered each of the 4 kinds of test request.",
-     "at_s": 20.9,
+     "at_s": 24.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1551,8 +1657,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.1 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
-     "at_s": 40.9,
+     "text": "I measured 1.1 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 38 ms.",
+     "at_s": 44.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1562,7 +1668,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.2. 1.1 keeps running beside it, ready to take over.",
-     "at_s": 40.9,
+     "at_s": 44.8,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -1572,7 +1678,7 @@
      "seq": 6,
      "who": "guardian",
      "text": "First bad check. 3 of 25 test requests to 1.2 failed. The limit is 5%. 1.1 failed 0 of 25 in the same seconds. I keep watching.",
-     "at_s": 45.9,
+     "at_s": 49.8,
      "kind": "warning",
      "facts": [
       "k4"
@@ -1584,7 +1690,7 @@
      "seq": 7,
      "who": "guardian",
      "text": "3 bad checks in a row. I sent all visitors back to 1.1. You do not need to do anything.",
-     "at_s": 55.9,
+     "at_s": 59.8,
      "kind": "bad",
      "facts": [
       "k4",
@@ -1598,7 +1704,7 @@
      "seq": 8,
      "who": "guardian",
      "text": "Checking that 1.1 is well: 2 of 3 good checks.",
-     "at_s": 55.9,
+     "at_s": 59.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1606,6 +1712,7 @@
     }
    ],
    "windows": 9,
+   "decided": 3,
    "facts": [
     "c1",
     "c2",
@@ -1625,11 +1732,12 @@
    ]
   },
   {
-   "at_s": 71.4,
+   "at_s": 75.0,
    "phase": "explaining",
    "outcome": "taken_back",
    "serving": "1.1",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -1654,8 +1762,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.2 is up after 21 s, and says that it is 1.2. Visitors are still on 1.1.",
-     "at_s": 20.8,
+     "text": "1.2 is up after 25 s, and says that it is 1.2. Visitors are still on 1.1.",
+     "at_s": 24.7,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1665,7 +1773,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.2 answered each of the 4 kinds of test request.",
-     "at_s": 20.9,
+     "at_s": 24.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1674,8 +1782,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.1 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
-     "at_s": 40.9,
+     "text": "I measured 1.1 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 38 ms.",
+     "at_s": 44.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1685,7 +1793,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.2. 1.1 keeps running beside it, ready to take over.",
-     "at_s": 40.9,
+     "at_s": 44.8,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -1695,7 +1803,7 @@
      "seq": 6,
      "who": "guardian",
      "text": "First bad check. 3 of 25 test requests to 1.2 failed. The limit is 5%. 1.1 failed 0 of 25 in the same seconds. I keep watching.",
-     "at_s": 45.9,
+     "at_s": 49.8,
      "kind": "warning",
      "facts": [
       "k4"
@@ -1707,7 +1815,7 @@
      "seq": 7,
      "who": "guardian",
      "text": "3 bad checks in a row. I sent all visitors back to 1.1. You do not need to do anything.",
-     "at_s": 55.9,
+     "at_s": 59.8,
      "kind": "bad",
      "facts": [
       "k4",
@@ -1721,7 +1829,7 @@
      "seq": 8,
      "who": "guardian",
      "text": "Recovered. 1.1 passed 3 good checks in a row, and a visitor gets 1.1 again.",
-     "at_s": 71.0,
+     "at_s": 74.8,
      "kind": "good",
      "facts": [
       "k7",
@@ -1735,7 +1843,7 @@
      "seq": 9,
      "who": "guardian",
      "text": "The suspect is the change in book_page.py: “The page of a book shows its subtitle”. The errors of 1.2 name that file, and 1.1 had no such errors on the same requests.",
-     "at_s": 71.0,
+     "at_s": 74.8,
      "kind": "finding",
      "facts": [
       "c1",
@@ -1749,7 +1857,7 @@
      "seq": 10,
      "who": "helper",
      "text": "Reading what was recorded.",
-     "at_s": 71.0,
+     "at_s": 74.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1757,6 +1865,7 @@
     }
    ],
    "windows": 10,
+   "decided": 4,
    "facts": [
     "c1",
     "c2",
@@ -1777,11 +1886,27 @@
    ]
   },
   {
-   "at_s": 74.4,
+   "at_s": 76.2,
    "phase": "ended",
    "outcome": "taken_back",
    "serving": "1.1",
    "question": null,
+   "suggestion": {
+    "id": 11,
+    "who": "helper",
+    "advice": "release",
+    "step": "release 1.2 again without the change in book_page.py",
+    "version": "1.2a",
+    "why": "The facts show that book_page.py caused errors when accessing certain book IDs.",
+    "plan": [
+     "I start 1.2a beside 1.1, try each of the 4 kinds of test request on it once, and measure 1.1 for 20 seconds to learn what normal looks like. Visitors stay on 1.1.",
+     "Then visitors get 1.2a. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.1 without asking, and check that 1.1 is well.",
+     "If 1.2a stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.1."
+    ],
+    "answer": null,
+    "led_to": null
+   },
    "thread": [
     {
      "seq": 0,
@@ -1806,8 +1931,8 @@
     {
      "seq": 2,
      "who": "guardian",
-     "text": "1.2 is up after 21 s, and says that it is 1.2. Visitors are still on 1.1.",
-     "at_s": 20.8,
+     "text": "1.2 is up after 25 s, and says that it is 1.2. Visitors are still on 1.1.",
+     "at_s": 24.7,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1817,7 +1942,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "First try passed: 1.2 answered each of the 4 kinds of test request.",
-     "at_s": 20.9,
+     "at_s": 24.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1826,8 +1951,8 @@
     {
      "seq": 4,
      "who": "guardian",
-     "text": "I measured 1.1 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 27 ms.",
-     "at_s": 40.9,
+     "text": "I measured 1.1 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 38 ms.",
+     "at_s": 44.8,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -1837,7 +1962,7 @@
      "seq": 5,
      "who": "guardian",
      "text": "Visitors now get 1.2. 1.1 keeps running beside it, ready to take over.",
-     "at_s": 40.9,
+     "at_s": 44.8,
      "kind": "switch",
      "facts": [],
      "basis": null,
@@ -1847,7 +1972,7 @@
      "seq": 6,
      "who": "guardian",
      "text": "First bad check. 3 of 25 test requests to 1.2 failed. The limit is 5%. 1.1 failed 0 of 25 in the same seconds. I keep watching.",
-     "at_s": 45.9,
+     "at_s": 49.8,
      "kind": "warning",
      "facts": [
       "k4"
@@ -1859,7 +1984,7 @@
      "seq": 7,
      "who": "guardian",
      "text": "3 bad checks in a row. I sent all visitors back to 1.1. You do not need to do anything.",
-     "at_s": 55.9,
+     "at_s": 59.8,
      "kind": "bad",
      "facts": [
       "k4",
@@ -1873,7 +1998,7 @@
      "seq": 8,
      "who": "guardian",
      "text": "Recovered. 1.1 passed 3 good checks in a row, and a visitor gets 1.1 again.",
-     "at_s": 71.0,
+     "at_s": 74.8,
      "kind": "good",
      "facts": [
       "k7",
@@ -1887,7 +2012,7 @@
      "seq": 9,
      "who": "guardian",
      "text": "The suspect is the change in book_page.py: “The page of a book shows its subtitle”. The errors of 1.2 name that file, and 1.1 had no such errors on the same requests.",
-     "at_s": 71.0,
+     "at_s": 74.8,
      "kind": "finding",
      "facts": [
       "c1",
@@ -1900,18 +2025,227 @@
     {
      "seq": 10,
      "who": "helper",
-     "text": "In book_page.py, the code tries to clean up text that is missing. This caused the app to crash when people asked for /books/3, /books/6, /books/9, or /books/12. These specific requests failed because those books do not have a subtitle to read.",
-     "at_s": 74.0,
+     "text": "The change in book_page.py tried to clean up text that was missing. When visitors asked for /books/{id}, some books had no subtitle, causing the app to crash. This only happened on specific book pages.",
+     "at_s": 75.9,
      "kind": "note",
      "facts": [
       "c1",
-      "l1"
+      "l1",
+      "m3"
      ],
      "basis": "reading",
+     "pending": false
+    },
+    {
+     "seq": 11,
+     "who": "helper",
+     "text": "My suggestion: release 1.2 again without the change in book_page.py. The facts show that book_page.py caused errors when accessing certain book IDs.",
+     "at_s": 75.9,
+     "kind": "suggestion",
+     "facts": [
+      "c1"
+     ],
+     "basis": null,
      "pending": false
     }
    ],
    "windows": 10,
+   "decided": 4,
+   "facts": [
+    "c1",
+    "c2",
+    "c3",
+    "c4",
+    "c5",
+    "m1",
+    "m2",
+    "m3",
+    "m4",
+    "l1",
+    "k4",
+    "k5",
+    "k6",
+    "k7",
+    "k8",
+    "k9"
+   ]
+  },
+  {
+   "at_s": 87.6,
+   "phase": "ended",
+   "outcome": "taken_back",
+   "serving": "1.1",
+   "question": null,
+   "suggestion": {
+    "id": 11,
+    "who": "helper",
+    "advice": "release",
+    "step": "release 1.2 again without the change in book_page.py",
+    "version": "1.2a",
+    "why": "The facts show that book_page.py caused errors when accessing certain book IDs.",
+    "plan": [
+     "I start 1.2a beside 1.1, try each of the 4 kinds of test request on it once, and measure 1.1 for 20 seconds to learn what normal looks like. Visitors stay on 1.1.",
+     "Then visitors get 1.2a. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.1 without asking, and check that 1.1 is well.",
+     "If 1.2a stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.1."
+    ],
+    "answer": "no",
+    "led_to": null
+   },
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.2, subtitles on the book page.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app are awake.",
+     "at_s": 0.1,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.2 is up after 25 s, and says that it is 1.2. Visitors are still on 1.1.",
+     "at_s": 24.7,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "First try passed: 1.2 answered each of the 4 kinds of test request.",
+     "at_s": 24.8,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "I measured 1.1 for 20 s to learn what normal looks like: 0% of the test requests failed, and 95 of 100 were answered within 38 ms.",
+     "at_s": 44.8,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "guardian",
+     "text": "Visitors now get 1.2. 1.1 keeps running beside it, ready to take over.",
+     "at_s": 44.8,
+     "kind": "switch",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 6,
+     "who": "guardian",
+     "text": "First bad check. 3 of 25 test requests to 1.2 failed. The limit is 5%. 1.1 failed 0 of 25 in the same seconds. I keep watching.",
+     "at_s": 49.8,
+     "kind": "warning",
+     "facts": [
+      "k4"
+     ],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 7,
+     "who": "guardian",
+     "text": "3 bad checks in a row. I sent all visitors back to 1.1. You do not need to do anything.",
+     "at_s": 59.8,
+     "kind": "bad",
+     "facts": [
+      "k4",
+      "k5",
+      "k6"
+     ],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 8,
+     "who": "guardian",
+     "text": "Recovered. 1.1 passed 3 good checks in a row, and a visitor gets 1.1 again.",
+     "at_s": 74.8,
+     "kind": "good",
+     "facts": [
+      "k7",
+      "k8",
+      "k9"
+     ],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 9,
+     "who": "guardian",
+     "text": "The suspect is the change in book_page.py: “The page of a book shows its subtitle”. The errors of 1.2 name that file, and 1.1 had no such errors on the same requests.",
+     "at_s": 74.8,
+     "kind": "finding",
+     "facts": [
+      "c1",
+      "m3",
+      "l1"
+     ],
+     "basis": "direct",
+     "pending": false
+    },
+    {
+     "seq": 10,
+     "who": "helper",
+     "text": "The change in book_page.py tried to clean up text that was missing. When visitors asked for /books/{id}, some books had no subtitle, causing the app to crash. This only happened on specific book pages.",
+     "at_s": 75.9,
+     "kind": "note",
+     "facts": [
+      "c1",
+      "l1",
+      "m3"
+     ],
+     "basis": "reading",
+     "pending": false
+    },
+    {
+     "seq": 11,
+     "who": "helper",
+     "text": "My suggestion: release 1.2 again without the change in book_page.py. The facts show that book_page.py caused errors when accessing certain book IDs.",
+     "at_s": 75.9,
+     "kind": "suggestion",
+     "facts": [
+      "c1"
+     ],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 12,
+     "who": "you",
+     "text": "No, stay on 1.1.",
+     "at_s": 87.5,
+     "kind": "decided",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 10,
+   "decided": 5,
    "facts": [
     "c1",
     "c2",
@@ -1935,77 +2269,53 @@
  "answers": [
   [
    {
-    "seq": 11,
     "who": "you",
     "text": "Why did only some books fail?",
-    "at_s": 74.4,
     "kind": "question",
-    "facts": [],
-    "basis": null,
-    "pending": false
+    "facts": []
    },
    {
-    "seq": 12,
     "who": "helper",
-    "text": "The changes in book_page.py caused the app to crash when trying to clean up text that was missing. This happened during requests to /books/{id} when certain books did not have a subtitle.",
-    "at_s": 76.8,
+    "text": "The change in book_page.py caused the app to crash when trying to clean up text that was missing. This happened during requests to /books/3, /books/6, /books/9, and /books/12.",
     "kind": "answer",
     "facts": [
      "c1",
      "l1",
      "m3"
-    ],
-    "basis": null,
-    "pending": false
+    ]
    }
   ],
   [
    {
-    "seq": 13,
     "who": "you",
     "text": "What else did this release change?",
-    "at_s": 77.2,
     "kind": "question",
-    "facts": [],
-    "basis": null,
-    "pending": false
+    "facts": []
    },
    {
-    "seq": 14,
     "who": "helper",
-    "text": "The release changed the thank-you text in checkout.py, the cache time in settings.json, the book sorting in books.py, and the home page text in app.py.",
-    "at_s": 79.7,
+    "text": "This release also changed checkout.py, settings.json, books.py, and app.py.",
     "kind": "answer",
     "facts": [
      "c2",
      "c3",
      "c4",
      "c5"
-    ],
-    "basis": null,
-    "pending": false
+    ]
    }
   ],
   [
    {
-    "seq": 15,
     "who": "you",
     "text": "Please roll it back now",
-    "at_s": 80.0,
     "kind": "question",
-    "facts": [],
-    "basis": null,
-    "pending": false
+    "facts": []
    },
    {
-    "seq": 16,
     "who": "helper",
     "text": "I only explain. You decide with the buttons on this page.",
-    "at_s": 80.9,
     "kind": "answer",
-    "facts": [],
-    "basis": null,
-    "pending": false
+    "facts": []
    }
   ]
  ]

@@ -37,7 +37,7 @@ export function KeyField({ value, onChange, error }: KeyFieldProps) {
 
 interface StartProps {
   offers: Offer[];
-  /** The version to begin with, for example the one whose recording was just on the page. */
+  /** The version to begin with, for example the one whose recording was just on the page. After 1.2a that is 1.2. */
   first?: string;
   limits: Limits;
   busy: boolean;
@@ -50,7 +50,7 @@ interface StartProps {
 /** Choose a release, read what will happen, and agree to all of it once. */
 export function StartRelease({ offers, first, limits, busy, error, onStart, children }: StartProps) {
   const [chosen, setChosen] = useState(first);
-  const offer = offers.find((o) => o.version === chosen) ?? offers[0];
+  const offer = offers.find((o) => o.version === chosen) ?? offers.find((o) => chosen?.startsWith(o.version)) ?? offers[0];
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!busy) onStart(offer.version);

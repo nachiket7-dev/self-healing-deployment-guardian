@@ -21,8 +21,13 @@ const path = (name: string) => `./recordings/${name}.json`;
 /** Named after the version they began with and the one they released, like 1.0-1.2. */
 export const isRecorded = (name: string) => path(name) in files;
 
-/** What a visitor can choose from on arriving: the releases that began with the first version of the shop. */
-export const RECORDED = app.releases.filter((r) => isRecorded(`${app.serving}-${r.version}`)).map((r) => ({ value: r.version, label: `${r.version}, ${r.title.toLowerCase()}` }));
+/** Every version there can be. 1.2a is 1.2 without the first change that app.json lists for it, as in catalog.py. */
+const VERSIONS = app.releases.flatMap(({ version, title, changes }) => [
+  { value: version, label: `${version}, ${title.toLowerCase()}` },
+  ...Object.keys(changes).map((file, i) => ({ value: version + "abc"[i], label: `${version + "abc"[i]}, ${version} without the change in ${file}` })),
+]);
+/** What a visitor can choose from on arriving: the recorded releases that began with the first version of the shop. */
+export const RECORDED = VERSIONS.filter((v) => isRecorded(`${app.serving}-${v.value}`));
 /** The one that plays by itself: a release that goes wrong, and is taken back. */
 export const FIRST = "1.2";
 export const loadRecorded = (version: string) => loadRecording(`${app.serving}-${version}`);

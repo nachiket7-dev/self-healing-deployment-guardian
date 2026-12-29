@@ -7,6 +7,7 @@ import { TradeoffChart } from "@/components/charts/TradeoffChart";
 import { Timeline } from "@/components/domain/Timeline";
 import { DecisionList } from "@/components/release/Decisions";
 import { PastReleases } from "@/components/release/PastReleases";
+import { Advice } from "@/components/release/Recorded";
 import { AskBox, KeepQuestion, KeyField, NextStep, StartRelease } from "@/components/release/ReleaseForms";
 import { ReleasePicture } from "@/components/release/ReleasePicture";
 import { Thread, type Said } from "@/components/release/Thread";
@@ -26,9 +27,8 @@ import { formatMs, verdictLabel } from "@/lib/format";
 import data from "@/lib/mock-data.json";
 import type { Recording } from "@/lib/recording";
 import recording from "@/lib/recordings/1.0-1.2.json";
-import broken from "@/lib/recordings/rehearsed/1.0-1.2.json";
-import repaired from "@/lib/recordings/rehearsed/1.0-1.2a.json";
-import declined from "@/lib/recordings/rehearsed/1.0-1.3.json";
+import followed from "@/lib/recordings/1.0-1.2a.json";
+import declined from "@/lib/recordings/1.0-1.3.json";
 import type { Decided, History, Offer, Phase, Release, ReleaseOutcome, Suggestion } from "@/lib/release";
 import { compare } from "@/lib/truth";
 import { tradeoff } from "@/lib/tuning";
@@ -75,8 +75,7 @@ const RELEASES = [
   { title: "Kept, the old version gets no visitors", r: moment("ended", { outcome: "kept", serving: recording.release.version }) },
 ];
 const ASKED = { version: "1.1", from_version: "1.0", question: { id: 1, left_s: 172, answered: false } };
-/** They were rehearsed with a stand-in for Render, and the AI was the real one. */
-const [BROKEN, REPAIRED, DECLINED] = [broken, repaired, declined] as unknown as Recording[];
+const [BROKEN, FOLLOWED, DECLINED] = [recording, followed, declined] as unknown as Recording[];
 const SUGGESTED = { ...BROKEN.frames.at(-1)!.suggestion!, answer: null, led_to: null };
 const NEXT_STEPS: { title: string; suggestion: Suggestion; busy?: boolean; error?: string }[] = [
   { title: "The AI suggests a release", suggestion: SUGGESTED },
@@ -85,12 +84,18 @@ const NEXT_STEPS: { title: string; suggestion: Suggestion; busy?: boolean; error
   { title: "The answer is on its way", suggestion: SUGGESTED, busy: true },
   { title: "Refused", suggestion: SUGGESTED, error: "That suggestion does not count any more. Another release was started since, or I was restarted." },
 ];
-const byVisitor = (decided: Decided[] = []) => decided.map((d) => (d.who === "owner" ? { ...d, who: "visitor" as const } : d));
+const IN_A_RECORDING: { title: string; suggestion: Suggestion; next?: { to: string; version: string } }[] = [
+  { title: "In a recording, before the answer", suggestion: SUGGESTED },
+  { title: "In a recording, it was done", suggestion: { ...SUGGESTED, answer: "yes" }, next: { to: "", version: "1.2a" } },
+  { title: "In a recording, it was declined", suggestion: { ...SUGGESTED, answer: "no" } },
+  { title: "In a recording, it was to stay, and that was declined", suggestion: { ...SUGGESTED, advice: "stay", answer: "yes" }, next: { to: "", version: "1.2a" } },
+];
+const byOwner = (decided: Decided[] = []) => decided.map((d) => (d.who === "visitor" ? { ...d, who: "owner" as const } : d));
 const nobodyAnswered: Decided = { at_s: 335, who: "guardian", what: "Go back to 1.0", why: "Nobody answered in time." };
 const DECISIONS = [
   { title: "By you, and what followed", mine: true, decided: BROKEN.release.decided, next: { to: "", version: "1.2a" } },
-  { title: "By somebody else, who declined", decided: byVisitor(DECLINED.release.decided) },
-  { title: "By the owner, and nobody answered", decided: [...REPAIRED.release.decided!.slice(0, -1), nobodyAnswered], before: { to: "", version: "1.2" } },
+  { title: "By somebody else, who declined", decided: DECLINED.release.decided },
+  { title: "By the owner, and nobody answered", decided: [...byOwner(FOLLOWED.release.decided).slice(0, -1), nobodyAnswered], before: { to: "", version: "1.2" } },
 ];
 const PAST: History = {
   lasting: true,
@@ -269,7 +274,7 @@ export function DesignSystemPage() {
         </Section>
 
         <Section title="What to do next">
-          <p className="mb-4 text-sm text-muted">What was suggested once a release is over, for the one who started it. The primary is what was suggested, and the other button is always there. A yes counts once.</p>
+          <p className="mb-4 text-sm text-muted">What was suggested once a release is over, for the one who started it. The primary is what was suggested, and the other button is always there. A yes counts once. In a recording it was answered long ago.</p>
           <div className="grid gap-x-8 gap-y-8 lg:grid-cols-2">
             {NEXT_STEPS.map(({ title, ...props }) => (
               <div key={title} className="min-w-0"><h3 className="mb-2">{title}</h3><NextStep release={ENDED} busy={false} {...props} onAnswer={() => undefined} /></div>
@@ -280,6 +285,9 @@ export function DesignSystemPage() {
                 <KeyField value="" onChange={() => undefined} />
               </NextStep>
             </div>
+            {IN_A_RECORDING.map(({ title, suggestion, next }) => (
+              <div key={title} className="min-w-0"><h3 className="mb-2">{title}</h3><Advice release={{ ...ENDED, suggestion }} next={next} /></div>
+            ))}
           </div>
         </Section>
 

@@ -198,8 +198,10 @@
  "release": {
   "version": "1.3",
   "title": "A discount code after buying",
+  "without": null,
+  "after": null,
   "from_version": "1.0",
-  "started_at": "2026-12-27T18:49:05+00:00",
+  "started_at": "2026-12-29T10:47:53+00:00",
   "check_s": 5.0,
   "windows": [],
   "facts": {
@@ -231,15 +233,36 @@
      "printed while it was starting"
     ]
    }
-  }
+  },
+  "decided": [
+   {
+    "at_s": 0.0,
+    "who": "visitor",
+    "what": "Release 1.3",
+    "why": ""
+   },
+   {
+    "at_s": 30.6,
+    "who": "guardian",
+    "what": "Send nobody to 1.3",
+    "why": "1.3 did not start. Render calls it “update failed”."
+   },
+   {
+    "at_s": 44.6,
+    "who": "visitor",
+    "what": "Stay on 1.0",
+    "why": "Against what the AI suggested."
+   }
+  ]
  },
  "frames": [
   {
-   "at_s": 0.2,
-   "phase": "deploying",
+   "at_s": 0.5,
+   "phase": "starting",
    "outcome": null,
    "serving": "1.0",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -254,8 +277,44 @@
     {
      "seq": 1,
      "who": "guardian",
-     "text": "Both places for the app are awake.",
+     "text": "Looking whether both places for the app are awake.",
      "at_s": 0.0,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": true
+    }
+   ],
+   "windows": 0,
+   "decided": 1,
+   "facts": [
+    "c1",
+    "c2"
+   ]
+  },
+  {
+   "at_s": 16.0,
+   "phase": "deploying",
+   "outcome": null,
+   "serving": "1.0",
+   "question": null,
+   "suggestion": null,
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.3, a discount code after buying.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app were asleep or slow. They answered after 15 s.",
+     "at_s": 15.4,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -265,7 +324,7 @@
      "seq": 2,
      "who": "guardian",
      "text": "Render is starting 1.3. Visitors stay on 1.0.",
-     "at_s": 0.0,
+     "at_s": 15.4,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -273,17 +332,19 @@
     }
    ],
    "windows": 0,
+   "decided": 1,
    "facts": [
     "c1",
     "c2"
    ]
   },
   {
-   "at_s": 14.7,
+   "at_s": 30.9,
    "phase": "deploying",
    "outcome": "never_served",
    "serving": "1.0",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -298,8 +359,8 @@
     {
      "seq": 1,
      "who": "guardian",
-     "text": "Both places for the app are awake.",
-     "at_s": 0.0,
+     "text": "Both places for the app were asleep or slow. They answered after 15 s.",
+     "at_s": 15.4,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -309,7 +370,7 @@
      "seq": 2,
      "who": "guardian",
      "text": "1.3 did not start. Render calls it “update failed”. No visitor was ever sent to it.",
-     "at_s": 14.7,
+     "at_s": 30.6,
      "kind": "bad",
      "facts": [],
      "basis": null,
@@ -319,7 +380,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "Reading what 1.3 printed before it stopped.",
-     "at_s": 14.7,
+     "at_s": 30.6,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -327,17 +388,19 @@
     }
    ],
    "windows": 0,
+   "decided": 2,
    "facts": [
     "c1",
     "c2"
    ]
   },
   {
-   "at_s": 15.8,
+   "at_s": 31.5,
    "phase": "explaining",
    "outcome": "never_served",
    "serving": "1.0",
    "question": null,
+   "suggestion": null,
    "thread": [
     {
      "seq": 0,
@@ -352,8 +415,8 @@
     {
      "seq": 1,
      "who": "guardian",
-     "text": "Both places for the app are awake.",
-     "at_s": 0.0,
+     "text": "Both places for the app were asleep or slow. They answered after 15 s.",
+     "at_s": 15.4,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -363,7 +426,7 @@
      "seq": 2,
      "who": "guardian",
      "text": "1.3 did not start. Render calls it “update failed”. No visitor was ever sent to it.",
-     "at_s": 14.7,
+     "at_s": 30.6,
      "kind": "bad",
      "facts": [],
      "basis": null,
@@ -373,7 +436,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "The last thing it printed was: ImportError: cannot import name 'DISCOUNT_CODE' from 'books' (books.py) (checkout.py, line 3)",
-     "at_s": 15.6,
+     "at_s": 31.2,
      "kind": "note",
      "facts": [
       "l1"
@@ -385,7 +448,7 @@
      "seq": 4,
      "who": "guardian",
      "text": "The suspect is the change in checkout.py: “The thank-you page shows a code for 10% off the next order”. The errors of 1.3 name that file, and 1.0 has no such error.",
-     "at_s": 15.6,
+     "at_s": 31.2,
      "kind": "finding",
      "facts": [
       "c1",
@@ -398,7 +461,7 @@
      "seq": 5,
      "who": "helper",
      "text": "Reading what was recorded.",
-     "at_s": 15.6,
+     "at_s": 31.2,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -406,6 +469,7 @@
     }
    ],
    "windows": 0,
+   "decided": 2,
    "facts": [
     "c1",
     "c2",
@@ -413,11 +477,27 @@
    ]
   },
   {
-   "at_s": 18.8,
+   "at_s": 33.8,
    "phase": "ended",
    "outcome": "never_served",
    "serving": "1.0",
    "question": null,
+   "suggestion": {
+    "id": 6,
+    "who": "helper",
+    "advice": "release",
+    "step": "release 1.3 again without the change in checkout.py",
+    "version": "1.3a",
+    "why": "The error shows that checkout.py cannot find the required name in books.py.",
+    "plan": [
+     "I start 1.3a beside 1.0, try each of the 4 kinds of test request on it once, and measure 1.0 for 20 seconds to learn what normal looks like. Visitors stay on 1.0.",
+     "Then visitors get 1.3a. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.0 without asking, and check that 1.0 is well.",
+     "If 1.3a stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.0."
+    ],
+    "answer": null,
+    "led_to": null
+   },
    "thread": [
     {
      "seq": 0,
@@ -432,8 +512,8 @@
     {
      "seq": 1,
      "who": "guardian",
-     "text": "Both places for the app are awake.",
-     "at_s": 0.0,
+     "text": "Both places for the app were asleep or slow. They answered after 15 s.",
+     "at_s": 15.4,
      "kind": "note",
      "facts": [],
      "basis": null,
@@ -443,7 +523,7 @@
      "seq": 2,
      "who": "guardian",
      "text": "1.3 did not start. Render calls it “update failed”. No visitor was ever sent to it.",
-     "at_s": 14.7,
+     "at_s": 30.6,
      "kind": "bad",
      "facts": [],
      "basis": null,
@@ -453,7 +533,7 @@
      "seq": 3,
      "who": "guardian",
      "text": "The last thing it printed was: ImportError: cannot import name 'DISCOUNT_CODE' from 'books' (books.py) (checkout.py, line 3)",
-     "at_s": 15.6,
+     "at_s": 31.2,
      "kind": "note",
      "facts": [
       "l1"
@@ -465,7 +545,7 @@
      "seq": 4,
      "who": "guardian",
      "text": "The suspect is the change in checkout.py: “The thank-you page shows a code for 10% off the next order”. The errors of 1.3 name that file, and 1.0 has no such error.",
-     "at_s": 15.6,
+     "at_s": 31.2,
      "kind": "finding",
      "facts": [
       "c1",
@@ -477,8 +557,8 @@
     {
      "seq": 5,
      "who": "helper",
-     "text": "The new version failed to start because checkout.py tried to grab a piece of information from books.py that does not exist. This mistake caused the app to crash immediately. Because it could not start, no visitors ever reached the new version.",
-     "at_s": 18.4,
+     "text": "The new version failed to start because checkout.py tried to grab a piece of information from books.py that does not exist. This mistake caused the app to crash immediately. Because it crashed during startup, no visitors ever reached the new version.",
+     "at_s": 33.8,
      "kind": "note",
      "facts": [
       "c1",
@@ -486,9 +566,144 @@
      ],
      "basis": "reading",
      "pending": false
+    },
+    {
+     "seq": 6,
+     "who": "helper",
+     "text": "My suggestion: release 1.3 again without the change in checkout.py. The error shows that checkout.py cannot find the required name in books.py.",
+     "at_s": 33.8,
+     "kind": "suggestion",
+     "facts": [
+      "c1"
+     ],
+     "basis": null,
+     "pending": false
     }
    ],
    "windows": 0,
+   "decided": 2,
+   "facts": [
+    "c1",
+    "c2",
+    "l1"
+   ]
+  },
+  {
+   "at_s": 45.0,
+   "phase": "ended",
+   "outcome": "never_served",
+   "serving": "1.0",
+   "question": null,
+   "suggestion": {
+    "id": 6,
+    "who": "helper",
+    "advice": "release",
+    "step": "release 1.3 again without the change in checkout.py",
+    "version": "1.3a",
+    "why": "The error shows that checkout.py cannot find the required name in books.py.",
+    "plan": [
+     "I start 1.3a beside 1.0, try each of the 4 kinds of test request on it once, and measure 1.0 for 20 seconds to learn what normal looks like. Visitors stay on 1.0.",
+     "Then visitors get 1.3a. For 2 minutes I send both versions the same 25 test requests every 5 seconds and compare them.",
+     "A check is bad if too many requests fail or take too long, on the whole or for one kind of request. After 3 bad checks in a row, or 5 of the last 10, I send everyone back to 1.0 without asking, and check that 1.0 is well.",
+     "If 1.3a stays good, I ask you whether to keep it. If nobody answers within 3 minutes, visitors go back to 1.0."
+    ],
+    "answer": "no",
+    "led_to": null
+   },
+   "thread": [
+    {
+     "seq": 0,
+     "who": "you",
+     "text": "Started release 1.3, a discount code after buying.",
+     "at_s": 0.0,
+     "kind": "started",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 1,
+     "who": "guardian",
+     "text": "Both places for the app were asleep or slow. They answered after 15 s.",
+     "at_s": 15.4,
+     "kind": "note",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 2,
+     "who": "guardian",
+     "text": "1.3 did not start. Render calls it “update failed”. No visitor was ever sent to it.",
+     "at_s": 30.6,
+     "kind": "bad",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 3,
+     "who": "guardian",
+     "text": "The last thing it printed was: ImportError: cannot import name 'DISCOUNT_CODE' from 'books' (books.py) (checkout.py, line 3)",
+     "at_s": 31.2,
+     "kind": "note",
+     "facts": [
+      "l1"
+     ],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 4,
+     "who": "guardian",
+     "text": "The suspect is the change in checkout.py: “The thank-you page shows a code for 10% off the next order”. The errors of 1.3 name that file, and 1.0 has no such error.",
+     "at_s": 31.2,
+     "kind": "finding",
+     "facts": [
+      "c1",
+      "l1"
+     ],
+     "basis": "direct",
+     "pending": false
+    },
+    {
+     "seq": 5,
+     "who": "helper",
+     "text": "The new version failed to start because checkout.py tried to grab a piece of information from books.py that does not exist. This mistake caused the app to crash immediately. Because it crashed during startup, no visitors ever reached the new version.",
+     "at_s": 33.8,
+     "kind": "note",
+     "facts": [
+      "c1",
+      "l1"
+     ],
+     "basis": "reading",
+     "pending": false
+    },
+    {
+     "seq": 6,
+     "who": "helper",
+     "text": "My suggestion: release 1.3 again without the change in checkout.py. The error shows that checkout.py cannot find the required name in books.py.",
+     "at_s": 33.8,
+     "kind": "suggestion",
+     "facts": [
+      "c1"
+     ],
+     "basis": null,
+     "pending": false
+    },
+    {
+     "seq": 7,
+     "who": "you",
+     "text": "No, stay on 1.0.",
+     "at_s": 44.6,
+     "kind": "decided",
+     "facts": [],
+     "basis": null,
+     "pending": false
+    }
+   ],
+   "windows": 0,
+   "decided": 3,
    "facts": [
     "c1",
     "c2",
@@ -499,51 +714,35 @@
  "answers": [
   [
    {
-    "seq": 6,
     "who": "you",
     "text": "Why did it not start?",
-    "at_s": 18.8,
     "kind": "question",
-    "facts": [],
-    "basis": null,
-    "pending": false
+    "facts": []
    },
    {
-    "seq": 7,
     "who": "helper",
-    "text": "The app did not start because checkout.py tried to grab a piece of information called DISCOUNT_CODE from books.py, but that information was not there.",
-    "at_s": 20.3,
+    "text": "The app did not start because checkout.py tried to use a piece of information from books.py that does not exist. This caused the program to fail while it was starting up.",
     "kind": "answer",
     "facts": [
      "l1"
-    ],
-    "basis": null,
-    "pending": false
+    ]
    }
   ],
   [
    {
-    "seq": 8,
     "who": "you",
     "text": "What should I change to make it start?",
-    "at_s": 20.4,
     "kind": "question",
-    "facts": [],
-    "basis": null,
-    "pending": false
+    "facts": []
    },
    {
-    "seq": 9,
     "who": "helper",
-    "text": "A suggestion is to add DISCOUNT_CODE to books.py. The app failed to start because checkout.py tried to use a piece of information from books.py that does not exist there.",
-    "at_s": 22.0,
+    "text": "A suggestion is to remove the line in checkout.py that tries to bring in the discount code. The app failed to start because checkout.py looked for a piece of information in books.py that was not there.",
     "kind": "answer",
     "facts": [
      "c1",
      "l1"
-    ],
-    "basis": null,
-    "pending": false
+    ]
    }
   ]
  ]

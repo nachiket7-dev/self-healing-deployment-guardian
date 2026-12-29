@@ -1,15 +1,18 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { DataState, ErrorState } from "@/components/ui/DataState";
 import { SelectField } from "@/components/ui/Field";
 import { Panel } from "@/components/ui/Panel";
 import { ReplayControls } from "@/components/ui/ReplayControls";
 import { SkeletonRows } from "@/components/ui/Skeleton";
+import { handOver } from "@/lib/announce";
 import { formatDay } from "@/lib/format";
 import { RECORDED, loadRecorded, momentOf, secondsOf, type Recording } from "@/lib/recording";
-import { clock, describeRelease } from "@/lib/release";
+import { clock, describeRelease, type Release } from "@/lib/release";
 import { useSpoken } from "@/lib/spoken";
+import { useLinkTo } from "@/lib/useUrlState";
+import { Open, type Linked } from "./Decisions";
 import { ReleaseView } from "./ReleaseView";
 import { Thread } from "./Thread";
 
@@ -21,6 +24,24 @@ export function Recorded({ version, onVersion }: { version: string; onVersion: (
     <DataState query={query} skeleton={<SkeletonRows rows={8} label="Loading a recorded release" />}>
       {(recording) => <Player recording={recording} choose={<SelectField label="Recording" name="recorded" options={RECORDED} value={version} onChange={(e) => onVersion(e.target.value)} />} />}
     </DataState>
+  );
+}
+
+/** What was suggested then, and what became of it. In the live room this is where the two buttons are. */
+export function Advice({ release: r, next }: { release: Pick<Release, "from_version" | "suggestion">; next?: Linked }) {
+  const { suggestion: s } = r;
+  if (!s) return null;
+  const stay = `stay on ${r.from_version}`;
+  const [advised, other] = s.advice === "stay" ? [stay, s.step] : [s.step, stay];
+  const done = { yes: s.step, no: stay, expired: null }[s.answer ?? "expired"];
+  return (
+    <div className="mb-6">
+      <p className="max-w-[60ch] break-words">
+        {s.who === "helper" ? "The helper, an AI," : "The guardian"} suggested to {advised}
+        {done && (done === advised ? ", and that is what was done" : `, but the answer was to ${other}`)}.
+      </p>
+      {next && <Open {...next} />}
+    </div>
   );
 }
 
@@ -41,6 +62,9 @@ function Player({ recording, choose }: { recording: Recording; choose: ReactNode
   const release = useMemo(() => momentOf(recording, seconds), [recording, seconds]);
   const watch = recording.room.watch_windows;
   useSpoken(release, watch, { aloud }); // only once somebody pressed play: it also starts by itself
+  const linkTo = useLinkTo("recorded");
+  const open = (version?: string) => (RECORDED.some((o) => o.value === version) ? { to: linkTo(version!), version: version! } : undefined);
+  const next = release.suggestion?.led_to ? open(release.suggestion.version) : undefined;
 
   useEffect(() => {
     if (!playing) return;
@@ -48,8 +72,19 @@ function Player({ recording, choose }: { recording: Recording; choose: ReactNode
     return () => clearTimeout(timer);
   }, [playing, at, end, recording]);
 
+  // Another one was opened with a link, which is gone now. One that was chosen from the list leaves the reader there.
+  const section = useRef<HTMLElement>(null);
+  const opened = useRef(recording);
+  useEffect(() => {
+    if (opened.current === recording) return;
+    opened.current = recording;
+    if (document.activeElement !== document.body) return;
+    handOver(section.current!);
+    scrollTo(0, 0);
+  }, [recording]);
+
   return (
-    <section aria-label="Recorded release">
+    <section ref={section} aria-label="Recorded release">
       <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3">
         {choose}
         <ReplayControls
@@ -64,9 +99,17 @@ function Player({ recording, choose }: { recording: Recording; choose: ReactNode
         />
         <p className="text-sm text-muted">From {formatDay(recording.release.started_at)}, played faster.</p>
       </div>
-      <ReleaseView release={release} watch={watch} now="recorded" moving={playing}>
+      <ReleaseView
+        release={release}
+        watch={watch}
+        now="recorded"
+        moving={playing}
+        question={<Advice release={release} next={next} />}
+        before={open(release.after?.version)}
+        next={next}
+      >
         {at === end && (
-          <Panel title="Questions about this release" description="These were asked then, and this is what the helper answered. In a live release you can ask your own.">
+          <Panel title="Questions about this release" description="These were asked then, and this is what the helper answered. It can be wrong. In a live release you can ask your own.">
             <ul className="m-0 list-none space-y-1 p-0">
               {recording.answers.map(([question, answer]) => (
                 <li key={question.text}>

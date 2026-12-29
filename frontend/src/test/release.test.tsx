@@ -3,20 +3,20 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { Advice } from "@/components/release/Recorded";
 import { ReleasePicture } from "@/components/release/ReleasePicture";
 import { Thread } from "@/components/release/Thread";
 import { Announcer } from "@/lib/announce";
 import { RECORDED, loadRecorded, momentOf, secondsOf, type Recording } from "@/lib/recording";
 import badFile from "@/lib/recordings/1.0-1.2.json";
 import goodFile from "@/lib/recordings/1.0-1.1.json";
-import suggestedFile from "@/lib/recordings/rehearsed/1.0-1.2.json";
-import followedFile from "@/lib/recordings/rehearsed/1.0-1.2a.json";
+import followedFile from "@/lib/recordings/1.0-1.2a.json";
 import { clock, describeCheck, describeRelease, isGoing, type Release, type Room } from "@/lib/release";
 import { QUIET_LIMIT_MS, WAKE_LIMIT_MS } from "@/lib/room";
 import { compare } from "@/lib/truth";
 import { ReleasePage } from "@/pages/ReleasePage";
 
-const [bad, good, suggested, followed] = [badFile, goodFile, suggestedFile, followedFile] as unknown as Recording[];
+const [bad, good, followed] = [badFile, goodFile, followedFile] as unknown as Recording[];
 /** Every moment of a recorded release, as the page got it. */
 const moments = (recording: Recording) => recording.frames.map((f) => momentOf(recording, f.at_s, 1));
 const BAD = moments(bad);
@@ -135,9 +135,10 @@ describe("what was really wrong", () => {
     for (const r of [...BAD, ...GOOD]) expect(compare(r) === null).toBe(isGoing(r));
   });
   it("agrees with the guardian and the rules on every recorded release", async () => {
-    expect(RECORDED.map((o) => o.value)).toEqual(["1.1", "1.2", "1.3", "1.4"]);
-    for (const { value } of RECORDED) {
+    expect(RECORDED.map((o) => o.value)).toEqual(["1.1", "1.2", "1.2a", "1.3", "1.4"]);
+    for (const { value, label } of RECORDED) {
       const recording = await loadRecorded(value);
+      expect(label).toBe(`${value}, ${recording.release.title.toLowerCase()}`); // the guardian's own name for it
       const found = compare(momentOf(recording, secondsOf(recording)))!;
       expect([value, found.guardian.right, found.rules.right]).toEqual([value, true, true]);
     }
@@ -223,16 +224,46 @@ describe("arriving", () => {
     await play(5000);
     expect(stands()).toHaveTextContent(before!);
     const slider = screen.getByRole("slider", { name: "Time" });
-    fireEvent.change(slider, { target: { value: String(bad.frames.findIndex((f) => f.phase === "recovering")) } });
+    const wentBad = bad.frames.findIndex((f) => f.phase === "recovering");
+    fireEvent.change(slider, { target: { value: String(wentBad) } });
     expect(stands()).toHaveTextContent(/1\.2 went bad/);
-    expect(slider).toHaveAttribute("aria-valuetext", expect.stringMatching(/^1:01\. 1\.2 went bad/));
+    expect(slider).toHaveAttribute("aria-valuetext", expect.stringContaining(`${clock(bad.frames[wentBad].at_s)}. 1.2 went bad`));
     expect(said()).toBe(""); // a slider says its own place
     press("Continue");
     await play(20_000);
-    expect(said()).toBe(last.thread.at(-1)!.text);
+    expect(said()).toBe("A person: Yes, release 1.2 again without the change in book_page.py.");
     press("Replay");
     expect(stands()).toHaveTextContent("Recorded");
     expect(screen.queryByText("What was really wrong")).toBeNull();
+  });
+
+  it("says at its top what was suggested, what was done about it, and where that led", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    show("/");
+    const slider = await screen.findByRole("slider", { name: "Time" });
+    const advice = () => screen.queryByText(/suggested to/)?.closest("div");
+    expect(advice()).toHaveTextContent("The helper, an AI, suggested to release 1.2 again without the change in book_page.py, and that is what was done.");
+    expect(within(advice()!).getByRole("link", { name: "Open release 1.2a" })).toBeInTheDocument();
+    fireEvent.change(slider, { target: { value: String(bad.frames.length - 2) } }); // nobody had answered yet
+    expect(advice()).toHaveTextContent(/without the change in book_page\.py\.$/);
+    expect(screen.queryByRole("link", { name: "Open release 1.2a" })).toBeNull();
+    fireEvent.change(slider, { target: { value: "1" } });
+    expect(advice()).toBeUndefined();
+    fireEvent.change(screen.getByRole("combobox", { name: "Recording" }), { target: { value: "1.3" } });
+    await waitFor(() => expect(advice()).toHaveTextContent("suggested to release 1.3 again without the change in checkout.py, but the answer was to stay on 1.0."));
+    expect(within(advice()!).queryByRole("link")).toBeNull();
+  });
+
+  it("does not turn round what was said where the advice was to stay", () => {
+    const { suggestion, from_version } = last;
+    const words = (answer: "yes" | "no") => {
+      const { container, unmount } = render(<Advice release={{ from_version, suggestion: { ...suggestion!, who: "guardian", advice: "stay", answer } }} />);
+      const text = container.textContent;
+      unmount();
+      return text;
+    };
+    expect(words("no")).toBe("The guardian suggested to stay on 1.0, and that is what was done.");
+    expect(words("yes")).toBe("The guardian suggested to stay on 1.0, but the answer was to release 1.2 again without the change in book_page.py.");
   });
 
   it("shows the end at once to somebody who asked for less motion", async () => {
@@ -264,6 +295,31 @@ describe("arriving", () => {
     expect(screen.getByRole("radio", { name: /^1\.4,/ })).toBeChecked();
     fireEvent.click(screen.getByRole("link", { name: "Watch a recording" }));
     await waitFor(() => expect(stands()).toHaveTextContent("Release 1.4"));
+  });
+
+  it("has the release that followed one press away, opens it like a page, and the live form begins with the first one", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true })); // both at their end
+    const scrolled = vi.fn();
+    vi.stubGlobal("scrollTo", scrolled);
+    answers.mockImplementation(() => json(room(null)));
+    show("/");
+    const open = async (link: string, title: RegExp) => {
+      scrolled.mockClear();
+      const [found] = await screen.findAllByRole("link", { name: link }); // at the top, and where it was decided
+      found.focus();
+      fireEvent.click(found);
+      await waitFor(() => expect(stands()).toHaveTextContent(title));
+      await waitFor(() => expect(scrolled).toHaveBeenCalledWith(0, 0));
+      expect(screen.getByRole("main")).toHaveFocus();
+    };
+    await open("Open release 1.2a", /^Release 1\.2a, 1\.2 without the change in book_page\.py\s*Kept/);
+    expect(screen.getByRole("combobox", { name: "Recording" })).toHaveValue("1.2a");
+    await open("Open release 1.2", /^Release 1\.2, subtitles on the book page\s*Taken back, recovered/);
+    await open("Open release 1.2a", /^Release 1\.2a/);
+    press("Try it live");
+    await screen.findByText("Choose a release");
+    expect(screen.getByRole("radio", { name: /^1\.2,/ })).toBeChecked();
+    expect(screen.queryByRole("radio", { name: /1\.2a/ })).toBeNull(); // only a yes leads there
   });
 
   it("shows the usual recording when the address names one that does not exist", async () => {
@@ -346,7 +402,7 @@ describe("the live room", () => {
     await pass(300);
     expect(address().get("release")).toBe("11");
     expect(screen.getByText("Needs your answer")).toBeInTheDocument();
-    expect(screen.getByText("You")).toBeInTheDocument();
+    expect(screen.getAllByText("You")).toHaveLength(2); // in what happened, and in who decided what
     press("Go back to 1.0");
     await pass(300);
     expect(posts()).toEqual([
@@ -367,6 +423,8 @@ describe("the live room", () => {
     expect(screen.getByText("Waits for an answer")).toBeInTheDocument();
     expect(screen.getByText(/Somebody else started the release/)).toBeInTheDocument();
     expect(screen.getByText("A person")).toBeInTheDocument();
+    expect(screen.getByText("A visitor")).toBeInTheDocument();
+    expect(screen.queryByText("You")).toBeNull();
     expect(screen.getByText(/Without an answer, visitors go back to/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Keep|Go back/ })).toBeNull();
   });
@@ -502,7 +560,7 @@ describe("the live room", () => {
   });
 
   describe("after a release", () => {
-    const over = { ...moments(suggested).filter((r) => r.suggestion && !r.suggestion.answer).at(-1)!, id: 71 };
+    const over = { ...BAD.filter((r) => r.suggestion && !r.suggestion.answer).at(-1)!, id: 71 };
     const next = { ...moments(followed)[3], id: 72, after: { id: 71, version: "1.2", outcome: "taken_back" as const } };
     const suggestion = over.suggestion!;
     const group = () => screen.queryByRole("group", { name: "What to do next" });
@@ -560,9 +618,12 @@ describe("the live room", () => {
 
     it("lets the one who started it stay, and offers a new release after that", async () => {
       await mine();
-      answer = () => json((now = { ...over, suggestion: { ...suggestion, answer: "no" } }));
+      const thread = [...over.thread, { ...last.thread.at(-1)!, text: "No, stay on 1.0." }];
+      answer = () => json((now = { ...over, thread, suggestion: { ...suggestion, answer: "no" } }));
       press("Stay on 1.0");
       await pass(500);
+      expect(screen.getByText("No, stay on 1.0.")).toBeInTheDocument();
+      expect(said()).not.toContain("No, stay on 1.0."); // they said it themselves
       expect(posts().at(-1)!.body).toMatchObject({ accept: false });
       expect(group()).toBeNull();
       expect(address().get("release")).toBe("71");
@@ -599,7 +660,7 @@ describe("the live room", () => {
       answers.mockImplementation((url) => json(url.endsWith("/room") ? room(now) : past[Number(url.split("/").at(-1))]));
       await live("/?live=1&release=75");
       expect(screen.queryByRole("link", { name: "Open release 1.2a" })).toBeNull();
-      past = { 75: { ...moments(suggested).at(-1)!, id: 75, suggestion: { ...suggestion, answer: "yes", led_to: 76 } } };
+      past = { 75: { ...last, id: 75, suggestion: { ...suggestion, answer: "yes", led_to: 76 } } };
       now = { ...next, id: 76, after: { ...next.after, id: 75 } };
       await pass(16_000); // the room, and then the release
       await pass(300);
