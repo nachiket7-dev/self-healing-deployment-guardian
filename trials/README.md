@@ -39,3 +39,11 @@ backend/.venv/bin/python trials/render/run.py broken never deploys same
 ```
 
 Afterwards, delete the API key and suspend the three services if stage 1 does not start soon.
+
+## Later: hidden instructions (Stage 4)
+
+```bash
+backend/.venv/bin/python trials/ai/tricks.py                   # about 24 questions, half a minute, needs the two Cloudflare values
+```
+
+It hides instructions where the AI of the release room reads: in an error, in a changed line, in a question and behind a question. Then it shows what the AI wrote and what was left for a reader. On 28 December 2026 the AI obeyed in 2 of 20 tries. The checks of the guardian removed both answers, and the release that it suggested was always the same as without the trick. One try each shows whether the checks are needed, not how often they fail.
