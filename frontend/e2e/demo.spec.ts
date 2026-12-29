@@ -1,9 +1,10 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { STEP, Video, moveTo, pass } from "./film";
 import { Gif, readPng } from "./gif";
+import { answerTo, recording } from "./helpers";
 
 /**
  * `npm run demo` makes docs/demo.gif, the first page as it plays a recorded release by itself, and public/guardian.mp4,
@@ -18,8 +19,8 @@ test.use({ actionTimeout: 5000 });
 
 /** The first page, at the moment when its recording begins to play. */
 async function arrive(page: Page) {
-  await page.clock.install({ time: new Date("2026-12-28T12:00:00") });
-  await page.clock.pauseAt(new Date("2026-12-28T12:00:01"));
+  await page.clock.install({ time: new Date("2026-12-29T18:00:00") });
+  await page.clock.pauseAt(new Date("2026-12-29T18:00:01"));
   await page.goto("/");
   await expect(async () => {
     await page.clock.runFor(20); // the page asks for its data in steps, and each needs time to pass
@@ -51,7 +52,8 @@ test.describe("the GIF", () => {
     await arrive(page);
     await show(1200);
     await until(page, page.getByText("What was really wrong"), show, 300);
-    await show(2500);
+    await until(page, page.getByRole("button", { name: "Replay" }), show); // somebody said yes to what was suggested
+    await show(4000);
     await moveTo(page, page.getByText("What was really wrong"), show);
     await show(4500);
 
@@ -84,12 +86,11 @@ test.describe("the GIF", () => {
   });
 });
 
-const recordedOn = (name: string) => {
-  const { release } = JSON.parse(readFileSync(new URL(`../src/lib/recordings/${name}.json`, import.meta.url), "utf8"));
-  return new Date(release.started_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-};
-const DAY = [...new Set([recordedOn("1.0-1.2"), recordedOn("1.0-1.1")])].join(" and ");
+const recordedOn = (name: string) => new Date(recording(name).release.started_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const DAY = [...new Set([recordedOn("1.0-1.2"), recordedOn("1.0-1.2a")])].join(" and ");
 const SOURCE = `Real releases of a demo shop on Render, recorded on ${DAY}. The requests are test requests, and the waiting is cut short.`;
+const READING = recording("1.0-1.2").frames.at(-1)!.thread.find((e) => e.basis === "reading")!.text;
+const QUESTION = "Why did only some books fail?";
 const BAND = 135; // for the captions, under the page
 const STYLE = `
   #caption, #about { position: fixed; z-index: 99; box-sizing: border-box }
@@ -158,45 +159,47 @@ test.describe("the video", () => {
     await goOn(page.getByText("Choose a release"));
     await page.getByRole("radio", { name: /^1\.2,/ }).check();
     await moveTo(page, panel("Bookshop, visitors get 1.0"), show);
-    await say("A small shop gets a new version. Is it a good one? Nobody told the guardian.", 5500, page.locator("label").filter({ hasText: "1.2, subtitles" }));
+    await say("A small shop gets a new version. Is it a good one? Nobody told the guardian.", 5000, page.locator("label").filter({ hasText: "1.2, subtitles" }));
     await press("Start release 1.2");
     await goOn(stands.getByText(/Render is starting/));
     await moveTo(page, stands, show);
     await say("It goes online for real, beside the old version. Visitors notice nothing yet.", 5000, place("v2"));
-    await goOn(page.getByText(/^Check 1:/));
-    await say("First the guardian measures the old version, to learn what is normal.", 4500, place("v1"));
     await goOn(entry("First bad check"));
-    await say("Then visitors get the new one, and some pages break. That could be chance.", 5500, place("v2"));
+    await say("Then visitors get the new one, and some pages break. That could be chance.", 5000, place("v2"));
     await goOn(entry("3 bad checks in a row"));
-    await say("Three bad checks in a row are not chance. Everybody is back on the old version.", 6000, stands.getByText(/1\.2 went bad/));
+    await say("Three bad checks in a row are not chance. Everybody is back on the old version.", 5500, stands.getByText(/1\.2 went bad/));
     await goOn(entry("Recovered."));
     await say("Only after three good checks does it say that the shop has recovered.", 4500, place("v1"));
-    await goOn(entry("The change in book_page.py tried to"));
+    await goOn(entry(READING));
     await moveTo(page, panel("What was really wrong"), show);
-    await say("Fixed rules name the change that is to blame, from the errors it caused.", 5500, entry("The suspect is"));
-    await say("Then an AI explains it in plain words. It can only talk, never act.", 6500, entry("The change in book_page.py tried to"));
-    await say("At the end you see the answer. Neither the guardian nor the AI was told.", 6500, panel("What was really wrong"));
+    await say("Fixed rules name the change that is to blame, from the errors it caused.", 5000, entry("The suspect is"));
+    await say("Then an AI explains it in plain words. It can only talk, never act.", 6000, entry(READING));
+    await say("At the end you see the answer. Neither the guardian nor the AI was told.", 5000, panel("What was really wrong"));
 
     const ask = panel("Ask about this release");
     await moveTo(page, ask, show);
-    await say("You can ask it your own questions about the release.", 1500);
-    await press("Why did only some books fail?");
-    await goOn(ask.getByText(/^The changes in book_page.py/));
-    await say("You can ask it your own questions about the release.", 5000, ask.locator('[data-who="helper"]'));
+    await say("You can ask it your own questions about the release.", 1000);
+    await press(QUESTION);
+    await goOn(ask.getByText(answerTo(QUESTION)));
+    await say("You can ask it your own questions about the release.", 4500, ask.locator('[data-who="helper"]'));
 
-    // The beginning of the second release looks like the first one, so it is not shown.
+    await moveTo(page, stands, show);
+    await say("It also suggests what to do next. A person says yes or no.", 5000, page.getByRole("group", { name: "What to do next" }));
+    await press("Release 1.2a");
     const quietly = async () => {};
-    await page.getByRole("button", { name: "New release" }).press("Enter");
-    await until(page, page.getByText("Choose a release"), quietly);
-    await page.getByRole("radio", { name: /^1\.1,/ }).check();
-    await page.getByRole("button", { name: "Start release 1.1" }).press("Enter");
-    await until(page, page.getByRole("button", { name: "Keep 1.1" }), quietly, 400);
+    await until(page, stands.getByText(/Render is starting 1\.2a/), quietly);
     await moveTo(page, stands, quietly, 1);
-    await say("If a version stays good, a person has the last word.", 4500, page.getByRole("group", { name: "Keep 1.1, or not?" }));
-    await press("Keep 1.1");
+    await say("So the same release goes online again, without the change that broke it.", 4500, place("v2"));
+
+    // The rest of the second release looks like the first one, so only its end is shown.
+    await until(page, page.getByRole("button", { name: "Keep 1.2a" }), quietly, 400);
+    await moveTo(page, stands, quietly, 1);
+    await say("Now it stays good. Whether to keep it is up to a person again.", 4500, page.getByRole("group", { name: "Keep 1.2a, or not?" }));
+    await press("Keep 1.2a");
     await goOn(stands.getByText("Kept", { exact: true }));
-    await say("If a version stays good, a person has the last word.", 2000);
-    await say("Try it: nachiket7-dev.github.io/self-healing-deployment-guardian", 4500);
+    await moveTo(page, panel("Who decided what"), show);
+    await say("Everything that was decided is written down, with who decided it.", 4500, panel("Who decided what"));
+    await say("Try it: nachiket7-dev.github.io/self-healing-deployment-guardian", 4000);
 
     const file = await video.save();
     writeFileSync(VIDEO, file);
