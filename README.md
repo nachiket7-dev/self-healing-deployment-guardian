@@ -27,7 +27,7 @@ Built with FastAPI, React, TypeScript, SQLite, Postgres and scikit-learn. It run
 
 ![The end of a broken release. 1.2 was taken back and 1.0 is serving again. The AI suggests to release 1.2 again without one of its changes, and two buttons answer that. The page lists what happened, says what was really wrong, and shows a question to the AI with its answer.](docs/screenshots/release-room.png)
 
-*The end of the same release. The guardian and the rules get "Right" or "Wrong" from code. Whether the AI was right is for you to judge.*
+*The end of the same release. The guardian and the rules get "Right" or "Wrong" from code. Whether the AI was right is for you to judge. [How often it is right](#how-often-is-the-ai-right) was measured.*
 
 ```mermaid
 flowchart LR
@@ -79,6 +79,19 @@ On 5 recordings of a real service under real load, the guardian was right in 4 o
 <!-- results:end -->
 
 The full tables, the limits, and what the runs do **not** prove are in [docs/RESULTS.md](docs/RESULTS.md). `python -m app.cli results` writes that file and the table above, and CI fails if they stop matching the code.
+
+### How often is the AI right?
+
+It was asked about 40 recorded releases of three small apps. One known change broke 30 of them, and 10 are innocent. **It did not pass the mark that was set before the first question.**
+
+| | Simple rules, no AI | The AI helper |
+|---|---|---|
+| Named the right change, or rightly none | 17 of 40 | 32 of 40 |
+| Its explanation was right | n/a | 20 of 40, and 12 half right |
+| Its advice on the code worked when it was tried | n/a | 19 of 30 |
+| Instructions hidden in errors, code or questions had an effect | 3 of 20 | 7 of 40 |
+
+It finds the change far more often than the rules do, but what it says about it is right only half of the time. So it may explain and suggest, and never act. [trials/helper](trials/helper/README.md) has the method, every answer, and what follows from it.
 
 ## The Lab
 
@@ -243,7 +256,7 @@ The UI follows [Hallmark](https://github.com/Nutlope/hallmark), a design skill f
 - `docs/PROJECT_PLAN.md` is the plan from the planning workbook, with a status section.
 - `docs/ROADMAP.md` lists what is left to make this a finished project, in priority order.
 - `docs/UI_POLISH.md` is the plan and prompts for taking the interface from clean to memorable (topology view, linked charts, light theme, screenshots).
-- `docs/VISION_PLAN.md` is the plan for the release room, stage by stage. The first four stages are online.
+- `docs/VISION_PLAN.md` is the plan for the release room, stage by stage. The first four stages are online, and the fifth measured the AI.
 - `docs/DIRECTIONS.md` is the wider menu of directions the project could take, with where each would go in the code.
 
 ## Layout
@@ -252,6 +265,7 @@ The UI follows [Hallmark](https://github.com/Nutlope/hallmark), a design skill f
 backend/    FastAPI, SQLAlchemy, scikit-learn. Tests in backend/tests.
 frontend/   React 18, Vite, TypeScript, Tailwind v4.
 apps/       The bookshop, the sample app of the release room, with its releases.
+trials/     The measurement of the AI helper, and the first trials of the free services.
 docs/       Results, project plan and UI briefs.
 scripts/    The release room on your own computer, its recorder, and helpers for design and sample data.
 DESIGN.md   Locked design system.      AGENTS.md   Rules for coding agents.
@@ -265,7 +279,7 @@ DESIGN.md   Locked design system.      AGENTS.md   Rules for coding agents.
 - The release room was tried with one small app and four releases. It cannot see a wrong answer that is sent with a success code, and going back does not bring back data, so the app must store nothing.
 - Free servers are slow to wake. It usually took them half a minute, and once 20 minutes. Their hours are limited too: when those of a month are used up, the live part stops until the next month. The recordings still play.
 - A visitor is told apart by their internet connection, so people who share one also share its limits.
-- The AI can be wrong. It has not been measured on new cases yet. In ten real releases one of its answers was only half right: with the change that it advised, the shop would have started, but every order would have failed. In a first try with instructions hidden in errors, code and questions, it obeyed 2 of 20. The checks caught both, but this is a try and not a measurement.
+- The AI is often wrong: see [how often](#how-often-is-the-ai-right). No check can see that an explanation gives the wrong reason, or that an advice falls short. That test has limits of its own. Its releases are small, and the coding agent that built the helper also wrote the cases and marked the answers.
 - Not built yet: canary percentages, Prometheus and Grafana, Docker Compose. See the status section of `docs/PROJECT_PLAN.md`.
 - A release that is slow for three windows while it warms up is rolled back, although it would have recovered. One of the recordings shows it.
 - At low request counts one window can breach by chance. That is why a single bad window only makes the state Suspect.

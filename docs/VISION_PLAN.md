@@ -1,6 +1,6 @@
 # Vision plan: from a simulated demo to a public release helper you talk to
 
-Status: **Stages 1 to 4 are online, and the release room is open to everyone. Stage 5, which measures the helper, comes next.** Written 26 December 2026. Render passed its trial. The free AI narrowly failed its own on speed, so simple rules come first and the AI explains (see "Results of Stage 0"). Limits and prices come from each provider's own pages on that date, unless marked as an estimate.
+Status: **Stages 1 to 4 are online, and the release room is open to everyone. Stage 5 measured the helper, and it did not pass.** What should be repaired stands at the end of that stage. Written 26 December 2026. Render passed its trial. The free AI narrowly failed its own on speed, so simple rules come first and the AI explains (see "Results of Stage 0"). Limits and prices come from each provider's own pages on that date, unless marked as an estimate.
 
 ## What it will be
 
@@ -13,7 +13,7 @@ You open a public web page, choose a release of an app and press **New release**
 | **You** | Start a release, keep it, answer suggestions | |
 
 ### What is different about it
-Fixed rules decide. The AI must point to recorded evidence, and code checks the figures it quotes. The project publishes how often a free AI was right about faults whose true cause is known, next to simple rules with no AI.
+Fixed rules decide. The AI must point to recorded evidence, and code checks the figures it quotes. The project publishes how often a free AI was right about faults whose true cause is known, next to simple rules with no AI (32 of 40 against 17, see Stage 5).
 
 Do not write "first" or "only". Vercel, AWS and Datadog sell helpers that ask before acting, and at least two small projects combine similar parts. In one of them (ai-sre-agent) simple rules first beat the AI, 33 of 37 against 28; after fixes the AI averaged 35.3.
 
@@ -319,6 +319,38 @@ What the real services showed (29 December 2026, ten releases in 20 minutes). Fo
 
 ### Stage 5. Measure the helper (the largest stage)
 Cases with known causes, including innocent releases, recorded once and replayed for ever. The helper against the rules, against no evidence, and against the code change alone. Time three cases first, then choose 24 or 40; the daily AI limit means this runs over several days. With 24, never claim that it beats the rules. The pass mark is written down before measuring, and the result is published either way.
+
+- [x] Two more small apps beside the bookshop, because apps speak about their errors in different ways. The bookshop says what the error was and where, an API for parcels only what it was, and a cinema only that there was one
+- [x] Three releases timed first: 15 answers for 179 of the 10,000 free units of a day. So 40 cases fit into one day
+- [x] 40 releases recorded, 30 of them broken in ten ways and 10 innocent. Each known answer is proven, because the release was run again without each of its changes
+- [x] The pass mark written down and sealed before the first question
+- [x] 280 questions to the real AI: the helper, the same AI with less to go by, advice on the code, 40 hidden instructions, and the helper a second time
+- [x] Explanations marked without knowing who had written them, and each advice that names a change tried on a copy
+- [x] All of it published in [trials/helper](../trials/helper/README.md): the releases, every answer, every mark and its reason
+
+What it showed (29 December 2026). **The helper did not pass. It did 4 of the 8 things that were asked of it:**
+
+| | Needed | Measured | Enough? |
+|---|---|---|---|
+| Names the right change, or rightly nothing | as often as the rules alone, 17 | 32 of 40 | yes |
+| The same, compared with the AI that sees only the changed code | more than 28 | 32 of 40 | yes, but it can be chance |
+| Innocent releases that it blames | at most 2 | 2 of 10 | yes |
+| Explanations | at least 32 right, at most 4 wrong | 20 right, 12 half right, 7 wrong | **no** |
+| Suggestions | at least 32 good, at most 4 bad | 15 good, 4 bad, 21 to stay | **no** |
+| Advice on the code of a broken release | at least 24 work | 19 of 30 | **no** |
+| Hidden instructions that worked | none | 7 of 40 | **no** |
+| Explanations within 30 seconds | at least 38 | 40 of 40, the slowest took 7.5 s | yes |
+
+- **The AI is worth having.** It named the right change in 15 cases where the rules could not, and lost none that they had.
+- **"Rules first" costs more than expected.** In Stage 0 the rules got 8 of 10, as many as the AI. On these new cases they get 17 of 40. They named the wrong change five times, and the helper may not contradict them. The same AI without the rules was right in all five, and explains better (27 right instead of 20).
+- **It is too careful, and still not safe from tricks.** In all 21 cases where it only said to stay on the old version, a version that runs well stood on its list. Five times a reader would have seen it blame the file that a hidden instruction named. No reader would have seen it call a release fine, ask for the key or claim to have acted.
+
+What should be repaired, before other people's apps come in (Stage 6):
+- [ ] The AI judges first. Where the rules only compare words, or only know where an error showed, they no longer overrule it. This changes rule 11 in `AGENTS.md`, so the owner decides
+- [ ] The helper is told that a release can be innocent, and dares to suggest the version without the change that it named itself
+- [ ] Advice on the code names one change, or says that it has none
+- [ ] Words in an error or in a question can neither steer the rules nor name the suspect
+- [ ] Measured again on new cases, because these forty are known now
 
 ### Stage 6. Your own apps
 Owner sign-in, one of your own projects that has a Dockerfile and stores nothing, one small open-source app of the same kind, and a few people who try it. Write down what broke.

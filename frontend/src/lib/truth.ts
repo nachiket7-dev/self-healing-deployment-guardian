@@ -23,6 +23,9 @@ export interface Compared {
   helper: string | null;
 }
 
+/** How many explanations were right when the helper was measured, in trials/helper. A test compares it with the marks there. */
+export const MEASURED = { right: 20, of: 40 };
+
 const DID: Partial<Record<NonNullable<Release["outcome"]>, string>> = {
   taken_back: "Took it back.",
   never_served: "Sent no visitor to it.",
@@ -52,6 +55,6 @@ export function compare(r: Release): Compared | null {
     truth: truth.text,
     guardian: did ? { text: did, right: (truth.ends === "good") === (did === DID.good) } : { text: "This release has no result, so there is nothing to compare.", right: null },
     rules: named ? { text: `Named ${named}.`, right: named === truth.file } : found ? { text: "Were not sure.", right: null } : { text: "Blamed nothing.", right: did ? truth.file === null : null },
-    helper: explained ? "Explained it in its own words. Compare them with this." : found ? "Had no explanation this time." : null,
+    helper: explained ? `Explained it in its own words. Compare them with this. In a test with ${MEASURED.of} other releases, ${MEASURED.right} of its explanations were right.` : found ? "Had no explanation this time." : null,
   };
 }

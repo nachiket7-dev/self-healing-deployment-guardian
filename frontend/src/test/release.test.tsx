@@ -13,8 +13,9 @@ import goodFile from "@/lib/recordings/1.0-1.1.json";
 import followedFile from "@/lib/recordings/1.0-1.2a.json";
 import { clock, describeCheck, describeRelease, isGoing, type Release, type Room } from "@/lib/release";
 import { QUIET_LIMIT_MS, WAKE_LIMIT_MS } from "@/lib/room";
-import { compare } from "@/lib/truth";
+import { compare, MEASURED } from "@/lib/truth";
 import { ReleasePage } from "@/pages/ReleasePage";
+import marks from "../../../trials/helper/results/marks.json";
 
 const [bad, good, followed] = [badFile, goodFile, followedFile] as unknown as Recording[];
 /** Every moment of a recorded release, as the page got it. */
@@ -153,6 +154,11 @@ describe("what was really wrong", () => {
     expect(compare(kept)).toMatchObject({ truth: expect.stringMatching(/^Nothing was wrong with it\. The change in book_page\.py is what broke 1\.2/), guardian: { text: "Called it good.", right: true }, rules: { right: true } });
     const other = { ...last, version: "1.2b", without: { version: "1.2", file: "checkout.py" } };
     expect(compare(other)).toMatchObject({ truth: compare(last)!.truth, guardian: { text: "Took it back.", right: true }, rules: { text: "Named book_page.py.", right: true } });
+  });
+  it("says how often the helper was right when that was measured, and not more", () => {
+    const told: Partial<Record<"helper" | "alone", { mark: string }>>[] = Object.values(marks.explanations);
+    expect(MEASURED).toEqual({ right: told.filter((m) => m.helper?.mark === "right").length, of: told.length });
+    expect(compare(last)!.helper).toMatch(/In a test with 40 other releases, 20 of its explanations were right\.$/);
   });
   it("does not call a doubt right or wrong, and makes no claim about a release without a result", () => {
     const doubt = last.thread.map((e) => (e.kind === "finding" ? { ...e, basis: "not_sure" as const } : e));
