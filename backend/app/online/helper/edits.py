@@ -10,7 +10,7 @@ import json
 import re
 
 from ..record import Fact, Record
-from ..source import Source, changed_parts
+from ..source import Source, changed_parts, without_comments
 from .claims import NOT_TO_BE_SAID
 
 MOST = 3
@@ -53,9 +53,10 @@ def _swapped(file: str, text: str, old: str, new: str) -> str:
     if marks := [len(m[0]) for line in f"{old}\n{new}".split("\n") if (m := MARKED.match(line))]:
         old, new = (_unmarked(part, max(marks)) for part in (old, new))
     lines = text.split("\n")
+    read = [line.strip() for line in without_comments(file, text)]  # what the AI has seen of them
     wanted = [line.strip() for line in old.split("\n") if line.strip()]
-    starts = [i for i, line in enumerate(lines) if wanted and line.strip() == wanted[0]]
-    found = [(i, end) for i in starts if (end := _end_of(lines, i, wanted))]
+    starts = [i for i, line in enumerate(lines) if wanted and wanted[0] in (line.strip(), read[i])]
+    found = [(i, end) for i in starts if (end := _end_of(lines, read, i, wanted))]
     if len(found) != 1:
         how = (
             "stand there more than once, so take more lines"
@@ -65,11 +66,35 @@ def _swapped(file: str, text: str, old: str, new: str) -> str:
         raise DoesNotFit(f"the old lines of {file} {how}")
     [(at, end)] = found
     old, new, there = old.split("\n"), new.split("\n") if new.strip() else [], lines[at:end]
+    seen = [line[: _moved_in(line)] + part for line, part in zip(there, read[at:end], strict=True)]
     ways = [
-        "\n".join([*lines[:at], *(put(new, old, there) if new else []), *lines[end:]])
+        "\n".join(
+            [
+                *lines[:at],
+                *(_with_comments(put(new, old, seen), there, read[at:end]) if new else []),
+                *lines[end:],
+            ]
+        )
         for put in (_first_aside, _moved, _lined_up)
     ]
     return next((way for way in ways if _can_be_read(file, way)), ways[1])
+
+
+def _with_comments(new: list[str], there: list[str], read: list[str]) -> list[str]:
+    """The AI gets the code without comments, so it cannot give them back. A line that stays keeps its own, and the ones
+    that stand right below it."""
+    put, at = [], 0
+    for line in new:
+        if not line.strip() or line.strip() not in read[at:]:
+            put.append(line)
+            continue
+        at = read.index(line.strip(), at)
+        put.append(line[: _moved_in(line)] + there[at].strip())
+        at += 1
+        while at < len(there) and there[at].strip() and not read[at]:
+            put.append(there[at])
+            at += 1
+    return put
 
 
 def _first_aside(new: list[str], old: list[str], there: list[str]) -> list[str]:
@@ -100,12 +125,12 @@ def _lined_up(new: list[str], old: list[str], there: list[str]) -> list[str]:
     return put
 
 
-def _end_of(lines: list[str], at: int, wanted: list[str]) -> int | None:
-    """Where these lines end if they stand here, empty lines aside."""
+def _end_of(lines: list[str], read: list[str], at: int, wanted: list[str]) -> int | None:
+    """Where these lines end if they stand here. Empty lines do not count, and neither do comments."""
     for want in wanted:
-        while at < len(lines) and not lines[at].strip():
+        while at < len(lines) and not read[at] and lines[at].strip() != want:
             at += 1
-        if at == len(lines) or lines[at].strip() != want:
+        if at == len(lines) or want not in (lines[at].strip(), read[at]):
             return None
         at += 1
     return at

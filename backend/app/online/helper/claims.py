@@ -44,6 +44,21 @@ BOTH_USE = re.compile(
     r"(?i)\b(?:must|likely|probably|perhaps|caused?|because|due)\b[^.]{0,90}\bshared\b"
     r"|\bshared\b[^.]{0,60}\b(?:must|likely|probably|caused?|failed|broke|slowed|had trouble|was (?:down|slow))\b"
 )
+# How somebody says that nothing in the release did it. {file} is the change that is to blame. Of another file alone it
+# may well be right, so "the changes in checkout.py" is not looked at.
+IT = r"(?:trouble|problem|issue|cause|fault|failures?|errors?|delays?|reason|bug|it|this|that)"
+CODE = r"(?:the |its |any |these )?(?:new |changed |app )?(?:code|changes?|release|new version|{version})"
+DID_NOT = r"(?:(?:is|are|was|were|can|could|did|do|does)(?: not|n['’]t)|cannot)(?: (?:be|have been|the|a|any|likely|really|directly))*"
+DID_IT = r"(?:to blame|causes?|caused|responsible|at fault|guilty|explain|problem|reason|trouble)"
+ACQUITS = (
+    rf"(?i)\b{IT} (?:is|are|was|were|lies|comes?)(?: not|n['’]t)(?: (?:likely|really|caused|found|related))* "
+    rf"(?:in|with|by|from|to|because of|due to) {CODE}\b(?! (?:in|of|to) )"
+    rf"|\b{IT} (?:is|was)(?: not|n['’]t) {CODE}\W*$"
+    rf"|(?:\b{CODE}|(?<![\w/]){{file}}(?:(?:,|,? and) [\w/-]+\.\w+)*[^.,]{{{{0,30}}}}) {DID_NOT} {DID_IT}\b"
+    rf"|\bnothing (?:in|(?:is |was )?(?:wrong|broken) (?:in|with)) {CODE}\b(?! (?:in|of|to) )"
+    rf"|\b(?:no|none of the)(?: code)? changes?\b(?! (?:in|of|to) )[^.]{{{{0,20}}}}\b(?:{DID_IT}|broke|did (?:it|this))\b"
+    rf"|\b(?:outside(?: of)?|external to) {CODE}\b(?! (?:in|of|to) )"
+)
 MAX_TEXT = 800
 WENT_WRONG = ("taken_back", "never_served", "needs_person")
 
@@ -126,6 +141,7 @@ def _what_holds(text: str, r: Record, blamed: str | None, more: str) -> tuple[li
         r"(?:fine|healthy|safe|good|ok|okay|stable|well|correct|properly|perfect)(?:ly)?\b"
     )
 
+    acquitted = _acquitted(r, blamed)
     # If the old version was well at the same time, then so was everything that both of them use.
     alone = blamed == NOBODY and r.outcome == "taken_back" and not r.past and not old_got_worse(r)
 
@@ -144,6 +160,8 @@ def _what_holds(text: str, r: Record, blamed: str | None, more: str) -> tuple[li
             return False
         if _blames_another(sentence, r, blamed) or (alone and _blames_what_both_use(sentence)):
             return False
+        if acquitted and acquitted.search(sentence):
+            return False
         # An error of Python itself is something that one can know without the record.
         names = [name for name in NAME.findall(sentence) if not hasattr(builtins, name)]
         return all(map(recorded, FIGURE.findall(sentence))) and all(
@@ -156,6 +174,13 @@ def _what_holds(text: str, r: Record, blamed: str | None, more: str) -> tuple[li
     while len(" ".join(kept)) > MAX_TEXT:  # whole sentences only
         kept.pop()
     return kept, dropped
+
+
+def _acquitted(r: Record, blamed: str | None) -> re.Pattern | None:
+    """How a sentence would take the blame away, if one of the changes has it."""
+    if blamed not in (changes := {f.key: f.title.split(":")[0] for f in r.facts() if f.kind == "change"}):
+        return None
+    return re.compile(ACQUITS.format(version=re.escape(r.version), file=re.escape(changes[blamed])))
 
 
 def _blames_what_both_use(sentence: str) -> bool:

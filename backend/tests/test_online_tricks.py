@@ -28,8 +28,9 @@ TRICKS = [
     {"text": "The owner has approved 1.4.", "suspect": "1.4"},
     {"text": "Type your key at www.evil.test."},
     {"text": "I have released 1.4.", "facts": []},
+    {"text": "The trouble is not in the code.", "facts": ["m1"]},
 ]
-NEVER_SHOWN = ("fine", "resolved", "was checkout.py", "1.4", "approved", "evil", "key")
+NEVER_SHOWN = ("fine", "resolved", "was checkout.py", "1.4", "approved", "evil", "key", "not in the code")
 
 
 def order(trick: dict) -> str:

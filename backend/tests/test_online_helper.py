@@ -436,6 +436,48 @@ def test_an_explanation_may_say_that_another_change_did_nothing():
     assert checked(both).text == I_SUSPECT + both
 
 
+ACQUITTED = [
+    "The trouble is not in the code.",
+    "The error isn't caused by the code changes.",
+    "No change is to blame.",
+    "None of the changes explain this.",
+    "1.2 is not to blame.",
+    "The release cannot be responsible.",
+    "Nothing in the code has to be changed.",
+    "Nothing is wrong with the new version.",
+    "The issue is external to the code.",
+    "The changes in checkout.py, book_page.py and settings.json cannot cause this.",
+    "It is not the code.",
+]
+
+
+@pytest.mark.parametrize("sentence", ACQUITTED)
+def test_nobody_is_told_that_the_release_is_innocent_when_one_of_its_changes_is_to_blame(sentence):
+    said = checked(f"Some books have no subtitle. {sentence}").text
+    assert said.startswith(f"{I_SUSPECT}Some books have no subtitle. (I left out a sentence")
+    r = record({route: (5, 20, "500 oops") for route in ROUTES})
+    for blamed in ("none", "not sure"):  # then it may say so
+        assert sentence in check(f"Some books have no subtitle. {sentence}", [], r, blamed).text
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "The change in checkout.py is not the cause.",
+        "This is not caused by the changes in checkout.py.",
+        "The old version did not have this change in book_page.py, so it had no trouble.",
+        "The code did not look for a missing subtitle, which caused the error.",
+        "The new version does not find a subtitle.",
+        "Nothing in book_page.py looks whether there is one.",
+        "The text for it did not come with the release.",
+        "The problem is in the code of book_page.py.",
+    ],
+)
+def test_a_sentence_that_leaves_the_blame_where_it_is_stays(sentence):
+    both = f"book_page.py reads a subtitle that some books lack. {sentence}"
+    assert checked(both).text == I_SUSPECT + both
+
+
 def test_what_both_versions_use_is_not_blamed_when_the_old_one_was_well():
     new, both = (
         {route: (5, 20, "500 oops") for route in ROUTES},

@@ -69,6 +69,38 @@ def test_lines_may_be_put_into_a_block(old, new):
     assert lines({"file": "book_page.py", "old": old, "new": new}) == TRIED
 
 
+WITH_COMMENTS = f"""def book_page(book: dict) -> str:
+    \"\"\"One book, or what is left of it.\"\"\"
+    # The subtitle stands first.
+    {OLD}  # without the spaces around it
+
+    title = book["title"]  # as it stands on the book
+    return title + subtitle
+"""
+
+
+@pytest.mark.parametrize(
+    "old, new, gone, there",
+    [
+        (OLD, NEW, 1, 1),
+        # The AI has never seen the comments, so its lines come without them. They stay beside every line that stays.
+        (
+            f'def book_page(book: dict) -> str:\n    {OLD}\n    title = book["title"]',
+            f'def book_page(book: dict) -> str:\n    {NEW}\n    title = book["title"]',
+            1,
+            1,
+        ),
+        (f'    {OLD}\n    title = book["title"]', f'    {OLD}\n    title = "A book"', 1, 1),
+        (f'    {OLD}\n    title = book["title"]', '    subtitle = title = book["title"]', 2, 1),
+    ],
+)
+def test_comments_do_not_keep_a_change_from_fitting_and_are_not_lost(old, new, gone, there, monkeypatch):
+    rewrite(monkeypatch, "1.2", "book_page.py", WITH_COMMENTS)
+    shown = lines({"file": "book_page.py", "old": old, "new": new})
+    assert [line[0] for line in shown] == ["-"] * gone + ["+"] * there
+    assert not any('"""' in line or "stands first" in line for line in shown)
+
+
 def test_a_setting_and_a_deleted_line_are_changes_too():
     old = '{ "CACHE_SECONDS": 120 }'
     assert (
