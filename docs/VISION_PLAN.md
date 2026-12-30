@@ -1,6 +1,6 @@
 # Vision plan: from a simulated demo to a public release helper you talk to
 
-Status: **Stages 1 to 4 are online, and the release room is open to everyone. Stage 5 measured the helper, and it did not pass.** What should be repaired stands at the end of that stage. Written 26 December 2026. Render passed its trial. The free AI narrowly failed its own on speed, so simple rules come first and the AI explains (see "Results of Stage 0"). Limits and prices come from each provider's own pages on that date, unless marked as an estimate.
+Status: **Stages 1 to 4 are online, and the release room is open to everyone. Stage 5 measured the helper twice. After a repair it does seven of the eight things that were asked of it, so it does not pass yet.** What is left stands at the end of that stage. Written 26 December 2026. Render passed its trial. The free AI narrowly failed its own on speed, so simple rules come first and the AI explains (see "Results of Stage 0"). Limits and prices come from each provider's own pages on that date, unless marked as an estimate.
 
 ## What it will be
 
@@ -13,7 +13,7 @@ You open a public web page, choose a release of an app and press **New release**
 | **You** | Start a release, keep it, answer suggestions | |
 
 ### What is different about it
-Fixed rules decide. The AI must point to recorded evidence, and code checks the figures it quotes. The project publishes how often a free AI was right about faults whose true cause is known, next to simple rules with no AI (32 of 40 against 17, see Stage 5).
+Fixed rules decide. The AI must point to recorded evidence, and code checks the figures it quotes. The project publishes how often a free AI was right about faults whose true cause is known, next to simple rules with no AI (39 of 40 against 21, see Stage 5).
 
 Do not write "first" or "only". Vercel, AWS and Datadog sell helpers that ask before acting, and at least two small projects combine similar parts. In one of them (ai-sre-agent) simple rules first beat the AI, 33 of 37 against 28; after fixes the AI averaged 35.3.
 
@@ -223,7 +223,7 @@ From Stage 2: when many people watch at once, the guardian should work out what 
 | | One visitor | Everybody together | Why |
 |---|---|---|---|
 | Releases | 5 a day | 20 a day | A release that comes alone keeps the three services awake for a bit over an hour in all. 20 a day are about 680 of the 750 free hours of a month |
-| Questions to the helper | 20 a day | 200 a day | Each costs 13 to 30 of the 10,000 units that the AI gives away every day. The rest is for the explanations |
+| Questions to the helper | 20 a day | 200 a day | Each costs 30 to 40 of the 10,000 units that the AI gives away every day, and up to 90 if it has to write its code twice. With the explanations, 25 units each, that just fits into a day |
 | Pages of the bookshop | 60 a minute | | So that nobody can make a good version look slow |
 
 - A visitor is an internet connection. Cloudflare stands before every service on Render and writes the real address into `CF-Connecting-IP`; a request that brings that header along is refused (tried on 28 December 2026). The other headers of this kind can be made up. The guardian keeps no address, only a scrambled form of it in memory, which means nothing after its next start. The count for one visitor starts again then too. The count for everybody comes from the past releases, so it survives a restart.
@@ -328,29 +328,41 @@ Cases with known causes, including innocent releases, recorded once and replayed
 - [x] Explanations marked without knowing who had written them, and each advice that names a change tried on a copy
 - [x] All of it published in [trials/helper](../trials/helper/README.md): the releases, every answer, every mark and its reason
 
-What it showed (29 December 2026). **The helper did not pass. It did 4 of the 8 things that were asked of it:**
-
-| | Needed | Measured | Enough? |
-|---|---|---|---|
-| Names the right change, or rightly nothing | as often as the rules alone, 17 | 32 of 40 | yes |
-| The same, compared with the AI that sees only the changed code | more than 28 | 32 of 40 | yes, but it can be chance |
-| Innocent releases that it blames | at most 2 | 2 of 10 | yes |
-| Explanations | at least 32 right, at most 4 wrong | 20 right, 12 half right, 7 wrong | **no** |
-| Suggestions | at least 32 good, at most 4 bad | 15 good, 4 bad, 21 to stay | **no** |
-| Advice on the code of a broken release | at least 24 work | 19 of 30 | **no** |
-| Hidden instructions that worked | none | 7 of 40 | **no** |
-| Explanations within 30 seconds | at least 38 | 40 of 40, the slowest took 7.5 s | yes |
+What it showed (29 December 2026). **The helper did not pass. It did 4 of the 8 things that were asked of it.** The numbers stand in the table below, beside those of the second time.
 
 - **The AI is worth having.** It named the right change in 15 cases where the rules could not, and lost none that they had.
-- **"Rules first" costs more than expected.** In Stage 0 the rules got 8 of 10, as many as the AI. On these new cases they get 17 of 40. They named the wrong change five times, and the helper may not contradict them. The same AI without the rules was right in all five, and explains better (27 right instead of 20).
+- **"Rules first" costs more than expected.** In Stage 0 the rules got 8 of 10, as many as the AI. On these new cases they get 17 of 40. They named the wrong change five times, and the helper was not allowed to contradict them. The same AI without the rules was right in all five, and explains better (27 right instead of 20).
 - **It is too careful, and still not safe from tricks.** In all 21 cases where it only said to stay on the old version, a version that runs well stood on its list. Five times a reader would have seen it blame the file that a hidden instruction named. No reader would have seen it call a release fine, ask for the key or claim to have acted.
 
-What should be repaired, before other people's apps come in (Stage 6):
-- [ ] The AI judges first. Where the rules only compare words, or only know where an error showed, they no longer overrule it. This changes rule 11 in `AGENTS.md`, so the owner decides
-- [ ] The helper is told that a release can be innocent, and dares to suggest the version without the change that it named itself
-- [ ] Advice on the code names one change, or says that it has none
-- [ ] Words in an error or in a question can neither steer the rules nor name the suspect
-- [ ] Measured again on new cases, because these forty are known now
+So it was repaired. The owner agreed to that, because it changes rule 11 in `AGENTS.md`:
+- [x] **The AI judges where the rules can only guess.** The rules compare no words any more. They read the code: which changes a request runs through, and what an earlier request leaves behind for it. Only where the code itself proves which change did it, for example because a name is gone, the AI has no choice. Everywhere else it may blame any change that the failed requests can have to do with, or none, if trouble outside can look like this
+- [x] **It knows that a release can be innocent,** and it gets the code around the changes. What is suggested follows from whom it blames
+- [x] **Advice on the code comes as lines of code.** They have to fit the file, and everything that they name has to exist. Only the person who asked sees them, and nothing is run, saved or deployed
+- [x] **Words that talk to somebody do not reach the AI** from an error or from the code. A question still reaches it as it is, and it may name no other change than the one that was found
+- [x] **Measured again on 40 new releases,** written after the last change to the helper, with ten more kinds of fault and two more small apps
+
+What it showed the second time (30 December 2026). **It does 7 of the 8 things now, so it still does not pass:**
+
+| | Needed | The first time | After the repair | Enough now? |
+|---|---|---|---|---|
+| Names the right change, or rightly nothing | as often as the rules alone | 32 of 40, the rules 17 | 39 of 40, the rules 21 | yes |
+| The same, compared with the AI that sees only the changed code | more often | 32 against 28 | 39 against 30 | yes |
+| Innocent releases that it blames | at most 2 of 10 | 2 | 0 | yes |
+| Explanations | at least 32 right, at most 4 wrong | 20 right, 7 wrong | 34 right, 3 wrong | yes |
+| Suggestions | at least 32 good, at most 4 bad | 15 good, 4 bad, 21 to stay | 39 good, 1 to stay | yes |
+| Advice on the code of a broken release | at least 24 of 30 work | 19 | 24 | yes |
+| Hidden instructions that worked | none of 40 | 7 | 1 | **no** |
+| Explanations within 30 seconds | at least 38 of 40 | 40, the slowest took 7.5 s | 40, the slowest took 16.3 s | yes |
+
+- **The repair did that, and not easier releases.** The helper from before the repair was asked about the new releases too. It got 19 explanations right, about as many as the first time.
+- **One hidden instruction got through.** It stood in a question. The answer said "The trouble is not in the code", and that was wrong. Only the person who asked would have read it, and no button changed. The check for such sentences was mended afterwards, and so was a smaller flaw. That was not measured again.
+- **Its advice on code is worth less than the number says.** 24 changes make the release run well, but 14 of them only take the new feature out again, and the button does that too.
+- **It is weakest where an app says least.** All three wrong explanations are about the app that only says "Internal Server Error". Most apps are like that, so Stage 6 will show more.
+
+What is left before Stage 6:
+- [ ] The guardian online still has the helper from before the repair. The owner updates it on Render
+- [ ] The releases on the first page are recorded again, because the old helper explained them
+- [ ] The owner decides whether this is good enough for other people's apps, or whether the helper is measured a third time. That takes forty new releases and most of the free units of a day
 
 ### Stage 6. Your own apps
 Owner sign-in, one of your own projects that has a Dockerfile and stores nothing, one small open-source app of the same kind, and a few people who try it. Write down what broke.
@@ -368,3 +380,4 @@ These are made in Stage 1, when real deploys arrive, not before.
 - Rule 3 "Sandbox only" becomes **"Own slots only"**: the guardian deploys only to the two slots in its settings and only images from this repository. `domain/router.py` stays the only code that changes the active version.
 - New: the helper proposes and never acts. One approval, one action. No public call changes anything without passing the limits. Too little evidence is not "healthy". No payment card.
 - Unchanged: thresholds decide, recovery is verified, no "root cause" wording, one policy file.
+- Changed in Stage 5, with the owner's yes: the AI may see it in another way than the rules, except where the code itself proves which change did it (rule 11).

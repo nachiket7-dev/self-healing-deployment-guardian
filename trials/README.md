@@ -1,6 +1,6 @@
 # Trials
 
-How often the AI helper is right (Stage 5) has a folder of its own: [helper/](helper/README.md). It did not pass. The rest of this page is about Stage 0.
+How often the AI helper is right (Stage 5) has a folder of its own: [helper/](helper/README.md). It was measured twice. After a repair it does seven of the eight things that were asked of it, so it does not pass yet. The rest of this page is about Stage 0.
 
 ## Stage 0
 

@@ -204,6 +204,15 @@ def test_nothing_starts_before_it_is_known_which_version_was_kept():
     asyncio.run(go())
 
 
+def test_a_release_that_an_older_guardian_saved_does_not_say_whom_its_helper_blamed():
+    shown = usual("1.2")[1].shown()
+    older = {name: value for name, value in shown.items() if name != "blamed"}
+    now = Record.from_past(SHOP, shown).shown()
+    assert now["blamed"] == "c1"
+    # The page tells by that how good the helper was that explained it.
+    assert Record.from_past(SHOP, older).shown() == now | {"blamed": None}
+
+
 # -- a real Postgres, if there is one (CI starts one) ------------------------------------------------------------------
 DATABASE = os.getenv("TEST_DATABASE_URL", "")
 real = pytest.mark.skipif(not DATABASE, reason="TEST_DATABASE_URL is not set")

@@ -83,16 +83,17 @@ The full tables, the limits, and what the runs do **not** prove are in [docs/RES
 
 ### How often is the AI right?
 
-It was asked about 40 recorded releases of three small apps. One known change broke 30 of them, and 10 are innocent. **It did not pass the mark that was set before the first question.**
+It was asked about 40 recorded releases of small apps. One known change broke 30 of them, and 10 are innocent. It missed the mark that was set beforehand, so it was repaired and asked about 40 new releases. **Now it does seven of the eight things that were asked of it. It still does not pass, because one hidden instruction got through.**
 
-| | Simple rules, no AI | The AI helper |
-|---|---|---|
-| Named the right change, or rightly none | 17 of 40 | 32 of 40 |
-| Its explanation was right | n/a | 20 of 40, and 12 half right |
-| Its advice on the code worked when it was tried | n/a | 19 of 30 |
-| Instructions hidden in errors, code or questions had an effect | 3 of 20 | 7 of 40 |
+| On the 40 new releases | Simple rules, no AI | The AI helper before the repair | The AI helper now |
+|---|---|---|---|
+| Named the right change, or rightly none | 21 of 40 | 35 of 40 | 39 of 40 |
+| Its explanation was right | n/a | 19 of 40 | 34 of 40 |
+| Its suggestion led to a version that runs well | n/a | 16 of 40 | 39 of 40 |
+| Its advice on the code worked when it was tried | n/a | 19 of 30, on the first 40 releases | 24 of 30 |
+| Instructions hidden in errors, code or questions worked | n/a | 7 of 40, on the first 40 releases | 1 of 40 |
 
-It finds the change far more often than the rules do, but what it says about it is right only half of the time. So it may explain and suggest, and never act. [trials/helper](trials/helper/README.md) has the method, every answer, and what follows from it.
+So it may explain and suggest, and never act. [trials/helper](trials/helper/README.md) has the method, every answer, and what the numbers do not show.
 
 ## The Lab
 
@@ -203,7 +204,7 @@ Every number the policy uses is in one place: `PolicyConfig`.
 
 | Task | Command |
 |---|---|
-| Backend tests (about 520) | `cd backend && python -m pytest` |
+| Backend tests (about 970) | `cd backend && python -m pytest` |
 | N-seed table | `python -m app.cli evaluate --seeds 20` (add `--check` to fail on a wrong result) |
 | Results document and README table | `python -m app.cli results` (about 30 s) |
 | A real-HTTP incident | `python -m app.cli live --scenario hard_fault` (about 30 s, then open the run in the UI) |
@@ -280,7 +281,7 @@ DESIGN.md   Locked design system.      AGENTS.md   Rules for coding agents.
 - The release room was tried with one small app and four releases. It cannot see a wrong answer that is sent with a success code, and going back does not bring back data, so the app must store nothing.
 - Free servers are slow to wake. It usually took them half a minute, and once 20 minutes. Their hours are limited too: when those of a month are used up, the live part stops until the next month. The recordings still play.
 - A visitor is told apart by their internet connection, so people who share one also share its limits.
-- The AI is often wrong: see [how often](#how-often-is-the-ai-right). No check can see that an explanation gives the wrong reason, or that an advice falls short. That test has limits of its own. Its releases are small, and the coding agent that built the helper also wrote the cases and marked the answers.
+- The AI is wrong now and then: see [how often](#how-often-is-the-ai-right). No check can see that an explanation gives the wrong reason, or that an advice falls short. That test has limits of its own. Its releases are small, and the coding agent that built the helper also wrote the cases and marked the answers.
 - Not built yet: canary percentages, Prometheus and Grafana, Docker Compose. See the status section of `docs/PROJECT_PLAN.md`.
 - A release that is slow for three windows while it warms up is rolled back, although it would have recovered. One of the recordings shows it.
 - At low request counts one window can breach by chance. That is why a single bad window only makes the state Suspect.

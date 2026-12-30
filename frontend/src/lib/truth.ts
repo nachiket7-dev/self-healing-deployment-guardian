@@ -23,8 +23,15 @@ export interface Compared {
   helper: Judged | null;
 }
 
-/** How many explanations were right when the helper was measured, in trials/helper. A test compares it with the marks there. */
-export const MEASURED = { right: 20, of: 40 };
+/** How many explanations were right the two times that the helper was measured, in trials/helper. A test compares it with the marks there. */
+export const MEASURED = { before: { right: 20, of: 40 }, repaired: { right: 34, of: 40 } };
+
+/** A release from before the repair does not say whom the helper blamed. The first page and the list of past releases still have some. */
+function measured(r: Release): string {
+  const { before, repaired } = MEASURED;
+  const test = (m: typeof before) => `In a test with ${m.of} other releases, ${m.right} of its explanations were right.`;
+  return r.blamed ? test(repaired) : `${test(before)} Since its repair, ${repaired.right} of ${repaired.of} are.`;
+}
 
 const DID: Partial<Record<NonNullable<Release["outcome"]>, string>> = {
   taken_back: "Took it back.",
@@ -46,13 +53,12 @@ function helped(r: Release, truth: Truth): Judged | null {
   const said = r.thread.find((e) => e.who === "helper" && !e.pending && e.kind !== "answer");
   if (!said) return null;
   if (!said.basis) return { text: "Had no explanation this time.", right: null };
-  const measured = `In a test with ${MEASURED.of} other releases, ${MEASURED.right} of its explanations were right.`;
   const blamed = r.blamed === "none" ? null : fileOf(r.facts[r.blamed ?? ""]);
   if (said.basis === "not_sure" || blamed === undefined) {
     const how = said.basis === "not_sure" ? "Was not sure what is to blame." : "Explained it in its own words.";
-    return { text: `${how} Compare that with this. ${measured}`, right: null };
+    return { text: `${how} Compare that with this. ${measured(r)}`, right: null };
   }
-  return { text: `${judge(blamed, truth).text} Compare its words with this. ${measured}`, right: blamed === truth.file };
+  return { text: `${judge(blamed, truth).text} Compare its words with this. ${measured(r)}`, right: blamed === truth.file };
 }
 
 /** A version without one change is as good or bad as its release, unless the change that was left out is the one that broke it. */

@@ -224,4 +224,4 @@ backend/.venv/bin/python trials/helper/score.py              # counts again, fro
 backend/.venv/bin/python trials/helper/advice.py trails-03   # tries one advice again on a copy
 ```
 
-The questions were asked by `measure.py`. It refuses to ask about any other helper than the one whose fingerprint is in `second/results/before.json`, and that is the one from before the two flaws were mended. All 280 questions took 6,380 of the 10,000 free units of a day, and about five minutes. An explanation took 25 units, and advice on the code 42.
+The questions were asked by `measure.py`. It refuses to ask about any other helper than the one whose fingerprint is in `second/results/before.json`, and that is the one of commit `ba95ec5`, from before the two flaws were mended. All 280 questions took 6,380 of the 10,000 free units of a day, and about five minutes. An explanation took 25 units, and advice on the code 42.

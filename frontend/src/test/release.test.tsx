@@ -15,7 +15,8 @@ import { clock, describeCheck, describeRelease, isGoing, type Fact, type Release
 import { QUIET_LIMIT_MS, WAKE_LIMIT_MS } from "@/lib/room";
 import { compare, MEASURED } from "@/lib/truth";
 import { ReleasePage } from "@/pages/ReleasePage";
-import marks from "../../../trials/helper/results/marks.json";
+import firstMarks from "../../../trials/helper/results/marks.json";
+import marks from "../../../trials/helper/second/results/marks.json";
 
 const [bad, good, followed] = [badFile, goodFile, followedFile] as unknown as Recording[];
 /** Every moment of a recorded release, as the page got it. */
@@ -186,9 +187,15 @@ describe("what was really wrong", () => {
     expect(helper({ blamed: "c1", thread: silent })).toEqual({ text: "Had no explanation this time.", right: null });
   });
   it("says how often the helper was right when that was measured, and not more", () => {
-    const told: Partial<Record<"helper" | "alone", { mark: string }>>[] = Object.values(marks.explanations);
-    expect(MEASURED).toEqual({ right: told.filter((m) => m.helper?.mark === "right").length, of: told.length });
-    expect(compare(last)!.helper!.text).toMatch(/In a test with 40 other releases, 20 of its explanations were right\.$/);
+    const count = (given: { explanations: object }) => {
+      const told: Partial<Record<"helper", { mark: string }>>[] = Object.values(given.explanations);
+      return { right: told.filter((m) => m.helper?.mark === "right").length, of: told.length };
+    };
+    expect(MEASURED).toEqual({ before: count(firstMarks), repaired: count(marks) });
+    const helper = (blamed?: string | null) => compare({ ...last, blamed })!.helper!.text;
+    for (const blamed of ["c1", "none", "not sure"]) expect(helper(blamed)).toMatch(/In a test with 40 other releases, 34 of its explanations were right\.$/);
+    // Explained before the repair: as it was recorded then, and as a guardian of today shows it among the past releases.
+    for (const blamed of [undefined, null]) expect(helper(blamed)).toMatch(/In a test with 40 other releases, 20 of its explanations were right\. Since its repair, 34 of 40 are\.$/);
   });
   it("does not call a doubt right or wrong, and makes no claim about a release without a result", () => {
     const doubt = last.thread.map((e) => (e.kind === "finding" ? { ...e, basis: "not_sure" as const } : e));
