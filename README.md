@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/nachiket7-dev/self-healing-deployment-guardian/actions/workflows/ci.yml/badge.svg)](https://github.com/nachiket7-dev/self-healing-deployment-guardian/actions/workflows/ci.yml)
 
-A release can start well and then go bad, and people often notice late. This guardian puts a new version of an app online beside the old one and sends both the same test requests. If the new one goes bad, it takes it back by itself, and says "recovered" only after **checking**. If going back does not help, it says so and asks for a person. Fixed rules decide. An AI explains in plain words what went wrong, suggests what to do next and answers questions. It never acts: you decide, with a button.
+A release can start well and then go bad, and people often notice late. This guardian puts a new version of an app online beside the old one and sends both the same test requests. If the new one goes bad, it takes it back by itself, and says "recovered" only after **checking**. If going back does not help, it says so and asks for a person. Fixed rules decide. An AI explains what went wrong, suggests what to do next and answers questions. It never acts: you decide, with a button.
 
 **[Try it online](https://nachiket7-dev.github.io/self-healing-deployment-guardian/)**, without an account. The page opens with a recorded release. Press **Try it live** and choose a new version of a small bookshop, a good one or one that is broken on purpose. It is really deployed while you watch. The free servers sleep when nobody visits, and usually need half a minute to wake up.
 
@@ -26,9 +26,9 @@ Built with FastAPI, React, TypeScript, SQLite, Postgres and scikit-learn. It run
 8. You can ask the AI about it. If you ask what to change in the code, it writes the new lines, and code checks that they fit the file. They are only for you to read: nothing is run, saved or deployed.
 9. At the end the page shows what was really wrong, beside what the guardian, the rules and the AI said. Neither the guardian nor the AI is ever told. A short record lists who decided what: the guardian, a visitor or the owner.
 
-![The end of a broken release. 1.2 was taken back and 1.0 is serving again. The AI suggests to release 1.2 again without one of its changes, and two buttons answer that. The page lists what happened, says what was really wrong, and shows a question to the AI with its answer.](docs/screenshots/release-room.png)
+![The end of a broken release. 1.2 was taken back and 1.0 is serving again. The AI suggests to release 1.2 again without one of its changes, and two buttons answer that. The page lists what happened and says what was really wrong. Asked what to change in the code, the AI shows the old line and a new one.](docs/screenshots/release-room.png)
 
-*The end of the same release. The guardian and the rules get "Right" or "Wrong" from code. Whether the AI was right is for you to judge. [How often it is right](#how-often-is-the-ai-right) was measured.*
+*The end of the same release. Code says whether the guardian acted right, and whether the rules and the AI blamed the right change. The words of the AI are for you to judge. [How often they are right](#how-often-is-the-ai-right) was measured.*
 
 ```mermaid
 flowchart LR

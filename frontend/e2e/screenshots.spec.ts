@@ -89,8 +89,8 @@ test.describe("README pictures", () => {
     await save("evaluation", "Results per scenario");
     await startRelease(page, "1.2");
     await expect(stands(page).getByText("Taken back, recovered")).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("button", { name: "Why did only some books fail?" }).click();
-    await expect(page.locator("main").getByText(answerTo("Why did only some books fail?"))).toBeVisible();
+    await page.getByRole("button", { name: "What should I change in the code?" }).click();
+    await expect(page.locator("main").getByText(answerTo("What should I change in the code?"))).toBeVisible();
     await save("release-room", "Ask about this release");
   });
 });

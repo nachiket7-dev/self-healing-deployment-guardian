@@ -19,8 +19,8 @@ test.use({ actionTimeout: 5000 });
 
 /** The first page, at the moment when its recording begins to play. */
 async function arrive(page: Page) {
-  await page.clock.install({ time: new Date("2026-12-29T18:00:00") });
-  await page.clock.pauseAt(new Date("2026-12-29T18:00:01"));
+  await page.clock.install({ time: new Date("2026-12-30T18:00:00") });
+  await page.clock.pauseAt(new Date("2026-12-30T18:00:01"));
   await page.goto("/");
   await expect(async () => {
     await page.clock.runFor(20); // the page asks for its data in steps, and each needs time to pass
@@ -90,7 +90,7 @@ const recordedOn = (name: string) => new Date(recording(name).release.started_at
 const DAY = [...new Set([recordedOn("1.0-1.2"), recordedOn("1.0-1.2a")])].join(" and ");
 const SOURCE = `Real releases of a demo shop on Render, recorded on ${DAY}. The requests are test requests, and the waiting is cut short.`;
 const READING = recording("1.0-1.2").frames.at(-1)!.thread.find((e) => e.basis === "reading")!.text;
-const QUESTION = "Why did only some books fail?";
+const QUESTION = "What should I change in the code?";
 const BAND = 135; // for the captions, under the page
 const STYLE = `
   #caption, #about { position: fixed; z-index: 99; box-sizing: border-box }
@@ -172,16 +172,16 @@ test.describe("the video", () => {
     await say("Only after three good checks does it say that the shop has recovered.", 4500, place("v1"));
     await goOn(entry(READING));
     await moveTo(page, panel("What was really wrong"), show);
-    await say("Fixed rules name the change that is to blame, from the errors it caused.", 5000, entry("The suspect is"));
-    await say("Then an AI explains it in plain words. It can only talk, never act.", 6000, entry(READING));
+    await say("Fixed rules look for the change that did it, in the errors and in the code.", 5000, entry("The suspect is"));
+    await say("Then an AI explains what the new code gets wrong. It can only talk, never act.", 6000, entry(READING));
     await say("At the end you see the answer. Neither the guardian nor the AI was told.", 5000, panel("What was really wrong"));
 
     const ask = panel("Ask about this release");
     await moveTo(page, ask, show);
-    await say("You can ask it your own questions about the release.", 1000);
+    await say("Ask it what to change, and it writes the new line.", 1000);
     await press(QUESTION);
     await goOn(ask.getByText(answerTo(QUESTION)));
-    await say("You can ask it your own questions about the release.", 4500, ask.locator('[data-who="helper"]'));
+    await say("Ask it what to change, and it writes the new line. Only you can use it.", 5000, ask.locator('[data-who="helper"]'));
 
     await moveTo(page, stands, show);
     await say("It also suggests what to do next. A person says yes or no.", 5000, page.getByRole("group", { name: "What to do next" }));
