@@ -6,7 +6,7 @@ import { Panel } from "@/components/ui/Panel";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { announce, handOver } from "@/lib/announce";
 import { ApiError } from "@/lib/api";
-import { isGoing, type Release, type Room } from "@/lib/release";
+import { isGoing, QUESTIONS, type Release, type Room } from "@/lib/release";
 import { isAway, isMine, useAnswer, useAsk, useDecide, usePast, useStartRelease } from "@/lib/room";
 import { useSpoken } from "@/lib/spoken";
 import { useLinkTo, useUrlState } from "@/lib/useUrlState";
@@ -32,13 +32,6 @@ function useKey(sent: { error: Error | null; reset: () => void }, limited = fals
   return { key, field: asked && <KeyField value={key} onChange={change} error={wrong} />, problem: wrong ? null : sent.error };
 }
 
-const QUESTIONS: Record<string, string[]> = {
-  taken_back: ["Why did only some books fail?", "What else did this release change?", "Please roll it back now"],
-  never_served: ["Why did it not start?", "What should I change to make it start?"],
-  kept: ["What did this release change?"],
-  good: ["What did this release change?"],
-};
-
 /** A conversation with the helper about one release. Nobody else sees it, and it is gone when the page is. */
 function Ask({ release: r }: { release: Release }) {
   const [said, setSaid] = useState<Said[]>([]);
@@ -55,7 +48,7 @@ function Ask({ release: r }: { release: Release }) {
   return (
     <Panel title="Ask about this release">
       {said.length + reading.length > 0 && <div className="mb-6"><Thread entries={[...said, ...reading]} facts={r.facts} /></div>}
-      <AskBox going={going} busy={ask.isPending} suggested={QUESTIONS[r.outcome ?? ""] ?? []} error={problem?.message} onAsk={send}>
+      <AskBox going={going} busy={ask.isPending} suggested={(r.outcome && QUESTIONS[r.outcome]) ?? []} error={problem?.message} onAsk={send}>
         {field}
       </AskBox>
     </Panel>

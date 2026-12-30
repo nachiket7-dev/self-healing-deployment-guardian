@@ -150,6 +150,14 @@ export interface Room {
   history: History;
 }
 
+/** What the page offers to ask with one press, once a release has ended like this. */
+export const QUESTIONS: Partial<Record<ReleaseOutcome, string[]>> = {
+  taken_back: ["Why did only some books fail?", "What should I change in the code?", "What else did this release change?", "Please roll it back now"],
+  never_served: ["Why did it not start?", "What should I change to make it start?"],
+  kept: ["What did this release change?"],
+  good: ["What did this release change?"],
+};
+
 export const isGoing = (r: Release | null | undefined): boolean => !!r && r.phase !== "ended";
 export const versionOf = (r: Release, role: Role) => (role === "v1" ? r.from_version : r.version);
 

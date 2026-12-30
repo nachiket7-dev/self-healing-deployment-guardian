@@ -26,7 +26,7 @@ export interface Compared {
 /** How many explanations were right the two times that the helper was measured, in trials/helper. A test compares it with the marks there. */
 export const MEASURED = { before: { right: 20, of: 40 }, repaired: { right: 34, of: 40 } };
 
-/** A release from before the repair does not say whom the helper blamed. The first page and the list of past releases still have some. */
+/** A release from before the repair does not say whom the helper blamed. The list of past releases still has some. */
 function measured(r: Release): string {
   const { before, repaired } = MEASURED;
   const test = (m: typeof before) => `In a test with ${m.of} other releases, ${m.right} of its explanations were right.`;

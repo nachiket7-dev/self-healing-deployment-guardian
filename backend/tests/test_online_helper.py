@@ -510,10 +510,12 @@ def test_everything_that_the_real_ai_has_said_on_render_still_gets_through():
         r = Record.from_past(SHOP, {"id": 1, **whole["frames"][-1], **whole["release"]})
         said = [(e.text, e.facts) for e in r.thread if e.who == "helper" and e.kind == "note"]
         said += [(a["text"], a["facts"]) for _, a in whole["answers"]]
+        # The AI had read the changed files. A saved release no longer has them, so a fresh one hands them in.
+        read = story(Record(SHOP, r.version, r.old, r.every_s, r.id), everything=True)
         for text, facts in said:
-            assert check(text, facts, r).text == text
+            assert check(text, facts, r, r.blamed, read).text == text
             checked_so_far += 1
-    assert checked_so_far >= 15
+    assert checked_so_far >= 20
 
 
 def test_nothing_is_shown_when_no_sentence_holds():

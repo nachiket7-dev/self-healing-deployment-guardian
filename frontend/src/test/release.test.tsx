@@ -11,7 +11,7 @@ import { RECORDED, loadRecorded, momentOf, secondsOf, type Recording } from "@/l
 import badFile from "@/lib/recordings/1.0-1.2.json";
 import goodFile from "@/lib/recordings/1.0-1.1.json";
 import followedFile from "@/lib/recordings/1.0-1.2a.json";
-import { clock, describeCheck, describeRelease, isGoing, type Fact, type Release, type Room } from "@/lib/release";
+import { clock, describeCheck, describeRelease, isGoing, QUESTIONS, type Fact, type Release, type Room } from "@/lib/release";
 import { QUIET_LIMIT_MS, WAKE_LIMIT_MS } from "@/lib/room";
 import { compare, MEASURED } from "@/lib/truth";
 import { ReleasePage } from "@/pages/ReleasePage";
@@ -115,9 +115,15 @@ describe("the thread", () => {
     expect(helper).toHaveTextContent("Its reading of the record");
     expect(helper.className).toContain("border-dashed");
     const finding = screen.getByText(/^The suspect is the change/).closest("li")!;
-    expect(finding).toHaveTextContent("Direct evidence");
+    expect(finding).toHaveTextContent("Indirect evidence");
     fireEvent.click(within(finding).getByText(/^What this rests on/));
-    expect(within(finding).getByText(/subtitle = book\["subtitle"\]\.strip\(\)/)).toBeVisible();
+    expect(within(finding).getByText(/^\+\s+subtitle = book\["subtitle"\]\.strip\(\)$/)).toBeVisible();
+    expect(within(finding).getByText(/^That line is new: subtitle = /)).toBeVisible();
+  });
+  it("says so where the code itself proves which change did it", async () => {
+    const [end] = moments(await loadRecorded("1.3")).slice(-1);
+    render(<Thread entries={end.thread} facts={end.facts} />);
+    expect(screen.getByText(/^The suspect is the change/).closest("li")).toHaveTextContent("Direct evidence");
   });
   it("leaves out facts that it does not have", () => {
     render(<Thread entries={[{ ...last.thread.at(-1)!, facts: ["m99"] }]} facts={{}} />);
@@ -314,6 +320,14 @@ describe("arriving", () => {
     show("/");
     await screen.findByRole("button", { name: "Replay" });
     expect(stands()).toHaveTextContent("Taken back, recovered");
+  });
+
+  it("was asked everything that the page offers to ask", async () => {
+    for (const { value } of RECORDED) {
+      const recording = await loadRecorded(value);
+      const asked = recording.answers.map(([question]) => question.text);
+      expect(asked, value).toEqual(expect.arrayContaining(QUESTIONS[recording.frames.at(-1)!.outcome!]!));
+    }
   });
 
   it("has the questions that were asked then, with the answers that came", async () => {

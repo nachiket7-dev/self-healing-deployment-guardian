@@ -58,9 +58,13 @@ test("the first page plays a real release by itself, and says at its end what wa
   await expect(entry(page, "Yes, release 1.2 again without the change in book_page.py.")).toContainText("A person");
   const truth = panel(page, "What was really wrong");
   await expect(truth).toContainText("Four of the twelve books have no subtitle.");
-  await expect(truth.getByText("Right", { exact: true })).toHaveCount(2);
-  await page.getByText("Why did only some books fail?").click();
-  await expect(panel(page, "Questions about this release")).toContainText(answerTo("Why did only some books fail?"));
+  await expect(truth.getByText("Right", { exact: true })).toHaveCount(3); // the guardian, the rules, and whom the helper blamed
+  const asked = panel(page, "Questions about this release");
+  for (const question of ["Why did only some books fail?", "What should I change in the code?"]) {
+    await asked.getByText(question).click();
+    await expect(asked).toContainText(answerTo(question));
+  }
+  await expect(asked.locator('[data-part="edits"]')).toContainText("Nobody has tried this change");
   for (const opened of await page.locator('[data-part="entry"] summary').all()) if (await opened.isVisible()) await opened.click();
   await page.getByText("Every check, with what").click();
   await readable(page, "at the end, with everything open");
@@ -139,9 +143,9 @@ test("a broken release is caught, taken back and explained, and a question gets 
   await expect(page.locator('[data-node="v1"]')).toHaveAttribute("data-tone", "ok");
 
   const finding = entry(page, "The suspect is the change in book_page.py");
-  await expect(finding).toContainText("Direct evidence");
+  await expect(finding).toContainText("Indirect evidence");
   await finding.getByText("What this rests on").click();
-  await expect(finding.getByText('subtitle = book["subtitle"].strip()')).toBeVisible();
+  await expect(finding.getByText(/^\+\s*subtitle = book\["subtitle"\]\.strip\(\)$/)).toBeVisible();
   await expect(panel(page, "What was really wrong")).toContainText("Named book_page.py.");
 
   const ask = panel(page, "Ask about this release");

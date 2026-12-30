@@ -303,7 +303,7 @@ What building it showed (rehearsed on 28 and 29 December 2026 on the Mac: the pu
 - **An old mistake at the switch came up.** Now and then a visitor was told that the bookshop was closed, although it was not: the request was under way at the very moment when visitors were sent to another version. The guardian now judges an answer by what was right when the request began.
 - **The page is online before the guardian, once more.** With the guardian of Stage 3 the new page works as before and has no suggestions. The old page also works with the new guardian, and shows a suggestion as a sentence without buttons.
 
-What the real services showed (29 December 2026, ten releases in 20 minutes). For five of them a script used the public page like an ordinary visitor, while a second visitor watched on a page of a phone's size. The other five were started with the owner's key. The first page now plays the visitor's five, one run each:
+What the real services showed (29 December 2026, ten releases in 20 minutes). For five of them a script used the public page like an ordinary visitor, while a second visitor watched on a page of a phone's size. The other five were started with the owner's key. The first page played the visitor's five until the next day, one run each:
 
 | | 1.2, some books fail | 1.2a, after the yes | 1.3, never starts | 1.4, one book in twelve fails | 1.1, good |
 |---|---|---|---|---|---|
@@ -359,9 +359,17 @@ What it showed the second time (30 December 2026). **It does 7 of the 8 things n
 - **Its advice on code is worth less than the number says.** 24 changes make the release run well, but 14 of them only take the new feature out again, and the button does that too.
 - **It is weakest where an app says least.** All three wrong explanations are about the app that only says "Internal Server Error". Most apps are like that, so Stage 6 will show more.
 
+What the real services showed with the repaired helper (30 December 2026). The owner updated the guardian on Render. Then eight releases ran in 19 minutes. As the day before, a script started five of them on the public page like an ordinary visitor, and the owner's key started the other three. All eight ended as they should, and the first page plays the visitor's five now:
+
+- **The helper was right about all four broken ones.** For 1.2 it names the line, and says why only four books fail.
+- **Its lines of code work.** It was asked for them each time. With them in a copy of the release, every page of the shop works, and the new feature stays. Still, somebody has to read them first. For 1.3 it made up the discount code itself and did not say so, and a book that nobody has rated would get "0.0 of 5 stars". The day before, it only said for 1.3 which line to take out, and buying a book would still have failed.
+- **That is no measurement.** These faults were known while the helper was repaired. How often it is right, only the forty new releases say.
+- **It is more exact now, and more technical.** It writes "NoneType", where the old one wrote "text that was missing".
+- **Render was slow once.** It took almost four minutes instead of 20 seconds to put the new guardian online. The next wake-up took 23 seconds, as usual.
+
 What is left before Stage 6:
-- [ ] The guardian online still has the helper from before the repair. The owner updates it on Render
-- [ ] The releases on the first page are recorded again, because the old helper explained them
+- [x] The repaired helper is online. The owner updated the guardian on Render
+- [x] The releases on the first page are recorded again, because the old helper had explained them. The page also offers to ask "What should I change in the code?"
 - [ ] The owner decides whether this is good enough for other people's apps, or whether the helper is measured a third time. That takes forty new releases and most of the free units of a day
 
 ### Stage 6. Your own apps
