@@ -17,6 +17,7 @@ from pathlib import Path
 from string import ascii_lowercase
 
 from ..domain.policy import PER_APP
+from .source import Source, can_meet, can_reach, written
 
 APPS = Path(__file__).resolve().parents[3] / "apps"
 
@@ -50,6 +51,11 @@ class App:
         self.releases: dict[str, dict] = {r["version"]: r for r in about["releases"]}  # to choose from
         if unknown := self.limits.keys() - set(PER_APP):
             raise ValueError(f"{self.name} may not set {sorted(unknown)} for itself.")
+        # Worked out once. The guardian needs it again and again while it measures, and has little time to spare.
+        self._sources: dict[str | tuple[str, str, str], Source] = {}
+        self._made: dict[tuple[str, str], list[Change]] = {}
+        self._meets: dict[tuple, dict[str, set[str]]] = {}
+        self._wrote: dict[tuple[str, str, str], set[int]] = {}
         base = self._read("base")
         self._files = {version: base | self._read(f"releases/{version}") for version in self.releases}
         self.versions = dict(self.releases)  # everything that can be deployed
@@ -96,9 +102,46 @@ class App:
             raise ValueError(f"{self.name} has no version {version}.")
         return self._files[version]
 
+    def source(self, version: str) -> Source:
+        """The same, read as code."""
+        if version not in self._sources:
+            self._sources[version] = Source(self.files(version))
+        return self._sources[version]
+
+    def source_without(self, version: str, since: str, file: str) -> Source:
+        """The same with one file as it was before, also if nobody may release it like that."""
+        key = (version, since, file)
+        if key not in self._sources:
+            files, old = dict(self.files(version)), self.files(since)
+            files.pop(file, None)
+            self._sources[key] = Source(files | ({file: old[file]} if file in old else {}))
+        return self._sources[key]
+
+    def meets(self, version: str, since: str, later: bool = False) -> dict[str, set[str]]:
+        """The kinds of test request that run through what each changed file changed. The code tells that, nothing else.
+        With `later`, also those that find something that one of these left behind."""
+        key = (version, since, later)
+        if key not in self._meets:
+            old, new, routes = self.source(since), self.source(version), [q["route"] for q in self.requests]
+            how, made = can_reach if later else can_meet, self.changes(version, since)
+            self._meets[key] = {c.file: how(old, new, c.file, routes) for c in made}
+        return self._meets[key]
+
+    def wrote(self, version: str, since: str, file: str) -> set[int]:
+        """The numbers of the lines that are new in a file."""
+        key = (version, since, file)
+        if key not in self._wrote:
+            self._wrote[key] = written(*(self.files(v).get(file, "") for v in (since, version)))
+        return self._wrote[key]
+
     def changes(self, version: str, since: str) -> list[Change]:
         """What changes for someone who has the version `since`. That one's own changes are not in this version, so
         they are taken back, and that can break something too."""
+        if (version, since) not in self._made:
+            self._made[version, since] = self._look_for_changes(version, since)
+        return self._made[version, since]
+
+    def _look_for_changes(self, version: str, since: str) -> list[Change]:
         old, new = self.files(since), self.files(version)
         ours, theirs = self.versions[version]["changes"], self.versions[since]["changes"]
         made = []

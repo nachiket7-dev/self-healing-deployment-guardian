@@ -1,6 +1,6 @@
 import sheet from "../../../apps/bookshop/truth.json";
 
-import type { Release } from "./release";
+import type { Fact, Release } from "./release";
 
 interface Truth {
   ends: string;
@@ -19,8 +19,8 @@ export interface Compared {
   truth: string;
   guardian: Judged;
   rules: Judged;
-  /** Its words are for the reader to compare, because no code can tell whether an explanation is true. */
-  helper: string | null;
+  /** Only what it blames can be judged by code. Its words are for the reader to compare. */
+  helper: Judged | null;
 }
 
 /** How many explanations were right when the helper was measured, in trials/helper. A test compares it with the marks there. */
@@ -32,6 +32,28 @@ const DID: Partial<Record<NonNullable<Release["outcome"]>, string>> = {
   kept: "Called it good.",
   good: "Called it good.",
 };
+
+const fileOf = (change?: Fact) => change?.title.split(":")[0];
+
+/** Who was blamed: a file, or null for nothing. Undefined if nobody could say, or if an older guardian did not record it. */
+function judge(blamed: string | null | undefined, truth: Truth): Judged {
+  if (blamed === undefined) return { text: "Were not sure.", right: null };
+  return { text: blamed ? `Named ${blamed}.` : "Blamed nothing.", right: blamed === truth.file };
+}
+
+/** What the helper said. Code can only judge whom it blamed, so its words are left to the reader. */
+function helped(r: Release, truth: Truth): Judged | null {
+  const said = r.thread.find((e) => e.who === "helper" && !e.pending && e.kind !== "answer");
+  if (!said) return null;
+  if (!said.basis) return { text: "Had no explanation this time.", right: null };
+  const measured = `In a test with ${MEASURED.of} other releases, ${MEASURED.right} of its explanations were right.`;
+  const blamed = r.blamed === "none" ? null : fileOf(r.facts[r.blamed ?? ""]);
+  if (said.basis === "not_sure" || blamed === undefined) {
+    const how = said.basis === "not_sure" ? "Was not sure what is to blame." : "Explained it in its own words.";
+    return { text: `${how} Compare that with this. ${measured}`, right: null };
+  }
+  return { text: `${judge(blamed, truth).text} Compare its words with this. ${measured}`, right: blamed === truth.file };
+}
 
 /** A version without one change is as good or bad as its release, unless the change that was left out is the one that broke it. */
 function truthOf({ version, without }: Release): Truth | undefined {
@@ -49,12 +71,11 @@ export function compare(r: Release): Compared | null {
   if (r.phase !== "ended" || !truth) return null;
   const did = r.outcome && DID[r.outcome];
   const found = r.thread.find((e) => e.kind === "finding");
-  const named = found && found.basis !== "not_sure" ? found.facts.map((k) => r.facts[k]).find((f) => f?.kind === "change")?.title.split(":")[0] : undefined;
-  const explained = r.thread.find((e) => e.who === "helper" && !e.pending && e.basis);
+  const named = found && found.basis !== "not_sure" ? fileOf(found.facts.map((k) => r.facts[k]).find((f) => f?.kind === "change")) : undefined;
   return {
     truth: truth.text,
     guardian: did ? { text: did, right: (truth.ends === "good") === (did === DID.good) } : { text: "This release has no result, so there is nothing to compare.", right: null },
-    rules: named ? { text: `Named ${named}.`, right: named === truth.file } : found ? { text: "Were not sure.", right: null } : { text: "Blamed nothing.", right: did ? truth.file === null : null },
-    helper: explained ? `Explained it in its own words. Compare them with this. In a test with ${MEASURED.of} other releases, ${MEASURED.right} of its explanations were right.` : found ? "Had no explanation this time." : null,
+    rules: found ? judge(named, truth) : { text: "Blamed nothing.", right: did ? truth.file === null : null },
+    helper: helped(r, truth),
   };
 }

@@ -18,11 +18,28 @@ from ..domain.guardian import Decision
 from ..domain.policy import Window
 from ..domain.router import RELEASE_VERSION, STABLE_VERSION
 from ..domain.routes import Trouble
-from .catalog import App
+from .catalog import App, Change
 
 Person = Literal["visitor", "owner"]  # nothing else about a person is written down
 SECRET = re.compile(
     r"(?i)\b(bearer\s+\S+|(?:api[_-]?key|password|passwd|secret|token)\s*[=:]\s*\S+|[a-z0-9_-]{32,})"
+)
+
+
+PLACE = re.compile(r"\(([\w./-]+), line (\d+)\)$")  # where an error happened, if the app says so at its end
+# How programs say that they miss something, or were given something in another way than they expect. Only at the very
+# start of an error: whatever stands behind it is not looked at, because anybody can write a name there.
+ABOUT = re.compile(
+    r"^(?:\d{3} )?(?:\w+\.)*(?:"
+    r"KeyError: '(\w+)'|NameError: name '(\w+)'|AttributeError: .{0,60}?has no attribute '(\w+)'"
+    r"|ImportError: cannot import name '(\w+)'|ModuleNotFoundError: No module named '(\w+)"
+    r"|TypeError: (\w+)\(\) |OperationalError: no such \w+: (\w+))"
+)
+# What a place says, or nothing, while no app answers there.
+NOT_THE_APP = re.compile(r"^(?:50[234]\b|no answer \()")
+# What an app says when something else did not answer it.
+NO_CONNECTION = re.compile(
+    r"(?i)connect(?:ion|error|timeout)|timed? ?out|unreachable|name resolution|getaddrinfo"
 )
 
 
@@ -79,6 +96,9 @@ class Reply:
     text: str
     kind: str = "answer"
     facts: list[str] = field(default_factory=list)
+    edits: list[Fact] = field(
+        default_factory=list
+    )  # what somebody could change in the code, as the lines - and +
 
 
 @dataclass(frozen=True)
@@ -129,7 +149,7 @@ class Fact:
     """Something that was recorded, with a short name so that a sentence can point to it."""
 
     key: str
-    kind: Literal["change", "measured", "log", "check"]
+    kind: Literal["change", "code", "measured", "log", "check", "edit"]
     title: str
     lines: tuple[str, ...] = ()
 
@@ -155,6 +175,10 @@ class Record:
     after: dict | None = None  # the release whose suggestion led to this one: its number, version and outcome
     slot: str | None = None  # where the new version runs, if someone kept it
     past: dict | None = None  # what was saved, for a release from before the last restart
+    read: list[Fact] = field(
+        default_factory=list
+    )  # the code around the changes that the helper has looked at
+    blamed: str | None = None  # what it came to: the name of a change, "none" or "not sure"
     # Whoever started it gets this, and may answer for it. It is not shown to others and not saved.
     ticket: str = field(default_factory=lambda: secrets.token_urlsafe(16), repr=False)
     _t0: float = field(default_factory=time.monotonic)
@@ -171,7 +195,7 @@ class Record:
         r.serving = RELEASE_VERSION if shown["serving"] == r.version else STABLE_VERSION
         # An older guardian saved nothing of what follows.
         r.decided = [Decided(**d) for d in shown.get("decided", [])]
-        r.after = shown.get("after")
+        r.after, r.blamed = shown.get("after"), shown.get("blamed")
         if made := shown.get("suggestion"):  # nobody can prove any more that it was made to them
             r.suggestion = Suggestion(**made | {"answer": made["answer"] or "expired"})
         r._t0, r._said = time.monotonic() - ago, 1 + max((e.seq for e in r.thread), default=-1)
@@ -215,16 +239,31 @@ class Record:
         """The checks made while the new version was serving. The rest teach what normal is, or check recovery."""
         return [c for c in self.checks if c.serving == RELEASE_VERSION]
 
+    def before(self) -> list[Answer]:
+        """What the old version answered in the checks before the release, while the guardian learned what is normal."""
+        learning = [c for c in self.checks if c.decision is None and c.serving == STABLE_VERSION]
+        return [a for c in learning for a in c.answers if a.role == STABLE_VERSION]
+
     def facts(self) -> list[Fact]:
         if self.past:
             return [
                 Fact(f["key"], f["kind"], f["title"], tuple(f["lines"])) for f in self.past["facts"].values()
             ]
-        return [*self._changes(), *self._measured(), *self._logs(), *self._checks()]
+        return [*self._changes(), *self.read, *self._measured(), *self._logs(), *self._checks()]
+
+    def changes(self) -> dict[str, Change]:
+        """What this release changed, by the name that a sentence can point to."""
+        return {f"c{i}": c for i, c in enumerate(self.app.changes(self.version, self.old), 1)}
 
     def _changes(self) -> Iterable[Fact]:
-        for i, change in enumerate(self.app.changes(self.version, self.old), 1):
-            yield Fact(f"c{i}", "change", f"{change.file}: {change.text}", change.diff)
+        for key, change in self.changes().items():
+            yield Fact(key, "change", f"{change.file}: {change.text}", change.diff)
+
+    def meets(self, later: bool = False) -> dict[str, set[str]]:
+        """The kinds of test request that run through each change. With `later`, also those that find something that one
+        of these left behind."""
+        found = self.app.meets(self.version, self.old, later)
+        return {key: found[change.file] for key, change in self.changes().items()}
 
     def measured(self) -> dict[str, dict[str, list[Answer]]]:
         """Every answer of the compared checks, by route and then by version."""
@@ -237,22 +276,55 @@ class Record:
         return {route: by_route[route] for route in order if route in by_route}
 
     def _measured(self) -> Iterable[Fact]:
+        meets, changes = self.meets(), self.changes()
         for i, (route, sides) in enumerate(self.measured().items(), 1):
+            met = [changes[key].file for key, routes in meets.items() if route in routes]
+            way = (
+                f"It runs through what changed in {listed(met)}"
+                if met
+                else "It runs through none of the changes"
+            )
             yield Fact(
-                f"m{i}", "measured", route, tuple(f"{self.name(r)}: {summary(a)}" for r, a in sides.items())
+                f"m{i}",
+                "measured",
+                route,
+                (*(f"{self.name(r)}: {summary(a)}" for r, a in sides.items()), way),
             )
 
     def _logs(self) -> Iterable[Fact]:
         """The same failure many times is one line, with how often it happened and what was asked for."""
-        found = [(f"{self.name(e.role)}: {e.note}", e.when) for e in self.early]
+        found = [(e.role, e.note, e.when) for e in self.early]
         failures: dict[tuple[str, str, str], list[str]] = {}
-        for answer in (a for c in self.compared() for a in c.answers if not a.ok):
-            failures.setdefault((answer.role, answer.route, answer.note), []).append(answer.path)
-        for (role, _, note), paths in failures.items():
-            asked = ", ".join(sorted(Counter(paths), key=lambda p: (len(p), p))[:6])
-            found.append((f"{self.name(role)}: {note}", f"{times(len(paths))}, asking for {asked}"))
-        for i, (title, line) in enumerate(found, 1):
-            yield Fact(f"l{i}", "log", title, (line,))
+        asked: dict[tuple[str, str], set[str]] = {}
+        failed: dict[tuple[str, str], set[str]] = {}
+        for answer in (a for c in self.compared() for a in c.answers):
+            asked.setdefault((answer.role, answer.route), set()).add(answer.path)
+            if not answer.ok:
+                failed.setdefault((answer.role, answer.route), set()).add(answer.path)
+                failures.setdefault((answer.role, answer.route, answer.note), []).append(answer.path)
+        for (role, route, note), paths in failures.items():
+            some = ", ".join(sorted(Counter(paths), key=lambda p: (len(p), p))[:6])
+            line = f"{times(len(paths))}, asking for {some}"
+            if well := len(asked[role, route] - failed[role, route]):
+                line += f", and never for the other {well} of that kind"
+            found.append((role, note, line))
+        for i, (role, note, line) in enumerate(found, 1):
+            yield Fact(f"l{i}", "log", f"{self.name(role)}: {note}", (line, *self._about(role, note)))
+
+    def _about(self, role: str, note: str) -> Iterable[str]:
+        """What the code tells about an error of one of the two versions."""
+        if NOT_THE_APP.match(note):
+            yield "That did not come from the app itself: nothing answered in its place"
+        if (at := PLACE.search(note)) and (text := self.code_at(role, at[1], int(at[2]))):
+            new = role == RELEASE_VERSION and int(at[2]) in self.app.wrote(self.version, self.old, at[1])
+            yield f"That line is {'new' if new else 'the same in both versions'}: {text}"
+        if role == RELEASE_VERSION and (about := name_in(note)):
+            for file in (c.file for c in self.changes().values() if touches(c, about)):
+                yield f"“{about}” stands in what changed in {file}"
+
+    def code_at(self, role: str, file: str, line: int) -> str:
+        lines = self.app.files(self.name(role)).get(file, "").splitlines()
+        return clean(lines[line - 1]) if 0 < line <= len(lines) else ""
 
     def _checks(self) -> Iterable[Fact]:
         for c in self.checks:
@@ -283,6 +355,7 @@ class Record:
             "serving": self.name(self.serving),
             "phase": self.phase,
             "outcome": self.outcome,
+            "blamed": self.blamed,
             "question": {"id": q.id, "left_s": left, "answered": q.keep is not None} if q else None,
             "suggestion": asdict(self.suggestion) if self.suggestion else None,
             "decided": [asdict(d) for d in self.decided],
@@ -322,6 +395,24 @@ class Record:
                 for t in c.trouble
             ],
         }
+
+
+def name_in(note: str) -> str | None:
+    """The name that an error is about: something that is missing, or that is used in the wrong way."""
+    found = ABOUT.match(note)
+    return next((name for name in found.groups() if name), None) if found else None
+
+
+def touches(change: Change, name: str) -> bool:
+    """Whether a change took a name away, brought it in, or changed how it is defined."""
+    word = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)")
+    gone, come = ([line for line in change.diff if line[0] == sign and word.search(line)] for sign in "-+")
+    return bool(gone) != bool(come) or any(re.match(r"\+\s*(?:async )?(?:def|class) ", line) for line in come)
+
+
+def listed(names: list[str]) -> str:
+    """a, b and c"""
+    return " and ".join(part for part in (", ".join(names[:-1]), names[-1]) if part)
 
 
 def times(n: int) -> str:

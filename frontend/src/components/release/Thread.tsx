@@ -16,21 +16,32 @@ const BASIS: Record<NonNullable<Entry["basis"]>, string> = {
 };
 const LINE: Record<string, string> = { "+": "bg-ok-soft text-ok", "-": "bg-bad-soft text-bad" };
 
-/** One recorded thing: lines of code that changed, what was measured, or an error in the app's own words. */
+/** One recorded thing: lines of code, what was measured, or an error in the app's own words. */
 function Evidence({ fact }: { fact: Fact }) {
+  const marked = fact.kind === "change" || fact.kind === "edit"; // other code can begin with a minus of its own
   return (
     <li className="min-w-0">
       <p className="text-sm break-words text-ink-2">{fact.title}</p>
       {fact.lines.length > 0 && (
         <ul className="m-0 mt-1 list-none space-y-px p-0">
           {fact.lines.map((line, i) => (
-            <li key={i} className={cn("num px-2 py-0.5 font-outlier text-xs break-words whitespace-pre-wrap", (fact.kind === "change" && LINE[line[0]]) || "text-ink-2")}>
+            <li key={i} className={cn("num px-2 py-0.5 font-outlier text-xs break-words whitespace-pre-wrap", (marked && LINE[line[0]]) || "text-ink-2")}>
               {line}
             </li>
           ))}
         </ul>
       )}
     </li>
+  );
+}
+
+/** Code that the helper suggests. The reader has to know that it was only written, not tried. */
+function Edits({ edits }: { edits: Fact[] }) {
+  return (
+    <div data-part="edits" className="mt-2">
+      <ul className="m-0 list-none space-y-3 p-0">{edits.map((f) => <Evidence key={f.key} fact={f} />)}</ul>
+      <p className="mt-2 max-w-[65ch] text-sm text-muted">Nobody has tried this change, and the guardian will not use it. Test it in your own copy first.</p>
+    </div>
   );
 }
 
@@ -56,6 +67,7 @@ export function Thread({ entries, facts, you = "You" }: { entries: Said[]; facts
               {e.text}
               {e.pending && <span className="visually-hidden"> Under way.</span>}
             </p>
+            {!!e.edits?.length && <Edits edits={e.edits} />}
             {shown.length > 0 && (
               <details className="mt-1">
                 <summary className="inline-flex cursor-pointer items-center text-sm text-ink-2 underline underline-offset-4 pointer-coarse:h-11">

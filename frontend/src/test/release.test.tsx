@@ -11,7 +11,7 @@ import { RECORDED, loadRecorded, momentOf, secondsOf, type Recording } from "@/l
 import badFile from "@/lib/recordings/1.0-1.2.json";
 import goodFile from "@/lib/recordings/1.0-1.1.json";
 import followedFile from "@/lib/recordings/1.0-1.2a.json";
-import { clock, describeCheck, describeRelease, isGoing, type Release, type Room } from "@/lib/release";
+import { clock, describeCheck, describeRelease, isGoing, type Fact, type Release, type Room } from "@/lib/release";
 import { QUIET_LIMIT_MS, WAKE_LIMIT_MS } from "@/lib/room";
 import { compare, MEASURED } from "@/lib/truth";
 import { ReleasePage } from "@/pages/ReleasePage";
@@ -122,6 +122,22 @@ describe("the thread", () => {
     render(<Thread entries={[{ ...last.thread.at(-1)!, facts: ["m99"] }]} facts={{}} />);
     expect(screen.queryByText(/What this rests on/)).toBeNull();
   });
+  it("shows a change of the code that the helper suggests, and says that nobody has tried it", () => {
+    const edits: Fact[] = [{ key: "e1", kind: "edit", title: "book_page.py", lines: ["-    a = 1", "+    a = 2"] }];
+    const answer = { who: "helper", text: "Take 2.", kind: "answer", facts: [] } as const;
+    const { container, rerender } = render(<Thread entries={[{ ...answer, facts: [], edits }]} facts={{}} />);
+    expect(screen.getByText("book_page.py")).toBeVisible();
+    expect(screen.getByText("+ a = 2")).toHaveClass("text-ok");
+    expect(screen.getByText("- a = 1")).toHaveClass("text-bad");
+    expect(screen.getByText(/^Nobody has tried this change/)).toBeVisible();
+    rerender(<Thread entries={[{ ...answer, facts: [], edits: [] }]} facts={{}} />);
+    expect(container.querySelector('[data-part="edits"]')).toBeNull();
+  });
+  it("marks only lines that changed, and not other code that begins with a minus", () => {
+    const facts = { p1: { key: "p1", kind: "code", title: "books.py, the same in both versions", lines: ["-1 if sold else 0"] } } as const;
+    render(<Thread entries={[{ ...last.thread.at(-1)!, facts: ["p1"] }]} facts={facts as unknown as Record<string, Fact>} />);
+    expect(screen.getByText("-1 if sold else 0")).not.toHaveClass("text-bad");
+  });
   it("calls the person You only for that person", () => {
     const { rerender } = render(<Thread entries={last.thread.slice(0, 1)} facts={{}} />);
     expect(screen.getByText("You")).toBeInTheDocument();
@@ -155,10 +171,24 @@ describe("what was really wrong", () => {
     const other = { ...last, version: "1.2b", without: { version: "1.2", file: "checkout.py" } };
     expect(compare(other)).toMatchObject({ truth: compare(last)!.truth, guardian: { text: "Took it back.", right: true }, rules: { text: "Named book_page.py.", right: true } });
   });
+  it("judges the helper by what it blamed, and leaves its words to the reader", () => {
+    const helper = (more: Partial<Release>) => compare({ ...last, ...more })!.helper!;
+    expect(last.facts.c1.title).toMatch(/^book_page\.py:/);
+    expect(helper({ blamed: "c1" })).toMatchObject({ right: true, text: expect.stringMatching(/^Named book_page\.py\. Compare its words with this\./) });
+    expect(helper({ blamed: "c2" })).toMatchObject({ right: false, text: expect.stringMatching(/^Named checkout\.py\./) });
+    expect(helper({ blamed: "none" })).toMatchObject({ right: false, text: expect.stringMatching(/^Blamed nothing\./) });
+    expect(helper({ blamed: "none", version: "1.1" }).right).toBe(true);
+    // An older guardian did not say what the helper blamed, and where the AI was not sure, the word of the rules stood.
+    for (const blamed of [undefined, null, "not sure"]) expect(helper({ blamed })).toMatchObject({ right: null, text: expect.stringMatching(/^Explained it in its own words\./) });
+    const doubt = last.thread.map((e) => (e.who === "helper" ? { ...e, basis: "not_sure" as const } : e));
+    expect(helper({ blamed: "c1", thread: doubt })).toMatchObject({ right: null, text: expect.stringMatching(/^Was not sure what is to blame\./) });
+    const silent = last.thread.map((e) => (e.who === "helper" ? { ...e, basis: null } : e));
+    expect(helper({ blamed: "c1", thread: silent })).toEqual({ text: "Had no explanation this time.", right: null });
+  });
   it("says how often the helper was right when that was measured, and not more", () => {
     const told: Partial<Record<"helper" | "alone", { mark: string }>>[] = Object.values(marks.explanations);
     expect(MEASURED).toEqual({ right: told.filter((m) => m.helper?.mark === "right").length, of: told.length });
-    expect(compare(last)!.helper).toMatch(/In a test with 40 other releases, 20 of its explanations were right\.$/);
+    expect(compare(last)!.helper!.text).toMatch(/In a test with 40 other releases, 20 of its explanations were right\.$/);
   });
   it("does not call a doubt right or wrong, and makes no claim about a release without a result", () => {
     const doubt = last.thread.map((e) => (e.kind === "finding" ? { ...e, basis: "not_sure" as const } : e));

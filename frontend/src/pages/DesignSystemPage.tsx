@@ -59,9 +59,21 @@ function moment(phase: Phase, more: Partial<Release> = {}): Release {
 }
 const ENDED = moment("ended");
 const OFFERS = recording.room.releases as Offer[];
+/** What the helper answers to somebody who wants to repair the code. */
+const REPAIR: Said[] = [
+  { who: "you", text: "What should I change to make it work?", kind: "question", facts: [] },
+  {
+    who: "helper",
+    text: "Use an empty text for a book that has no subtitle. Then the page of every book can be shown.",
+    kind: "answer",
+    facts: ["l1"],
+    edits: [{ key: "e1", kind: "edit", title: "book_page.py", lines: ['-    subtitle = book["subtitle"].strip()', '+    subtitle = (book["subtitle"] or "").strip()'] }],
+  },
+];
 const JUDGED = [
-  { title: "All of them right", found: compare(ENDED)! },
-  { title: "Taken back by mistake, and the wrong file named", found: compare({ ...ENDED, version: "1.1" })! },
+  { title: "All of them right", found: compare({ ...ENDED, blamed: "c1" })! },
+  { title: "Taken back by mistake, and the wrong file named", found: compare({ ...ENDED, version: "1.1", blamed: "c1" })! },
+  { title: "It is not recorded what the helper blamed", found: compare(ENDED)! },
   { title: "Kept, although it was broken", found: compare({ ...ENDED, outcome: "kept", thread: [] })! },
   { title: "Cut short", found: compare({ ...ENDED, outcome: "interrupted", thread: [] })! },
 ];
@@ -349,6 +361,10 @@ export function DesignSystemPage() {
               <h3 className="mb-3">An answer, and the next one on its way</h3>
               <div className="mb-6"><Thread entries={[...(recording.answers[0] as Said[]).map((e) => ({ ...e, at_s: undefined })), { who: "helper", text: "I am reading the record.", kind: "quiet", facts: [], pending: true }]} facts={ENDED.facts} /></div>
               <AskBox going={false} busy suggested={["What else did this release change?"]} onAsk={async () => undefined} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="mb-3">It suggests a change of the code</h3>
+              <Thread entries={REPAIR} facts={ENDED.facts} />
             </div>
             <div className="min-w-0">
               <h3 className="mb-3">A limit is reached</h3>

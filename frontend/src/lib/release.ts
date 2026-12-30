@@ -40,11 +40,15 @@ export interface Entry {
 }
 
 /** An answer for the one who asked. Nobody else gets to see it. */
-export type Reply = Pick<Entry, "who" | "text" | "kind" | "facts">;
+export type Reply = Pick<Entry, "who" | "text" | "kind" | "facts"> & {
+  /** What somebody could change in the code, one entry for each file. An older guardian does not send it. */
+  edits?: Fact[];
+};
 
 export interface Fact {
   key: string;
-  kind: "change" | "measured" | "log" | "check";
+  /** "code" is code that did not change, and "edit" is a change that the helper suggests. */
+  kind: "change" | "code" | "measured" | "log" | "check" | "edit";
   title: string;
   lines: string[];
 }
@@ -98,6 +102,8 @@ export interface Release {
   after?: { id: number; version: string; outcome: ReleaseOutcome } | null;
   suggestion?: Suggestion | null;
   decided?: Decided[];
+  /** What is to blame: the key of a change, "none" or "not sure". */
+  blamed?: string | null;
 }
 
 /** One moment of a recorded release. It names how many checks and decisions and which facts there were by then. */

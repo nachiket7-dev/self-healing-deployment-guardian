@@ -67,7 +67,8 @@ class Watched(Model):
 def as_recorded(r: Record) -> Finding:
     """The rules need every single test request, and a recording has none. What they said then stands in it."""
     e = r.past["finding"]
-    return Finding(e["basis"], e["text"], next(f for f in e["facts"] if f[0] == "c"), tuple(e["facts"]), True)
+    suspect = next(f for f in e["facts"] if f[0] == "c")
+    return Finding(e["basis"], e["text"], suspect, tuple(e["facts"]), True, open=(suspect,))
 
 
 helper.find = as_recorded

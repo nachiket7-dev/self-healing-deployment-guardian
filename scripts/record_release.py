@@ -31,7 +31,7 @@ OUT = ROOT / "frontend/src/lib/recordings"
 LOOK_S = 0.5
 THINK_S = 4  # before the guardian gets an answer, so that the open question is in the recording too
 WAIT_S = 600  # for somebody to start or to answer. Every look keeps the free servers awake, so not for ever
-ONCE = "version title without after from_version started_at check_s windows facts decided".split()
+ONCE = "version title without after from_version started_at check_s windows facts decided blamed".split()
 EACH_TIME = "phase outcome serving question suggestion thread".split()
 
 

@@ -18,6 +18,7 @@ from app.domain.policy import PolicyConfig, ReleaseConfig
 from app.online.catalog import load
 from app.online.flow import Releases
 from app.online.helper import Helper
+from app.online.helper.reading import story
 from app.online.slots import SLOTS
 from app.online.store import Saved
 
@@ -66,6 +67,13 @@ def shop(version: str):
             for n in names:
                 sys.modules.pop(n, None)
             sys.modules.update(hidden)
+
+
+def rewrite(monkeypatch, version: str, file: str, text: str) -> None:
+    """Another text in one file of a version, for one test. What was worked out from the old one is forgotten."""
+    monkeypatch.setitem(SHOP._files, version, SHOP.files(version) | {file: text})
+    for known in ("_sources", "_made", "_meets", "_wrote"):
+        monkeypatch.setattr(SHOP, known, {})
 
 
 async def gone(scope, receive, send) -> None:
@@ -120,27 +128,28 @@ class FakeSlots:
 class FakeModel:
     """Says what a test tells it to, and keeps what it was shown."""
 
-    def __init__(self, **reply):
-        self.reply = {
+    def __init__(self, *more, **reply):
+        """`more` are the replies to the questions after the first one."""
+        first = {
             "suspect": "c1",
+            "asks": "know",
             "facts": ["c1", "l1"],
             "text": "Some books have no subtitle.",
-            "next": "n1",
-            "why": "The other changes had no errors.",
+            "edits": [],
         } | reply
+        self.replies = [first, *(first | other for other in more)]
         self.shown: list[str] = []
-        self.given: list[list[str]] = []  # the steps that it could choose from
 
-    async def explain(self, r, finding, given, limit_s):
-        from app.online.helper.model import story
+    def _next(self) -> dict:
+        return self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
 
+    async def explain(self, r, finding, limit_s):
         self.shown.append(story(r))
-        self.given.append([option.text for option in given])
-        return self.reply
+        return self._next()
 
-    async def answer(self, r, question, limit_s):
-        self.shown.append(question)
-        return self.reply
+    async def answer(self, r, question, limit_s, tried=""):
+        self.shown.append(question + tried)
+        return self._next()
 
 
 class Shelf:

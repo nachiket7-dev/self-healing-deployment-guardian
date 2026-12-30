@@ -8,7 +8,7 @@ export function Judged({ found }: { found: Compared }) {
   const rows = [
     { who: "Guardian", ...found.guardian },
     { who: "Fixed rules", ...found.rules },
-    ...(found.helper ? [{ who: "Helper, an AI", text: found.helper, right: null }] : []),
+    ...(found.helper ? [{ who: "Helper, an AI", ...found.helper }] : []),
   ];
   return (
     <>

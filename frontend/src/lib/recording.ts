@@ -11,7 +11,7 @@ export interface Recording {
   /** What the page showed around the release, before it and after it. */
   room: Around;
   after: Around;
-  release: Pick<Release, "version" | "title" | "from_version" | "started_at" | "windows" | "facts" | "without" | "after" | "decided">;
+  release: Pick<Release, "version" | "title" | "from_version" | "started_at" | "windows" | "facts" | "without" | "after" | "decided" | "blamed">;
   frames: Frame[];
   answers: [Reply, Reply][];
 }

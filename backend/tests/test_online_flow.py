@@ -60,7 +60,7 @@ def test_the_suspect_is_the_file_that_the_errors_name():
     _, r = usual("1.2")
     finding = next(e for e in r.thread if e.kind == "finding")
     facts = {f.key: f for f in r.facts()}
-    assert finding.basis == "direct" and "book_page.py" in finding.text
+    assert finding.basis == "indirect" and "book_page.py" in finding.text
     assert facts[finding.facts[0]].title.startswith("book_page.py")
     log = next(f for f in facts.values() if f.kind == "log")
     assert "AttributeError" in log.title and "/books/3, /books/6, /books/9, /books/12" in log.lines[0]
@@ -214,9 +214,9 @@ def test_a_version_that_never_starts_is_never_served_and_explained():
     assert log.title == (
         "1.3: ImportError: cannot import name 'DISCOUNT_CODE' from 'books' (books.py) (checkout.py, line 3)"
     )
-    # It mentions books.py, which changed too. What counts is the line that the error came from.
+    # It mentions books.py, which changed too. But without that change it would still not start.
     finding = next(e for e in r.thread if e.kind == "finding")
-    assert finding.basis == "direct" and "checkout.py" in finding.text and "books.py" not in finding.text
+    assert finding.basis == "direct" and "suspect is the change in checkout.py" in finding.text
     assert r.thread[-2].who == "helper" and r.thread[-2].basis == "reading"
 
 
@@ -248,7 +248,7 @@ def test_a_fault_that_hides_in_the_average_is_caught():
     assert max(c.windows["v2"].error_rate for c in judged) <= FAST.error_rate_limit  # fine, on the whole
     assert "test requests for GET /books/{id} failed" in said(r, "warning")[0]
     finding = next(e for e in r.thread if e.kind == "finding")
-    assert finding.basis == "direct" and "book_page.py" in finding.text
+    assert finding.basis == "indirect" and "book_page.py" in finding.text
     bad = [f for f in r.facts() if f.kind == "check" and f.title.endswith("was bad")]
     assert len(bad) >= FAST.breach_windows
     assert all("GET /books/{id} on 1.4, over its last" in f.lines[2] for f in bad)

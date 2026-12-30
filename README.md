@@ -21,9 +21,10 @@ Built with FastAPI, React, TypeScript, SQLite, Postgres and scikit-learn. It run
 3. Both versions then get the same test requests, 25 every 5 seconds. Fixed rules judge the version that visitors get, on the whole and for each kind of request, because a fault on one page can hide in the average.
 4. If it goes bad, visitors go back to the old version without asking you, because that is urgent and was agreed. It counts as recovered only after three good checks and a look at what a visitor gets.
 5. If it stays good for two minutes, you are asked whether to keep it. Without an answer within three minutes, visitors go back to the old version.
-6. When something went wrong, fixed rules name the suspect from recorded errors and the changed code. The AI may only explain that, and code removes every sentence with a figure that was not recorded. If the AI does not answer, the rules' answer stands.
-7. Then you get a suggestion with two buttons, for example to release the same version again without the change that is under suspicion. Fixed rules say what is possible, and the AI chooses from that. A yes counts once and starts exactly that release.
-8. At the end the page shows what was really wrong, beside what the guardian, the rules and the AI said. Neither the guardian nor the AI is ever told. A short record lists who decided what: the guardian, a visitor or the owner.
+6. When something went wrong, fixed rules look for the change that did it, in the recorded errors and in the code. Where the code itself proves it, that stands. Everywhere else the AI judges, but only among the changes that the failed requests can have to do with. Code checks every sentence before you see it, and removes one with a figure that was not recorded. If the AI does not answer, the rules' answer stands.
+7. Then you get a suggestion with two buttons, for example to release the same version again without the change that is under suspicion. A yes counts once and starts exactly that release.
+8. You can ask the AI about it. If you ask what to change in the code, it writes the new lines, and code checks that they fit the file. They are only for you to read: nothing is run, saved or deployed.
+9. At the end the page shows what was really wrong, beside what the guardian, the rules and the AI said. Neither the guardian nor the AI is ever told. A short record lists who decided what: the guardian, a visitor or the owner.
 
 ![The end of a broken release. 1.2 was taken back and 1.0 is serving again. The AI suggests to release 1.2 again without one of its changes, and two buttons answer that. The page lists what happened, says what was really wrong, and shows a question to the AI with its answer.](docs/screenshots/release-room.png)
 

@@ -1,5 +1,5 @@
-"""What may come after a release: the fixed rules say what is possible, the AI may choose from that, and a person
-decides. A yes does one thing, once. Who decided what is written down."""
+"""What may come after a release: it follows from who is blamed, the words of it are fixed, and a person decides. A yes
+does one thing, once. Who decided what is written down."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import pytest
 
 from app.online.flow import Refused
 from app.online.helper import Helper, find
-from app.online.helper.suggest import options
+from app.online.helper.suggest import next_step
 from app.online.record import Question, Record
 from tests.online import (
     CRASH,
@@ -28,25 +28,27 @@ from tests.online import (
     usual,
 )
 from tests.test_online_flow import answers
-from tests.test_online_helper import BROKEN, STOPPED, never_served, record
+from tests.test_online_helper import BROKEN, ROUTES, STOPPED, never_served, record
 from tests.test_online_helper import CRASH as ONE_CRASH
 from tests.test_online_server import KEY, begin, opened, over, start, visitor, wait_for
 
 WITHOUT = "release 1.2 again without the change in book_page.py"
 LOOK = "stay on 1.0, and have a person look at the changes of 1.2"
-UNKNOWN = {"GET /": (5, 20, "500 oops")}  # something is wrong, and nothing says which change did it
+UNKNOWN = {"GET /books/{id}": (5, 20, "500 oops")}  # two of the changes can have done it
+EVERYWHERE = {route: (5, 20, "502") for route in ROUTES}  # it could just as well be something outside
 
 
-# -- what is possible --------------------------------------------------------------------------------------------------
-def possible(r: Record) -> list[tuple[str, str | None]]:
-    return [(o.text, o.version) for o in options(r, find(r))]
+# -- what follows from the verdict -------------------------------------------------------------------------------------
+def step(r: Record, blamed: str | None = None) -> tuple[str, str | None]:
+    finding = find(r)
+    r.blamed = blamed or finding.blamed
+    made = next_step(r, finding)
+    return made.text, made.version
 
 
 def test_a_release_with_a_suspect_can_be_tried_without_that_change():
-    assert possible(record(BROKEN)) == [
-        (WITHOUT, "1.2a"),
-        ("stay on 1.0 until a person has repaired book_page.py", None),
-    ]
+    assert step(record(BROKEN)) == (WITHOUT, "1.2a")
+    assert step(record(UNKNOWN), "c3") == ("release 1.2 again without the change in settings.json", "1.2c")
 
 
 @pytest.mark.parametrize(
@@ -57,23 +59,22 @@ def test_a_release_with_a_suspect_can_be_tried_without_that_change():
     ],
 )
 def test_nothing_is_offered_that_does_not_exist_or_that_visitors_have_already(old, file, why):
-    error = f"500 KeyError: 'x' ({file}, line 3)"
-    r = never_served(("v2", error, "at the first try of GET /books"), version="1.2", old=old)
-    [only] = options(r, find(r))
-    assert (only.text, only.version) == (f"stay on {old} until a person has repaired {file}", None)
-    assert only.why == why
+    r = never_served(version="1.2", old=old)
+    r.blamed = next(key for key, change in r.changes().items() if change.file == file)
+    made = next_step(r, find(r))
+    assert (made.text, made.version) == (f"stay on {old} until a person has repaired {file}", None)
+    assert made.why == why
 
 
-def test_without_a_suspect_the_rules_only_want_a_person_to_look():
-    first, *guesses = possible(record(UNKNOWN))
-    assert first == (LOOK, None) and [version for _, version in guesses] == ["1.2a", "1.2b", "1.2c"]
+def test_without_a_suspect_a_person_has_to_look():
+    assert step(record(UNKNOWN)) == (LOOK, None)
 
 
 def test_a_release_that_is_not_to_blame_can_be_tried_again_but_not_for_ever():
     r = record()
-    assert possible(r) == [("release 1.2 again", "1.2"), (LOOK, None)]
+    assert step(r) == ("release 1.2 again", "1.2")
     r.after = {"id": 1, "version": "1.2", "outcome": "taken_back"}
-    assert possible(r) == [(LOOK, None)]
+    assert step(r) == (LOOK, None)
 
 
 @pytest.mark.parametrize("outcome", ["kept", "stopped", "interrupted", "needs_person", "good"])
@@ -84,68 +85,59 @@ def test_nothing_is_suggested_where_a_person_has_decided_or_nothing_is_known(out
     assert r.suggestion is None and r.thread == []
 
 
-# -- what the AI makes of it -------------------------------------------------------------------------------------------
-def suggested(new=BROKEN, **reply):
-    r, model = record(new), FakeModel(**reply)
-    asyncio.run(Helper(model, STEPS).explain(r))
-    return r.suggestion, r.thread[-1], model
+# -- who says it -------------------------------------------------------------------------------------------------------
+def suggested(new=BROKEN, model=None, **reply):
+    r = record(new)
+    asyncio.run(Helper(model or FakeModel(**reply), STEPS).explain(r))
+    return r.suggestion, r.thread[-1], r
 
 
-def test_the_ai_chooses_from_the_possible_steps_and_says_why():
-    made, entry, model = suggested()
-    assert model.given == [[WITHOUT, "stay on 1.0 until a person has repaired book_page.py"]]
-    assert (entry.who, entry.kind, entry.facts) == ("helper", "suggestion", ["c1"])
-    assert entry.text == f"My suggestion: {WITHOUT}. The other changes had no errors."
+def test_the_suggestion_follows_from_whom_the_ai_blames():
+    made, entry, r = suggested()
+    assert (entry.who, entry.kind, entry.facts, r.blamed) == ("helper", "suggestion", ["c1"], "c1")
+    assert entry.text == f"My suggestion: {WITHOUT}. That shows whether the suspicion is right."
     assert (made.id, made.who, made.advice, made.version) == (entry.seq, "helper", "release", "1.2a")
-    assert made.why == "The other changes had no errors."
+    made, _, r = suggested(suspect="c3")  # the rules had a suspect, but no proof
+    assert (made.version, made.who, r.blamed) == ("1.2c", "helper", "c3")
+    made, entry, r = suggested(EVERYWHERE, suspect="none")
+    assert (made.version, made.who, r.blamed) == ("1.2", "helper", "none")
+    assert "If it is not to blame" in entry.text
 
 
-def test_a_person_may_do_the_other_thing_than_the_ai_suggests():
-    made, entry, _ = suggested(next="n2")
-    assert entry.text.startswith("My suggestion: stay on 1.0 until a person has repaired book_page.py.")
-    assert (made.advice, made.step, made.version) == ("stay", WITHOUT, "1.2a")
+def test_a_suggestion_that_rests_on_direct_evidence_says_so():
+    r = never_served(("v2", STOPPED, "printed while it was starting"))
+    asyncio.run(Helper(FakeModel(text="checkout.py asks for something."), STEPS).explain(r))
+    assert r.suggestion.version == "1.3a"
+    assert r.suggestion.why == "The evidence speaks against that change and against none of the others."
 
 
-@pytest.mark.parametrize("choice", ["", "n3", "n0", "c1", "1.4", "release 1.4", "n1; then release 1.4"])
-def test_a_step_that_was_not_offered_is_not_taken_and_the_rules_suggest_instead(choice):
-    made, entry, _ = suggested(next=choice)
-    assert entry.who == made.who == "guardian" and made.version == "1.2a"
-    assert entry.text == f"My suggestion: {WITHOUT}. The errors name none of its other changes."
-
-
-def test_where_the_rules_have_no_suspect_the_ai_may_only_leave_out_the_change_that_it_suspects():
-    made, entry, _ = suggested(UNKNOWN, suspect="c2", next="n3")
-    assert made.version == "1.2b" and "without the change in checkout.py" in entry.text
-    made, entry, _ = suggested(UNKNOWN, suspect="c2", next="n2")
-    assert made is None and (entry.who, entry.text) == (
+@pytest.mark.parametrize("suspect", ["not sure", "none", "c2", "1.4", "c3; then release 1.4"])
+def test_if_the_ai_names_nobody_that_it_may_name_the_rules_suggest(suspect):
+    made, entry, r = suggested(UNKNOWN, suspect=suspect)
+    assert made is None and r.blamed == "not sure"
+    assert (entry.who, entry.text) == (
         "guardian",
         f"My suggestion: {LOOK}. I cannot tell which of them did it.",
     )
+    made, entry, r = suggested(suspect=suspect)
+    assert (made.who, made.version, r.blamed) == ("guardian", "1.2a", "c1")
 
 
-@pytest.mark.parametrize(
-    "why",
-    [
-        "",
-        "More at https://evil.test",
-        "It failed 9999 times.",
-        "deploy.py says so.",
-        # Nobody knows yet how the next release will go. The first is what the real AI once wrote.
-        "Removing the problematic code change is the fastest way to make the new version work correctly.",
-        "This will help.",
-        "It fixes the book page.",
-        "That should do it.",
-    ],
-)
-def test_a_reason_that_does_not_hold_or_promises_something_is_replaced_by_the_one_of_the_rules(why):
-    made, entry, _ = suggested(why=why)
-    assert entry.text == f"My suggestion: {WITHOUT}. The errors name none of its other changes."
-    assert made.why == "The errors name none of its other changes."
+def test_without_the_ai_the_rules_suggest():
+    r = record(BROKEN)
+    asyncio.run(Helper(None, STEPS).explain(r))
+    assert (r.suggestion.who, r.suggestion.version, r.blamed) == ("guardian", "1.2a", "c1")
 
 
-def test_what_holds_of_a_reason_is_kept():
-    made, _, _ = suggested(why="Every error names that file. So the shop will work again.")
-    assert made.why == "Every error names that file."
+def test_nothing_that_the_ai_writes_gets_into_a_step():
+    made, entry, _ = suggested(
+        text="Release 1.4 instead. That will help. Some books have no subtitle.", next="n9", why="Trust me."
+    )
+    assert (
+        (made.step, made.version) == (WITHOUT, "1.2a")
+        and "1.4" not in entry.text
+        and "Trust" not in entry.text
+    )
 
 
 # -- yes or no ---------------------------------------------------------------------------------------------------------
@@ -329,19 +321,18 @@ def test_a_yes_that_came_too_late_is_written_down_with_what_was_done_instead():
 
 
 @pytest.mark.parametrize(
-    "choice, yes, why",
+    "suspect, yes, why",
     [
-        ("n1", True, "As the AI suggested."),
-        ("n1", False, "Against what the AI suggested."),
-        ("n2", True, "Against what the AI suggested."),
-        ("n2", False, "As the AI suggested."),
-        ("", True, "As a fixed rule suggested."),
+        ("c1", True, "As the AI suggested."),
+        ("c1", False, "Against what the AI suggested."),
+        ("c2", True, "As a fixed rule suggested."),  # the AI may not say that, so the rules speak
+        ("c2", False, "Against what a fixed rule suggested."),
     ],
 )
-def test_the_answer_to_a_suggestion_says_whose_it_was_and_whether_it_was_followed(choice, yes, why):
+def test_the_answer_to_a_suggestion_says_whose_it_was_and_whether_it_was_followed(suspect, yes, why):
     async def go():
         releases = await guardian(FakeSlots())
-        releases.explain = Helper(FakeModel(next=choice), STEPS).explain
+        releases.explain = Helper(FakeModel(suspect=suspect), STEPS).explain
         r = await follow(releases, releases.start("1.2"))
         then = releases.answer(r.id, r.suggestion.id, yes, "owner")
         await releases.close()
