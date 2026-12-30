@@ -1,0 +1,10 @@
+{
+ "helper_was_finished": "2026-12-30T05:52:16+00:00",
+ "helper": "60798ff55ae06070c8d572139843db73c33796e0e1145d02b450e4114f9950ff",
+ "first_question": "2026-12-30T06:17:27+00:00",
+ "fingerprints": {
+  "pass mark": "2c79ce267628cae3d9dcd2edab366b22944f92d3266748eb4c673492218f322f",
+  "cases": "b6653d22f98eee3286bc666985ee8120e928c21cd3d28db5fe9f9ff2eca0d3c4",
+  "recordings": "2e740ca25f6e5d8014f94c08d0cc39a56261bf3dcc483a15e241994e73d7bf6f"
+ }
+}

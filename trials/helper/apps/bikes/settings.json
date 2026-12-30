@@ -1,0 +1,5 @@
+{
+  "DATABASE": "bikes.db",
+  "PATIENCE_S": 1.0,
+  "RIDES_SHOWN": 20
+}

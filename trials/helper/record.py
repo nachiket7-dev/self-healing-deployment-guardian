@@ -1,7 +1,8 @@
-"""Runs the cases for real and keeps what was seen.
+"""Runs the cases of the second measurement for real and keeps what was seen. What was recorded for the first one stays
+as it is.
 
     backend/.venv/bin/python trials/helper/record.py                  # every case that has no recording yet
-    backend/.venv/bin/python trials/helper/record.py cinema-03        # only these, also if there is one already
+    backend/.venv/bin/python trials/helper/record.py bikes-03         # only these, also if there is one already
     backend/.venv/bin/python trials/helper/record.py --prove          # each release again without one of its changes
 
 A case is recorded once, by the real guardian with its real limits. --prove shows that the known answers are true: a
@@ -22,8 +23,9 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "backend")]
 
 from app.online.helper.model import story  # noqa: E402
-from cases import NEW, OLD, Case, all_cases, build  # noqa: E402
-from recorded import FOLDER, load, path_of, save  # noqa: E402
+from cases import NEW, OLD, Case, build  # noqa: E402
+from recorded import load, path_of, save  # noqa: E402
+from rounds import SECOND  # noqa: E402
 from world import release, today  # noqa: E402
 
 AT_ONCE = 13
@@ -31,7 +33,7 @@ AT_ONCE = 13
 # times as many requests, and with thirteen releases at once they ran out.
 AT_ONCE_TO_PROVE = 6
 TRIES = 4
-PROOF = FOLDER / "proof.json"
+PROOF = SECOND.recordings / "proof.json"
 
 
 def record(case: Case) -> str:
@@ -66,7 +68,7 @@ def in_its_own_process(*args: str) -> str:
 
 def main() -> None:
     args = sys.argv[1:]
-    cases = all_cases()
+    cases = SECOND.cases
     if args[:1] == ["--one"]:
         case = cases[args[1]]
         print(record(case) if len(args) == 2 else try_again(case, args[2]))
@@ -83,6 +85,7 @@ def main() -> None:
         known = json.loads(PROOF.read_text())["ended"] if PROOF.exists() else {}
         for (key, version), said in zip(jobs, results, strict=True):
             known.setdefault(key, {})[version] = said
+        PROOF.parent.mkdir(exist_ok=True)
         PROOF.write_text(json.dumps({"on": today(), "ended": known}, indent=1) + "\n")
     print(f"{len(jobs)} releases in {time.monotonic() - t:.0f} s")
 

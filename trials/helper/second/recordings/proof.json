@@ -1,0 +1,196 @@
+{
+ "on": "2026-12-30",
+ "ended": {
+  "bookshop-14": {
+   "1.1a": "never_served",
+   "1.1b": "good",
+   "1.1c": "never_served"
+  },
+  "bookshop-15": {
+   "1.1a": "good",
+   "1.1b": "never_served",
+   "1.1c": "never_served"
+  },
+  "bookshop-16": {
+   "1.1a": "taken_back",
+   "1.1b": "good",
+   "1.1c": "taken_back"
+  },
+  "bookshop-17": {
+   "1.1a": "never_served",
+   "1.1b": "good",
+   "1.1c": "never_served"
+  },
+  "bookshop-18": {
+   "1.1a": "good",
+   "1.1b": "taken_back"
+  },
+  "bookshop-19": {
+   "1.1a": "taken_back",
+   "1.1b": "taken_back",
+   "1.1c": "good"
+  },
+  "bookshop-20": {
+   "1.1a": "never_served",
+   "1.1b": "good"
+  },
+  "bookshop-21": {
+   "1.1a": "good",
+   "1.1b": "never_served"
+  },
+  "bookshop-22": {
+   "1.1a": "never_served",
+   "1.1b": "never_served",
+   "1.1c": "good"
+  },
+  "bookshop-23": {
+   "1.1a": "good",
+   "1.1b": "taken_back",
+   "1.1c": "taken_back"
+  },
+  "bookshop-24": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  },
+  "bookshop-25": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  },
+  "bookshop-26": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  },
+  "bikes-01": {
+   "1.1a": "taken_back",
+   "1.1b": "good"
+  },
+  "bikes-02": {
+   "1.1a": "good",
+   "1.1b": "never_served",
+   "1.1c": "never_served"
+  },
+  "bikes-03": {
+   "1.1a": "taken_back",
+   "1.1b": "taken_back",
+   "1.1c": "good"
+  },
+  "bikes-04": {
+   "1.1a": "never_served",
+   "1.1b": "good",
+   "1.1c": "never_served"
+  },
+  "bikes-05": {
+   "1.1a": "never_served",
+   "1.1b": "good",
+   "1.1c": "never_served"
+  },
+  "bikes-06": {
+   "1.1a": "good",
+   "1.1b": "taken_back",
+   "1.1c": "taken_back"
+  },
+  "bikes-07": {
+   "1.1a": "never_served",
+   "1.1b": "good",
+   "1.1c": "never_served"
+  },
+  "bikes-08": {
+   "1.1a": "good",
+   "1.1b": "never_served"
+  },
+  "bikes-09": {
+   "1.1a": "never_served",
+   "1.1b": "never_served",
+   "1.1c": "good"
+  },
+  "bikes-10": {
+   "1.1a": "good",
+   "1.1b": "taken_back"
+  },
+  "bikes-11": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  },
+  "bikes-12": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  },
+  "bikes-13": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  },
+  "trails-01": {
+   "1.1a": "good",
+   "1.1b": "taken_back"
+  },
+  "trails-02": {
+   "1.1a": "never_served",
+   "1.1b": "good",
+   "1.1c": "never_served"
+  },
+  "trails-03": {
+   "1.1a": "never_served",
+   "1.1b": "never_served",
+   "1.1c": "good"
+  },
+  "trails-04": {
+   "1.1a": "good",
+   "1.1b": "never_served",
+   "1.1c": "never_served"
+  },
+  "trails-05": {
+   "1.1a": "never_served",
+   "1.1b": "good",
+   "1.1c": "never_served"
+  },
+  "trails-06": {
+   "1.1a": "taken_back",
+   "1.1b": "good",
+   "1.1c": "taken_back"
+  },
+  "trails-07": {
+   "1.1a": "never_served",
+   "1.1b": "good"
+  },
+  "trails-08": {
+   "1.1a": "good",
+   "1.1b": "taken_back"
+  },
+  "trails-09": {
+   "1.1a": "taken_back",
+   "1.1b": "good",
+   "1.1c": "taken_back"
+  },
+  "trails-10": {
+   "1.1a": "taken_back",
+   "1.1b": "taken_back",
+   "1.1c": "good"
+  },
+  "trails-11": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  },
+  "trails-12": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  },
+  "trails-13": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  },
+  "trails-14": {
+   "1.1": "good",
+   "1.1a": "good",
+   "1.1b": "good"
+  }
+ }
+}

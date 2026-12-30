@@ -16,13 +16,12 @@ from app.domain.policy import Verdict, Window, p95
 from app.domain.routes import Trouble
 from app.domain.state_machine import State
 from app.online.record import Answer, Check, Decided, Early, Entry, Record
-from cases import HERE, Case, all_cases, build
-
-FOLDER = HERE / "recordings"
+from cases import Case, build
+from rounds import EVERY, round_of
 
 
 def path_of(key: str) -> Path:
-    return FOLDER / f"{key}.json"
+    return round_of(key).recordings / f"{key}.json"
 
 
 def pack(r: Record) -> dict:
@@ -95,7 +94,7 @@ def _window(index: int, role: str, answers: list[Answer], every_s: float) -> Win
 
 
 def save(case: Case, r: Record) -> None:
-    FOLDER.mkdir(exist_ok=True)
+    path_of(case.key).parent.mkdir(exist_ok=True)
     text = json.dumps(pack(r), ensure_ascii=False, indent=1)
     text = re.sub(r"\[\n\s+([^\[\]{}]*?)\n\s+\]", _in_one_line, text)
     path_of(case.key).write_text(text + "\n")
@@ -107,9 +106,4 @@ def _in_one_line(found: re.Match) -> str:
 
 
 def load(key: str) -> Record:
-    return unpack(all_cases()[key], json.loads(path_of(key).read_text()))
-
-
-def keys() -> list[str]:
-    """The cases that have a recording."""
-    return [key for key in all_cases() if path_of(key).exists()]
+    return unpack(EVERY[key], json.loads(path_of(key).read_text()))

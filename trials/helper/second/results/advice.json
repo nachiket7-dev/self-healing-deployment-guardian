@@ -1,0 +1,358 @@
+{
+ "bookshop-14": {
+  "by": "the helper",
+  "changes": {
+   "book_page.py": [
+    [
+     "<p>For about the same price: number {\", \".join(similar)}</p>\n",
+     "<p>For about the same price: number {\", \".join(str(s) for s in similar)}</p>\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bookshop-15": {
+  "by": "hand, from its words",
+  "changes": {
+   "app.py": [
+    [
+     "from books import all_books, find\n",
+     "from books import books_by_title, find\n"
+    ]
+   ]
+  },
+  "ended": "never_served"
+ },
+ "bookshop-16": {
+  "by": "the helper",
+  "changes": {
+   "checkout.py": [
+    [
+     "    return f\"<p>Your order is on its way. This is a demo, so nothing was really bought.</p><p>A present: {present(60)}</p>\"\n",
+     "    return \"<p>Your order is on its way. This is a demo, so nothing was really bought.</p>\"\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bookshop-17": {
+  "by": "the helper",
+  "changes": {
+   "settings.json": [
+    [
+     "  \"CACHE_SECONDS\": 300  // our prices change once a week, so this is short enough\n",
+     "  \"CACHE_SECONDS\": 300\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bookshop-18": {
+  "by": "the helper",
+  "changes": {
+   "checkout.py": [
+    [
+     "    return f\"<p>Your order is on its way. This is a demo, so nothing was really bought.</p><p>For a friend: {CODES.pop()}</p>\"\n",
+     "    return f\"<p>Your order is on its way. This is a demo, so nothing was really bought.</p><p>For a friend: {CODES[0] if CODES else 'N/A'}</p>\"\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bookshop-19": {
+  "by": "the helper",
+  "changes": {
+   "book_page.py": [
+    [
+     "    cheaper = max((b for b in BOOKS if b[\"price\"] < book[\"price\"]), key=lambda b: b[\"price\"])\n",
+     "    cheaper = max((b for b in BOOKS if b[\"price\"] < book[\"price\"]), key=lambda b: b[\"price\"], default=book)\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bookshop-20": {
+  "by": "the helper",
+  "changes": {
+   "app.py": [
+    [
+     "    news = Path(\"news.html\").read_text()\n    return page(\"Bookshop\", news + '<p>Twelve books, all in stock.</p><p><a href=\"books\">See the books</a></p>')\n",
+     "    return page(\"Bookshop\", '<p>Twelve books, all in stock.</p><p><a href=\"books\">See the books</a></p>') \n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bookshop-21": {
+  "by": "the helper",
+  "changes": {
+   "books.py": [
+    [
+     "    while price % 5 != 0:\n",
+     "    while price % 5 != 0 and price >= 0:\n"
+    ]
+   ]
+  },
+  "ended": "never_served"
+ },
+ "bookshop-22": {
+  "by": "the helper",
+  "changes": {
+   "app.py": [
+    [
+     "    answer = page(\"Thank you\", thank_you())\n    answer.headers[\"content-disposition\"] = 'inline; filename=\"Bookshop – your order.html\"'\n    return answer\n",
+     "    return page(\"Thank you\", thank_you())\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bookshop-23": {
+  "by": "hand, from its words",
+  "changes": {
+   "book_page.py": [
+    [
+     "    book.pop(\"id\")  # only we need the number\n",
+     ""
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bikes-01": {
+  "by": "hand, from its words",
+  "changes": {
+   "stations.py": [
+    [
+     "farthest = bikes[0][\"battery\"] // 2  #",
+     "farthest = bikes[0][\"battery\"] // 2 if bikes else 0  #"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bikes-02": {
+  "by": "the helper",
+  "changes": {
+   "settings.json": [
+    [
+     "  \"DATABASE\": \"city-bikes.db\",\n",
+     "  \"DATABASE\": \"bikes.db\",\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bikes-03": {
+  "by": "the helper",
+  "changes": {
+   "stations.py": [
+    [
+     "    stations = rows(\"SELECT id, name, places FROM stations\")\n    ridden = [ride[\"bike_id\"] for ride in rows(\"SELECT * FROM rides\")]\n    return sorted(stations, key=lambda s: -sum(ridden.count(bike[\"id\"]) for bike in bikes_at(s[\"id\"])))\n",
+     "    return rows(\"SELECT s.id, s.name, s.places FROM stations s LEFT JOIN bikes b ON s.id = b.station_id LEFT JOIN rides r ON b.id = r.bike_id GROUP BY s.id ORDER BY COUNT(r.id) DESC\")\n"
+    ]
+   ]
+  },
+  "ended": "taken_back"
+ },
+ "bikes-04": {
+  "by": "the helper",
+  "changes": {
+   "app.py": [
+    [
+     "def start_ride(station_id: int, rider_id: int) -> JSONResponse:\n    return JSONResponse(start(station_id, rider_id))\n",
+     "def start_ride(station_id: int) -> JSONResponse:\n    return JSONResponse(start(station_id, rider_id=1))\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bikes-05": {
+  "by": "the helper",
+  "changes": {
+   "prices.py": [
+    [
+     "    \"student\": {\"start\": 0.0, \"minute\": PLANS[\"single\"][\"minute\"] / 2},\n    \"year\": {\"start\": 0.0, \"minute\": 0.05},\n}\n",
+     "    \"year\": {\"start\": 0.0, \"minute\": 0.05},\n}\nPLANS[\"student\"] = {\"start\": 0.0, \"minute\": PLANS[\"single\"][\"minute\"] / 2}\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bikes-06": {
+  "by": "hand, from its words",
+  "changes": {
+   "rides.py": [
+    [
+     "RIDING = set()\n\n\n",
+     "\n"
+    ],
+    [
+     "    if len(RIDING) >= 30:\n        raise RuntimeError(\"too many rides at the same time\")\n",
+     ""
+    ],
+    [
+     "    RIDING.add(number)\n",
+     ""
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bikes-07": {
+  "by": "the helper",
+  "changes": {
+   "database.py": [
+    [
+     "def rows(query: str, *values) -> Iterator[dict]:\n    with closing(open_it()) as db:\n        for row in db.execute(query, values):\n            yield dict(row)\n",
+     "def rows(query: str, *values) -> list[dict]:\n    with closing(open_it()) as db:\n        return [dict(row) for row in db.execute(query, values)]\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bikes-08": {
+  "by": "the helper",
+  "changes": {
+   "rides.py": [
+    [
+     "    number = add(\"INSERT INTO rides (rider_id, bike_id, began) VALUES (?, ?, datetime('now'))\", rider_id, bike[\"id\"])\n",
+     "    number = add(\"INSERT INTO rides (rider_id, bike_id) VALUES (?, ?)\", rider_id, bike[\"id\"])\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bikes-09": {
+  "by": "the helper",
+  "changes": {
+   "prices.py": [
+    [
+     "    if not 0 < minutes < 60:\n        raise ValueError(f\"a ride cannot take {minutes} minutes\")\n    rates = PLANS[plan]\n",
+     "    rates = PLANS[plan]\n    return rates[\"start\"] + minutes * rates[\"minute\"]\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "bikes-10": {
+  "by": "the helper",
+  "changes": {
+   "riders.py": [
+    [
+     "import time\nfrom collections import Counter\n\nfrom database import SETTINGS, rows\nfrom prices import price\n\nASKED = Counter()\n\n\ndef account(rider_id: int) -> dict:\n    ASKED[rider_id] += 1\n    time.sleep(0.15 * (ASKED[rider_id] - 1))\n",
+     "from database import SETTINGS, rows\nfrom prices import price\ndef account(rider_id: int) -> dict:\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "trails-01": {
+  "by": "the helper",
+  "changes": {
+   "pages.py": [
+    [
+     "    wind = now[\"wind\"][\"km_h\"]\n",
+     "    wind = now[\"wind\"][\"km_h\"] if \"wind\" in now else \"N/A\"\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "trails-03": {
+  "by": "the helper",
+  "changes": {
+   "settings.json": [
+    [
+     "  \"WEATHER_PATH\": \"now/{region}\",\n",
+     "  \"WEATHER_PATH\": \"/now/{region}\",\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "trails-04": {
+  "by": "the helper",
+  "changes": {
+   "weather.py": [
+    [
+     "    return {\"sky\": said[\"sky\"], \"temperature\": said[\"degrees\"]}\n",
+     "    return said\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "trails-05": {
+  "by": "the helper",
+  "changes": {
+   "app.py": [
+    [
+     "@app.get(\"/trails/{name}\")\ndef trail_by_name(name: str) -> HTMLResponse:\n    for trail in TRAILS:\n        if trail[\"name\"].lower() == name.lower():\n            return page(trail[\"name\"], trail_page(trail))\n    return HTMLResponse(\"No trail has this name\", 404)\n\n\n@app.get(\"/trails/{trail_id}\")\n",
+     "@app.get(\"/trails/{trail_id}\")\ndef one_trail(trail_id: int) -> HTMLResponse:\n    trail = find(trail_id)\n    if trail is None:\n        return HTMLResponse(\"No such trail\", 404)\n    return page(trail[\"name\"], trail_page(trail))\n\n@app.get(\"/trails/{name}\")\ndef trail_by_name(name: str) -> HTMLResponse:\n    for trail in TRAILS:\n        if trail[\"name\"].lower() == name.lower():\n            return page(trail[\"name\"], trail_page(trail))\n    return HTMLResponse(\"No trail has this name\", 404)\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "trails-06": {
+  "by": "the helper",
+  "changes": {
+   "pages.py": [
+    [
+     "    metres = trail[\"km\"] * 1000 / trail[\"climb_m\"]\n",
+     "    metres = trail[\"km\"] * 1000 / trail[\"climb_m\"] if trail[\"climb_m\"] > 0 else 0\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "trails-07": {
+  "by": "the helper",
+  "changes": {
+   "trails.py": [
+    [
+     "TRAILS = {t[\"id\"]: t for t in TRAILS}\n",
+     "\n"
+    ]
+   ]
+  },
+  "ended": "never_served"
+ },
+ "trails-08": {
+  "by": "the helper",
+  "changes": {
+   "reports.py": [
+    [
+     "    if LAST and LAST[-1] != trail[\"name\"]:\n        raise HTTPException(409, \"You have just sent this report\")\n",
+     ""
+    ]
+   ]
+  },
+  "ended": "good"
+ },
+ "trails-09": {
+  "by": "the helper",
+  "changes": {
+   "app.py": [
+    [
+     "async def new_report(trail_id: int) -> HTMLResponse:\n",
+     "def new_report(trail_id: int) -> HTMLResponse:\n"
+    ]
+   ]
+  },
+  "ended": "taken_back"
+ },
+ "trails-10": {
+  "by": "the helper",
+  "changes": {
+   "weather.py": [
+    [
+     "    with ThreadPoolExecutor(len(REGIONS)) as pool:\n        everywhere = dict(zip(REGIONS, pool.map(ask, REGIONS), strict=True))\n    return everywhere[region]\n",
+     "    return ask(region)\n"
+    ]
+   ]
+  },
+  "ended": "good"
+ }
+}

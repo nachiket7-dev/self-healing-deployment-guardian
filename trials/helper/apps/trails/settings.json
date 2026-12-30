@@ -1,0 +1,4 @@
+{
+  "WEATHER_PATH": "/now/{region}",
+  "WEATHER_WAIT_S": 1.5
+}

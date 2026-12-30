@@ -1,0 +1,12 @@
+{
+  "name": "City bikes",
+  "about": "An API for renting bikes in a city. Every running version uses the same database.",
+  "serving": "1.0",
+  "limits": { "latency_floor_ms": 150, "error_margin": 0.05 },
+  "requests": [
+    { "route": "GET /", "count": 5 },
+    { "route": "GET /stations/{id}", "count": 8, "ids": 8 },
+    { "route": "GET /riders/{id}", "count": 7, "ids": 10 },
+    { "route": "POST /stations/{id}/rides", "count": 5, "ids": 6 }
+  ]
+}

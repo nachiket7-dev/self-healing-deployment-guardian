@@ -1,0 +1,13 @@
+{
+  "name": "Trails",
+  "about": "A guide to ten hiking trails. It asks the weather service of another company how the weather is there.",
+  "serving": "1.0",
+  "limits": { "latency_floor_ms": 150, "error_margin": 0.05 },
+  "requests": [
+    { "route": "GET /", "count": 5 },
+    { "route": "GET /trails/{id}", "count": 10, "ids": 10 },
+    { "route": "GET /trails/{id}/weather", "count": 5, "ids": 10 },
+    { "route": "GET /plan?hours=4", "count": 5 },
+    { "route": "POST /trails/{id}/reports", "count": 5, "ids": 10 }
+  ]
+}
